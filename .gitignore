@@ -1,0 +1,37 @@
+# Secrets and local environment — never commit
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+
+# Real financial data must never be committed (ADR-0003)
+*.xlsx
+*.xls
+*.csv
+!**/test/fixtures/**/*.csv
+!**/test/fixtures/**/*.xlsx
+!**/test/fixtures/**/*.xls
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+.gradle/
+*.apk
+*.aab
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Python
+__pycache__/
