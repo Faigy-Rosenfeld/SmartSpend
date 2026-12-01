@@ -10,7 +10,12 @@ Users can upload transaction export files downloaded from their banks. SmartSpen
 
 The application aims to simplify personal financial management by transforming raw transaction data into organized, understandable, and actionable information.
 
-SmartSpend will be developed for Android and iOS using React Native for the mobile frontend, Node.js for the backend, and MongoDB for data storage.
+SmartSpend will be delivered through two clients that share a single backend:
+
+- A native **Android** application written in **Kotlin**. iOS is not supported.
+- A **web** application written in **React** (TypeScript).
+
+Both clients communicate with the same **Node.js** backend and **MongoDB** database and use the same user accounts. The web application additionally provides a web-only feature, the Transaction Workbench (FR-10).
 
 The application will support two authentication methods: email and password, and Google Sign-In.
 
@@ -37,7 +42,7 @@ The application shall support two authentication methods from the initial releas
 1. **Email and Password:** Users shall be able to create an account using their email address and a password, sign in using these credentials, and reset their password if necessary.
 2. **Google Sign-In:** Users shall be able to register and sign in using their Google account.
 
-The application shall present both options clearly on the authentication screens.
+The application shall present both options clearly on the authentication screens of both the Android and web clients. An account created on one client shall be usable on the other.
 
 The backend shall securely validate email and password credentials and verify Google authentication tokens.
 
@@ -69,7 +74,7 @@ The system shall use AI-assisted classification to assign transactions to releva
 
 The categorization process shall consider available transaction information, such as descriptions, merchant names, amounts, and transaction patterns.
 
-Users shall be able to review and correct incorrect categories.
+Users shall be able to review and correct incorrect categories on both clients.
 
 The system may use available user corrections to improve future categorization where appropriate.
 
@@ -133,6 +138,26 @@ The application shall provide clear information about which data is stored and h
 
 Deletion operations shall be handled consistently so that deleted data is not unintentionally included in future calculations or reports.
 
+### FR-10: Transaction Workbench (Web Only)
+
+The web client shall provide a Transaction Workbench that allows users to:
+
+- View all their transactions in an advanced table with filtering, sorting, and search.
+- Select many transactions and change their category or review status in one operation.
+- Create, edit, reorder, enable, disable, and delete personal categorization rules (for example, "description contains X → category Y").
+- Preview the transactions a rule would affect and optionally apply the rule to existing transactions.
+- Undo recent bulk operations and rule applications.
+
+Rules are stored and evaluated on the shared backend and shall be applied to future imports from both the Android and web clients. Categorization precedence shall be: user correction, user-defined rule, deterministic system mapping, AI suggestion, Uncategorized.
+
+The Android client shall not provide a user interface for this feature but shall display its results.
+
+### FR-11: Multi-Client Consistency
+
+All user data (transactions, imports, categories, budgets, alerts and their statuses, preferences, rules, and reports) shall be stored on the shared backend so that the same account shows the same data on Android and on the web.
+
+Financial figures shall be calculated only on the backend, so both clients display identical results for the same period.
+
 ## 3. Non-Functional Requirements
 
 ### NFR-1: Security
@@ -143,7 +168,9 @@ Authentication and authorization shall be enforced on the backend rather than re
 
 Communication between the application and backend shall use HTTPS in production.
 
-Sensitive configuration values, credentials, and API keys shall be stored securely and shall not be embedded in the mobile application or committed to source control.
+Sensitive configuration values, credentials, and API keys shall be stored securely and shall not be embedded in the Android application, the web bundle, or committed to source control.
+
+The Android client shall store session material in Android Keystore-backed storage. The web client shall use `HttpOnly`, `Secure`, `SameSite` cookies (or an equivalent secure mechanism) and shall be protected against XSS and CSRF. The backend shall restrict CORS to approved web origins.
 
 Passwords shall be stored only as securely hashed values. Authentication tokens and password-reset tokens shall be handled securely.
 
@@ -185,33 +212,51 @@ Errors in AI categorization or anomaly detection shall not prevent users from re
 
 ### NFR-6: Maintainability and Scalability
 
-The application shall use a modular architecture that separates the mobile frontend, backend business logic, authentication, data storage, file processing, and AI functionality.
+The application shall use a modular architecture that separates the Android client, the web client, backend business logic, authentication, data storage, file processing, and AI functionality.
 
 The system shall support future improvements to categorization models, reporting capabilities, supported file formats, and analytical features.
 
 The architecture should allow future bank integration to be considered without requiring a complete redesign, although such integration is outside the scope of the initial release.
 
-### NFR-7: Cross-Platform Compatibility
+### NFR-7: Supported Platforms
 
-The mobile application shall be developed using React Native to support Android and iOS.
+The mobile application shall be developed natively for **Android** using **Kotlin**. iOS is not supported in the initial release.
 
-The user interface shall be designed to work consistently across supported devices and screen sizes.
+The web application shall be developed using **React** and shall support current versions of major desktop browsers.
+
+Each client shall be designed for its platform: the Android user interface for phone screens and the web user interface primarily for desktop and laptop screens.
+
+### NFR-8: API Compatibility
+
+Both clients shall consume a single, versioned, documented backend API.
+
+Because Android users may continue using older application versions, backend changes shall remain backward compatible within an API version, and breaking changes shall require a new version or a documented deprecation period.
 
 ## 4. Technical Requirements and Architecture
 
-### 4.1 Frontend
+### 4.1 Clients
 
-**Technology:** React Native
+SmartSpend has two independent clients. Neither client contains business logic, financial calculations, or secrets; both communicate with the backend through authenticated HTTPS API requests.
 
-The frontend shall provide the user interface for registration, sign-in, password reset, file uploads, transaction review, financial dashboards, budget management, anomaly alerts, and PDF report access.
+#### 4.1.1 Android Client
 
-It shall communicate with the backend through authenticated API requests.
+**Technology:** Kotlin (native Android; Jetpack Compose recommended)
 
-The authentication interface shall offer both email and password authentication and Google Sign-In.
+The Android client shall provide the user interface for registration, sign-in, password reset, file uploads, transaction review and single-transaction correction, financial dashboards, budget management, anomaly alerts, and PDF report access and sharing.
+
+#### 4.1.2 Web Client
+
+**Technology:** React with TypeScript
+
+The web client shall provide the same features as the Android client, plus the web-only Transaction Workbench (FR-10).
+
+Both clients' authentication interfaces shall offer email and password authentication and Google Sign-In.
 
 ### 4.2 Backend
 
 **Technology:** Node.js
+
+A single backend serves both clients through one versioned REST API, documented in a shared machine-readable contract (for example, OpenAPI). The backend shall not duplicate endpoints per client.
 
 The backend shall handle authentication, authorization, file upload processing, transaction validation, business logic, financial calculations, AI service integration, and report generation.
 
@@ -219,11 +264,13 @@ The backend shall validate credentials, verify Google authentication tokens, enf
 
 Password-based authentication shall use secure password hashing and a safe password-reset flow.
 
+The backend shall support each client's authentication transport (for example, bearer tokens for Android and secure cookies for the web) while applying identical authorization rules.
+
 ### 4.3 Database
 
 **Technology:** MongoDB
 
-MongoDB shall store application data, including user profiles, authentication-related metadata, imported transactions, category assignments, budget settings, relevant preferences, and report metadata.
+MongoDB shall store application data, including user profiles, authentication-related metadata, imported transactions, category assignments and their sources, user-defined categorization rules, undoable operation history, budget settings, relevant preferences, and report metadata.
 
 Financial records shall be associated with their respective users, and access shall be restricted accordingly.
 
@@ -265,7 +312,7 @@ Future bank integration may be evaluated as a separate development phase, subjec
 
 Google Sign-In shall be provided as one of the application's two authentication methods.
 
-The client shall initiate the Google authentication flow, and the backend shall verify the resulting authentication token using an appropriate trusted verification method.
+Each client shall initiate the Google authentication flow using its own OAuth client ID (Android: an Android-supported Google identity SDK; web: Google Identity Services). The backend shall accept only the configured client IDs as valid audiences and shall verify the resulting authentication token using an appropriate trusted verification method.
 
 The backend shall not rely solely on information supplied by the frontend to establish a user's identity.
 
@@ -303,7 +350,7 @@ These files are the sole source of imported bank transaction data in the initial
 
 ### 6.1 Registration and Sign-In
 
-1. The user opens SmartSpend.
+1. The user opens the SmartSpend Android app or website.
 2. The user chooses either email and password or Google Sign-In.
 3. For email registration, the user provides the required information and creates a password.
 4. For Google Sign-In, the user completes the Google authentication flow.
@@ -325,6 +372,15 @@ If a user forgets their password, they can initiate the password-reset process.
 8. The user reviews insights and corrects transaction categories when needed.
 9. The user generates and exports a monthly PDF report.
 
+### 6.3 Bulk Management on the Web
+
+1. The user signs in to the SmartSpend website.
+2. The user opens the Transaction Workbench and filters transactions (for example, all "Uncategorized" transactions from the last import).
+3. The user selects multiple transactions and assigns a category in one action.
+4. The user creates a rule so that similar future transactions are categorized automatically.
+5. The user previews the rule and chooses whether to apply it to existing transactions.
+6. Later, the user imports a new file from the Android app, and the rule is applied automatically.
+
 The accuracy and completeness of the analysis depend on the quality, format, and coverage of the uploaded data.
 
 ## 7. Project Scope and Limitations
@@ -341,8 +397,10 @@ The initial version of SmartSpend shall include:
 - Anomaly detection.
 - Monthly PDF reports.
 - User preferences and transaction corrections.
+- A native Android application (Kotlin) and a web application (React) sharing one backend.
+- The web-only Transaction Workbench.
 
-The initial version shall not include direct bank connections, automatic bank synchronization, bank-account balance retrieval, or automatic transaction retrieval through banking APIs.
+The initial version shall not include an iOS application, direct bank connections, automatic bank synchronization, bank-account balance retrieval, or automatic transaction retrieval through banking APIs.
 
 The application shall not assume that uploaded transactions represent all financial activity across a user's accounts.
 
@@ -359,6 +417,8 @@ Potential future improvements include:
 - Additional authentication methods if required.
 - Additional languages and accessibility improvements.
 - More customizable reports and budgeting tools.
+- An iOS client, if required.
+- Additional web-only power features, such as exporting filtered transactions.
 
 These enhancements are not commitments for the initial release.
 
@@ -368,4 +428,4 @@ SmartSpend aims to provide a practical, accessible, and AI-assisted personal fin
 
 By transforming manually uploaded financial transaction files into organized categories, clear visualizations, budget comparisons, anomaly alerts, and monthly reports, the application will help users understand their spending patterns and make more informed financial decisions.
 
-Supporting both email and password authentication and Google Sign-In provides users with a choice of convenient login methods. The initial file-based financial data workflow keeps the first release focused and manageable while preserving the possibility of future expansion.
+Offering a native Android application for everyday use and a web application for deeper analysis and bulk management, both backed by one server, gives users the right tool on each device. Supporting both email and password authentication and Google Sign-In provides users with a choice of convenient login methods. The initial file-based financial data workflow keeps the first release focused and manageable while preserving the possibility of future expansion.

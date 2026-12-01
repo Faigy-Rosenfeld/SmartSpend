@@ -29,6 +29,8 @@ Help users establish spending limits and plan the next month according to their 
 - The app tracks actual spending against confirmed limits.
 - The interface distinguishes historical facts from future estimates.
 - If insufficient historical data exists, the system explains the limitation and allows the user to define a starting budget manually.
+- Budgets are stored on the shared backend. A budget created or edited on Android is visible on the web, and vice versa.
+- If the same budget is edited concurrently on both clients, the backend shall detect the conflict (for example, using a version field) rather than silently overwriting changes.
 
 ## 5. Planning Logic
 
@@ -55,5 +57,5 @@ An estimated remaining amount must not be presented as a verified bank balance.
 
 - Will the plan be based on net income, user-entered available funds, or another explicitly selected value?
 - How will irregular income and one-time expenses be handled?
-- Should the app notify users when they approach or exceed a budget limit?
+- Should the app notify users when they approach or exceed a budget limit (for example, Android push notifications, in-app alerts on both clients, or email)?
 - Should unused budget amounts roll over to the following month?

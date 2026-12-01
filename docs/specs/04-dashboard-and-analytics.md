@@ -21,10 +21,11 @@ Present a clear and accurate view of income, expenses, net cash flow, and spendi
 - Empty states explain when insufficient data is available.
 - Selecting a category opens the corresponding transactions for the selected period.
 - Charts provide accessible text summaries and do not rely on color alone.
+- The dashboard is available on both the Android and web clients. Layouts may differ (the web client may show more charts side by side), but both clients display the same figures for the same period, obtained from the same backend endpoints.
 
 ## 4. Calculation Rules
 
-- Totals are calculated from normalized transaction records using deterministic code.
+- Totals are calculated from normalized transaction records using deterministic backend code. Clients display backend-calculated figures and do not recompute totals.
 - Dashboard metrics and PDF reports use the same calculation rules.
 - Identified transfers between a user's own accounts must not inflate income or spending.
 - Refunds and reversals must follow documented calculation rules.
@@ -37,11 +38,12 @@ Present a clear and accurate view of income, expenses, net cash flow, and spendi
 - Changing the date range updates all metrics and charts consistently.
 - Category totals reconcile with the included transactions.
 - Previous-period comparisons handle missing data and zero baselines safely.
-- Users can navigate from a chart to the underlying transactions.
+- Users can navigate from a chart to the underlying transactions. On the web, this may open the Transaction Workbench with the matching filter (Mini-Spec 11).
+- Android and web show identical totals for the same dataset and period.
 
 ## 6. Open Decisions
 
-- Which charting library will be used?
+- Which charting libraries will be used on Android (Kotlin) and on the web (React)?
 - Should users be able to compare arbitrary custom periods?
 - How should multiple currencies be displayed?
 - What is the default week start day and reporting time zone?

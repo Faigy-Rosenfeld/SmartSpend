@@ -22,7 +22,10 @@ Direct bank API integrations are outside the scope of this feature.
 
 ## 4. Functional Requirements
 
-- Users can select a supported file through the mobile operating system's file picker.
+- Users can upload files from either client:
+  - **Android:** through the system file picker (Storage Access Framework).
+  - **Web:** through a browser file input, with optional drag-and-drop.
+- Both clients use the same upload endpoint and receive the same validation results, preview, and import summary.
 - The backend validates file type, size, encoding, required columns, dates, and amounts.
 - File extensions alone must not be trusted.
 - The system maps bank-specific column names to a common transaction schema.
@@ -35,6 +38,8 @@ Direct bank API integrations are outside the scope of this feature.
 - Duplicate-import prevention uses stable bank references when available and conservative matching otherwise.
 - Similar transactions must not be silently deleted merely because they look alike.
 - Raw files are deleted after processing unless an approved retention requirement exists.
+- Import history and import statuses are shared: an import started on one client is visible on the other.
+- During categorization, the backend applies the user's categorization rules (Mini-Spec 11) before AI, regardless of which client uploaded the file.
 
 ## 5. Normalized Transaction Fields
 
@@ -67,6 +72,7 @@ The exact schema must be finalized during implementation.
 - Retrying an import does not create uncontrolled duplicates.
 - Automated tests cover multiple supported date and amount formats.
 - Partial failures are reported accurately.
+- The same file produces the same result whether it is uploaded from Android or from the web.
 
 ## 8. Open Decisions
 

@@ -19,6 +19,24 @@ Define baseline safeguards for sensitive financial information throughout the ap
 - Maintain supported dependencies and review security updates.
 - Define retention, backup, account deletion, and incident-response policies before production release.
 
+### 2.1 Client-Specific Security
+
+**Android client (Kotlin)**
+
+- Store session material using Android Keystore-backed encryption.
+- Disable cleartext (HTTP) traffic in production builds.
+- Do not write financial data or tokens to logs, external storage, or unencrypted caches.
+- Enable code shrinking and obfuscation for release builds, but do not treat obfuscation as protection for secrets: no secrets may be shipped in the app.
+
+**Web client (React)**
+
+- Use `HttpOnly`, `Secure`, `SameSite` session cookies; do not store tokens in `localStorage` or `sessionStorage`.
+- Apply CSRF protection to state-changing requests when cookie-based sessions are used.
+- Restrict CORS on the backend to approved web origins.
+- Apply a Content Security Policy and standard security headers.
+- Never render transaction descriptions, merchant names, or rule text as raw HTML.
+- Treat everything in the JavaScript bundle as public.
+
 ## 3. AI Data Processing
 
 Before sending data to an external AI provider:
@@ -36,13 +54,14 @@ The application must clearly communicate that AI categorization and anomaly dete
 
 Each user must be able to access only their own transactions, imports, budgets, reports, and alerts.
 
-Authorization must be enforced on the backend rather than relying on the mobile interface to hide other users' data.
+Authorization must be enforced on the backend rather than relying on the Android or web interface to hide other users' data. Authorization rules are identical for both clients and never depend on which client sent the request.
 
 ## 5. Acceptance Criteria
 
-- Authorization tests cover cross-user access attempts for transactions, imports, budgets, alerts, and reports.
+- Authorization tests cover cross-user access attempts for transactions, imports, budgets, alerts, reports, categorization rules, and bulk operations.
 - Invalid and oversized uploads are rejected.
-- Production secrets are not present in the repository or mobile bundle.
+- Production secrets are not present in the repository, the Android package, or the web bundle.
+- The web client passes a review for XSS, CSRF, and CORS misconfiguration.
 - Logs and error messages do not expose sensitive financial content.
 - A written data-retention and deletion policy exists before production release.
 - AI-provider data processing follows the approved privacy policy.

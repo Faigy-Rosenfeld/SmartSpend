@@ -6,10 +6,12 @@ Use this document whenever an AI coding assistant is asked to implement or modif
 
 1. Read `PROJECT_BOOK.md` completely.
 2. Read `README.md` to understand the documentation structure.
-3. Read the mini-spec for the requested feature.
-4. Read any mini-specs on which the feature depends.
-5. Inspect the existing repository and follow its conventions.
-6. Identify missing requirements and ask focused questions when necessary.
+3. Read `specs/10-client-platforms-and-shared-api.md` to understand the two clients and the shared backend.
+4. Read the mini-spec for the requested feature.
+5. Read any mini-specs on which the feature depends.
+6. Identify which part(s) are affected: `server`, `android`, `web`, and/or the API contract.
+7. Inspect the existing repository and follow its conventions.
+8. Identify missing requirements and ask focused questions when necessary.
 
 Do not silently invent product behavior or change documented requirements.
 
@@ -25,8 +27,14 @@ Do not silently invent product behavior or change documented requirements.
 
 ## 3. Architecture Rules
 
-- Use React Native for the mobile client.
-- Use Node.js for backend logic and API endpoints.
+- Use **Kotlin** for the Android client. Android is the only supported mobile platform; do not add iOS or cross-platform (React Native, Flutter, KMP-iOS) code.
+- Use **React with TypeScript** for the web client.
+- Use **Node.js** for the single backend shared by both clients.
+- Keep all business logic and financial calculations in the backend. Clients only display data and collect input.
+- Define every endpoint once, in the shared API contract (for example, `api/openapi.yaml`). Do not create client-specific duplicates of an endpoint.
+- When changing the API, update the contract first, then the server, then each affected client.
+- Keep API changes backward compatible for existing Android app versions.
+- Implement web-only features (Mini-Spec 11) only in the web client; do not add their screens to Android.
 - Use MongoDB for persistent application data.
 - Keep database access in a consistent data-access or service layer.
 - Verify authentication tokens on the backend.
@@ -34,7 +42,9 @@ Do not silently invent product behavior or change documented requirements.
 - Enforce ownership checks for every user-specific resource.
 - Keep financial calculations deterministic.
 - Keep AI provider secrets on the backend.
-- Never place database credentials or AI API keys in the mobile application.
+- Never place database credentials, AI API keys, or other secrets in the Android application or the web bundle.
+- Android: store session material in Android Keystore-backed storage.
+- Web: use `HttpOnly` secure cookies with CSRF protection, a Content Security Policy, and never render user data as raw HTML.
 
 ## 4. AI Rules
 
@@ -57,8 +67,9 @@ For every requested feature, provide:
 4. Code changes.
 5. Tests added and test results.
 6. Security and privacy considerations.
-7. Documentation updates.
-8. Remaining limitations.
+7. Documentation updates (including the API contract when endpoints change).
+8. Impact on the other client (does the change need Android and web updates?).
+9. Remaining limitations.
 
 ## 6. Definition of Done
 
@@ -68,7 +79,8 @@ A feature is complete only when:
 - Inputs are validated.
 - Authorization is enforced.
 - Errors are handled appropriately.
-- Relevant automated tests are added.
+- Relevant automated tests are added for each affected part (server, Android, web).
+- Client and server conform to the shared API contract.
 - The tests have been run, or untested areas are explicitly identified.
 - Relevant documentation is updated.
 

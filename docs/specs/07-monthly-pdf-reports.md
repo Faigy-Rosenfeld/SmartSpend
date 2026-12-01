@@ -22,7 +22,11 @@ Allow users to export a readable financial summary for a selected month.
 - Users select a month and request a report.
 - The backend calculates report figures using the same rules as dashboard analytics.
 - The system generates a PDF and makes it available through a protected download or sharing flow.
-- The app displays progress and understandable errors when report generation fails.
+- Both clients display progress and understandable errors when report generation fails.
+- Delivery per client:
+  - **Android:** the report can be opened in a PDF viewer and shared through the Android share sheet.
+  - **Web:** the report is downloaded through the browser.
+- The same report request on either client produces the same figures.
 - Full transaction-level details are excluded by default.
 - Detailed transaction exports require a separate product decision.
 - Every report request is authorized against the authenticated user.
@@ -40,7 +44,7 @@ Allow users to export a readable financial summary for a selected month.
 - Reports for a known test month match dashboard totals.
 - Missing previous-month data is shown as unavailable rather than fabricated.
 - Users cannot download another user's report.
-- PDF text, tables, and charts remain readable on common mobile and desktop PDF viewers.
+- PDF text, tables, and charts remain readable on common Android and desktop PDF viewers.
 - Report generation errors are communicated clearly.
 
 ## 6. Open Decisions
@@ -49,4 +53,4 @@ Allow users to export a readable financial summary for a selected month.
 - Should reports include charts, tables, or both?
 - Will reports be generated on demand or through background jobs?
 - How long will generated files remain available?
-- Should the app support sharing a report through the operating system's native sharing interface?
+- Which share targets should the Android share sheet offer, and should shared files be removed from app storage afterward?
