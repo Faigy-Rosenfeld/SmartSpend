@@ -10,6 +10,13 @@ Users upload transaction export files downloaded from their banks. SmartSpend pr
 
 The application aims to transform raw financial transaction data into clear, organized, and actionable information.
 
+SmartSpend is delivered through **two clients that share one backend**:
+
+- **Android application** written in **Kotlin** (Android only; iOS is not supported).
+- **Web application** written in **React** (TypeScript).
+
+Both clients use the same Node.js server, the same MongoDB database, and the same user accounts. The web application also offers a web-only feature, the **Transaction Workbench** (see below).
+
 ## 2. Main Features
 
 ### User Authentication
@@ -57,6 +64,16 @@ AI-generated alerts indicate potential anomalies and do not guarantee fraud dete
 - Review income, expenses, category breakdowns, and budget performance.
 - Export reports as PDF files.
 
+### Transaction Workbench (Web Only)
+- View all transactions in an advanced, filterable table.
+- Change the category of many transactions at once.
+- Create personal categorization rules (for example, "description contains X → category Y").
+- Preview a rule's effect and optionally apply it to existing transactions.
+- Rules are applied automatically to future imports from both Android and the web.
+- Undo recent bulk changes.
+
+This feature is available only in the web application. Its results (corrected categories) are visible on Android.
+
 ### User Preferences and Data Management
 - Correct transaction categories.
 - Review imported financial data.
@@ -90,8 +107,9 @@ Future bank integration may be considered separately, subject to technical feasi
 
 | Component | Technology |
 |---|---|
-| Mobile frontend | React Native |
-| Backend | Node.js |
+| Android client | Kotlin (native Android; Jetpack Compose recommended) |
+| Web client | React with TypeScript |
+| Backend (shared by both clients) | Node.js |
 | Database | MongoDB |
 | Authentication | Email/password authentication and Google Sign-In |
 | AI capabilities | AI-assisted transaction categorization, anomaly detection, and financial insights |
@@ -104,17 +122,18 @@ Specific libraries and external services will be selected during implementation.
 
 The application consists of the following main components:
 
-- **Mobile Application:** Provides authentication, file uploads, dashboards, budget management, alerts, and report access.
-- **Backend API:** Handles authentication, authorization, file processing, financial calculations, AI integration, and report generation.
+- **Android Application (Kotlin):** Provides authentication, file uploads, dashboards, budget management, alerts, and report access on Android devices.
+- **Web Application (React):** Provides the same features in the browser, plus the web-only Transaction Workbench.
+- **Backend API (Node.js):** A single versioned REST API shared by both clients. Handles authentication, authorization, file processing, financial calculations, AI integration, and report generation.
 - **Database:** Stores user accounts, imported transactions, category assignments, budgets, preferences, and relevant report metadata.
 - **AI Component:** Supports transaction categorization, anomaly detection, and financial insight generation.
 - **File Processing Component:** Validates and parses uploaded transaction files.
 
-The backend enforces access control and ensures that users can access only their own financial information.
+The backend enforces access control and ensures that users can access only their own financial information. All business logic and calculations live in the backend, so both clients always show the same figures.
 
 ## 7. Main User Workflow
 
-1. The user opens SmartSpend.
+1. The user opens the SmartSpend Android app or the SmartSpend website.
 2. The user registers or signs in using email/password or Google Sign-In.
 3. The user downloads a transaction export file from their bank.
 4. The user uploads the file to SmartSpend.
@@ -124,6 +143,7 @@ The backend enforces access control and ensures that users can access only their
 8. The user defines monthly budgets and reviews spending progress.
 9. The system identifies potentially unusual transactions and presents alerts.
 10. The user generates and exports a monthly PDF report.
+11. On the web, the user can open the Transaction Workbench to recategorize many transactions at once and create rules for future imports.
 
 ## 8. Security and Privacy
 
@@ -131,7 +151,9 @@ SmartSpend shall:
 
 - Use HTTPS in production.
 - Store passwords only as secure hashes.
-- Verify Google authentication tokens on the backend.
+- Verify Google authentication tokens on the backend (for both the Android and web OAuth clients).
+- Store Android session material in Android Keystore-backed storage and use `HttpOnly` secure cookies with CSRF protection on the web.
+- Restrict CORS to approved web origins.
 - Enforce authorization on protected API endpoints.
 - Prevent unauthorized access to other users' financial records.
 - Avoid logging passwords, authentication tokens, and other secrets.
@@ -152,8 +174,10 @@ The initial release includes:
 - Anomaly detection.
 - Monthly PDF reports.
 - User preferences and transaction corrections.
+- An Android application (Kotlin) and a web application (React) sharing one backend.
+- The web-only Transaction Workbench (bulk editing and categorization rules).
 
-Direct bank integration, automatic bank synchronization, and automatic bank-account balance retrieval are outside the scope of the initial release.
+iOS support, direct bank integration, automatic bank synchronization, and automatic bank-account balance retrieval are outside the scope of the initial release.
 
 ## 10. Future Enhancements
 
@@ -166,7 +190,26 @@ Potential future improvements include:
 - Optional bank integration, subject to feasibility and cost.
 - Additional languages and accessibility improvements.
 - More customizable reports and budgeting features.
+- An iOS client, if required in the future.
 
 ## 11. Project Goal
 
-SmartSpend aims to make personal financial management more understandable and accessible by combining manual transaction imports, AI-assisted analysis, budgeting tools, anomaly alerts, and clear financial reports in one mobile application.
+SmartSpend aims to make personal financial management more understandable and accessible by combining manual transaction imports, AI-assisted analysis, budgeting tools, anomaly alerts, and clear financial reports in an Android application and a web application backed by one shared server.
+
+## 12. Documentation Structure
+
+| Document | Content |
+|---|---|
+| `PROJECT_BOOK.md` | Full product requirements (functional, non-functional, architecture) |
+| `AI_IMPLEMENTATION_GUIDE.md` | Rules for AI coding assistants implementing SmartSpend |
+| `specs/01-authentication.md` | Email/password and Google Sign-In on Android and web |
+| `specs/02-bank-file-import.md` | Bank transaction file import |
+| `specs/03-ai-transaction-categorization.md` | AI-assisted categorization and precedence rules |
+| `specs/04-dashboard-and-analytics.md` | Dashboard, charts, and analytics |
+| `specs/05-budget-and-monthly-planning.md` | Budgets and monthly planning |
+| `specs/06-anomaly-detection.md` | Anomaly detection and alerts |
+| `specs/07-monthly-pdf-reports.md` | Monthly PDF reports |
+| `specs/08-profile-preferences-and-corrections.md` | Profile, preferences, and corrections |
+| `specs/09-security-privacy-and-data-management.md` | Security, privacy, and data management |
+| `specs/10-client-platforms-and-shared-api.md` | Android and web clients, shared API contract, feature availability |
+| `specs/11-web-transaction-workbench.md` | Web-only feature: bulk editing and categorization rules |

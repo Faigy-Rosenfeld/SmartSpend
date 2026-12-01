@@ -34,9 +34,11 @@ Transfers require special treatment because moving money between a user's own ac
 - The backend validates every response against a predefined schema.
 - Invalid responses are retried a limited number of times or assigned to `Uncategorized`.
 - Low-confidence results are marked for user review.
-- Users can change a transaction's category manually.
-- The system records whether a category came from AI, a deterministic rule, or a user correction.
+- Users can change a transaction's category manually on both the Android and web clients.
+- Bulk recategorization and user-defined categorization rules are available on the web client only (Mini-Spec 11).
+- The system records whether a category came from AI, a deterministic system mapping, a user-defined rule, or a user correction.
 - Manual corrections take precedence over later automated suggestions.
+- Categorization precedence is: user correction → user-defined rule (Mini-Spec 11) → deterministic system mapping → AI suggestion → `Uncategorized`. The backend enforces this order for imports from both clients.
 - The system may use user-specific corrections to improve future merchant matching, subject to the approved privacy policy.
 
 ## 4. AI Behavior
@@ -58,6 +60,7 @@ The AI provider, model, data-processing terms, and output schema must be selecte
 - Users can correct categories and see the corrections reflected in charts and reports.
 - Transfers are not automatically treated as ordinary spending without an explicit rule.
 - Tests cover known merchants, ambiguous descriptions, invalid AI output, and low-confidence results.
+- Tests cover the precedence order between user corrections, user-defined rules, system mappings, and AI.
 
 ## 6. Open Decisions
 

@@ -13,6 +13,9 @@ Allow users to manage preferences and correct information used by SmartSpend.
 - Users can view import history and import processing statuses.
 - Users can request account and data deletion.
 - Destructive actions require confirmation and a clear explanation of their consequences.
+- Preferences and corrections are stored on the backend and apply to both the Android and web clients.
+- Single-transaction corrections are available on both clients. Bulk corrections and user-defined categorization rules are available on the web client only (Mini-Spec 11).
+- Some preferences may be client-specific (for example, a theme setting). Such preferences must be clearly identified and may be stored locally on that client.
 
 ## 3. AI and Personalization
 
@@ -35,7 +38,8 @@ The system must distinguish user-confirmed categories from automatically generat
 
 - Preference changes persist and are applied to relevant screens.
 - Manual category corrections survive refresh and appear in analytics.
-- Corrected transactions are not silently recategorized by later AI requests.
+- Corrected transactions are not silently recategorized by later AI requests or by user-defined rules.
+- A correction made on one client appears on the other client after refresh.
 - Deletion requests are authenticated, confirmed, and processed according to the documented policy.
 
 ## 6. Open Decisions

@@ -21,6 +21,7 @@ Identify transactions and spending patterns that differ from a user's normal act
 - Users can mark an alert as expected, dismiss it, or inspect the related transactions.
 - Alerts must not be presented as proof of fraud.
 - The system avoids repeatedly notifying users about the same unresolved event.
+- Alerts and their statuses are stored on the backend and shared between clients. An alert dismissed on Android is shown as dismissed on the web, and vice versa.
 
 ## 4. Detection Principles
 
@@ -45,5 +46,5 @@ If insufficient historical data exists, the system must explain that a reliable 
 - How much transaction history is required before personal baselines are used?
 - Which thresholds should initially trigger alerts?
 - Should users be able to adjust detection sensitivity?
-- Will alerts be displayed only in the app, or will push notifications also be supported?
+- Will alerts be displayed only inside the clients, or will Android push notifications (for example, Firebase Cloud Messaging) also be supported? Browser notifications are not planned for the initial release.
 - How should recurring payments with variable amounts be handled?
