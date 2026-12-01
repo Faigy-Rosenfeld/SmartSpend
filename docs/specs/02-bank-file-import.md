@@ -12,6 +12,8 @@ Allow users to upload exported bank transaction data and convert it into validat
 
 ## 3. Initial Scope
 
+> **Slice 1 (ADR-0007):** the first supported file is the **Isracard Excel export**, uploaded as downloaded. CSV, other banks and card companies, and generic column mapping are added later as additional import adapters.
+
 Start with CSV files.
 
 Add XLSX support after testing representative bank export files.

@@ -1,0 +1,23 @@
+# ADR-0006 — Money Representation, Time Zone, and Currency
+
+- **Status:** Accepted (team chose integer agorot, ILS only, Asia/Jerusalem, Sunday week start, 2026-12-01)
+- **Date:** 2026-12-01
+- **Resolves:** Mini-Spec 10 §3.2 (precision-safe amounts, reporting time zone); Mini-Spec 04 §6 (week start, time zone; multiple currencies partially); Mini-Spec 02 §8 (currencies)
+
+## Decision
+
+### Amounts
+- Stored and transmitted as **signed integers in minor units** (agorot): `amountMinor: -4590` means −45.90 ₪. Field `currency: "ILS"` (ISO 4217).
+- **Sign convention:** negative = money out (expense), positive = money in (income or refund).
+- No floating-point arithmetic on money anywhere in the backend. Parsing converts text directly to integer minor units.
+- Clients only format amounts; they never compute authoritative totals.
+
+### Currency (slice 1)
+- Only **ILS** is supported. When a file has both an original-currency amount and a charged ILS amount, the user maps the **charged ILS amount**; the original amount and currency may be kept as optional informational fields.
+- Rows whose charged currency is not ILS are rejected with a clear validation error.
+
+### Dates and time zone
+- `transactionDate` is a **calendar date** (`YYYY-MM-DD`), not a timestamp; bank exports have no meaningful time of day.
+- Reporting time zone: **`Asia/Jerusalem`**. "Current month" and week boundaries are calculated in this zone.
+- **The week starts on Sunday.**
+- Timestamps (`createdAt`, etc.) are stored in UTC and transmitted as ISO 8601.

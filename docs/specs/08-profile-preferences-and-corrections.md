@@ -45,6 +45,6 @@ The system must distinguish user-confirmed categories from automatically generat
 ## 6. Open Decisions
 
 - Which preferences will be available in the first release?
-- Can users create custom categories?
+- ~~Can users create custom categories?~~ **Resolved: yes, in slice 1 — see ADR-0010.**
 - Can users undo a manual correction?
 - What is the exact account and data deletion workflow?
