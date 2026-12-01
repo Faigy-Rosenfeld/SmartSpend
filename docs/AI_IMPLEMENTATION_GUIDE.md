@@ -7,11 +7,12 @@ Use this document whenever an AI coding assistant is asked to implement or modif
 1. Read `PROJECT_BOOK.md` completely.
 2. Read `README.md` to understand the documentation structure.
 3. Read `specs/10-client-platforms-and-shared-api.md` to understand the two clients and the shared backend.
-4. Read the mini-spec for the requested feature.
-5. Read any mini-specs on which the feature depends.
-6. Identify which part(s) are affected: `server`, `android`, `web`, and/or the API contract.
-7. Inspect the existing repository and follow its conventions.
-8. Identify missing requirements and ask focused questions when necessary.
+4. Read `decisions/README.md` and every ADR relevant to the feature. An `Accepted` ADR is binding and overrides the "Open Decisions" section of a mini-spec. Do not implement against a `Proposed` ADR without confirming it with the team.
+5. Read the mini-spec for the requested feature.
+6. Read any mini-specs on which the feature depends.
+7. Identify which part(s) are affected: `server`, `android`, `web`, and/or the API contract.
+8. Inspect the existing repository and follow its conventions.
+9. Identify missing requirements and ask focused questions when necessary. If a needed decision is not covered by a spec or an ADR, stop and propose a new ADR instead of choosing silently.
 
 Do not silently invent product behavior or change documented requirements.
 

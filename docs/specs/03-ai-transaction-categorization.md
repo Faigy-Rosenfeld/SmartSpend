@@ -25,6 +25,8 @@ Automatically assign useful categories to imported transactions while allowing u
 
 The product team may adjust the category list before implementation.
 
+In addition to these system categories, users can create their own **custom categories** (ADR-0010). Automatic categorization assigns only system categories in slice 1.
+
 Transfers require special treatment because moving money between a user's own accounts should not automatically count as spending.
 
 ## 3. Functional Requirements

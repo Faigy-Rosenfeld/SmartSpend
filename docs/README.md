@@ -202,6 +202,7 @@ SmartSpend aims to make personal financial management more understandable and ac
 |---|---|
 | `PROJECT_BOOK.md` | Full product requirements (functional, non-functional, architecture) |
 | `AI_IMPLEMENTATION_GUIDE.md` | Rules for AI coding assistants implementing SmartSpend |
+| `decisions/` | Architecture and product decision records (ADRs) that resolve the specs' open decisions |
 | `specs/01-authentication.md` | Email/password and Google Sign-In on Android and web |
 | `specs/02-bank-file-import.md` | Bank transaction file import |
 | `specs/03-ai-transaction-categorization.md` | AI-assisted categorization and precedence rules |
