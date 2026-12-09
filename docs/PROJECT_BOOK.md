@@ -12,8 +12,8 @@ The application aims to simplify personal financial management by transforming r
 
 SmartSpend will be delivered through two clients that share a single backend:
 
-- A native **Android** application written in **Kotlin**. iOS is not supported.
-- A **web** application written in **React** (TypeScript).
+- A native **Android** application written in **Kotlin** — the primary product. iOS is not supported.
+- A **web** application written in **React** (TypeScript) — a secondary client, developed after the Android application.
 
 Both clients communicate with the same **Node.js** backend and **MongoDB** database and use the same user accounts. The web application additionally provides a web-only feature, the Transaction Workbench (FR-10).
 

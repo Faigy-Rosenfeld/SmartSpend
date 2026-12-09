@@ -12,8 +12,8 @@ The application aims to transform raw financial transaction data into clear, org
 
 SmartSpend is delivered through **two clients that share one backend**:
 
-- **Android application** written in **Kotlin** (Android only; iOS is not supported).
-- **Web application** written in **React** (TypeScript).
+- **Android application** written in **Kotlin** — **the primary product** (Android only; iOS is not supported).
+- **Web application** written in **React** (TypeScript) — a secondary client, built after the Android app (ADR-0011).
 
 Both clients use the same Node.js server, the same MongoDB database, and the same user accounts. The web application also offers a web-only feature, the **Transaction Workbench** (see below).
 

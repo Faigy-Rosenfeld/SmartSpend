@@ -13,7 +13,7 @@ Specs say **what** the product does; ADRs record **which option we chose and why
 
 | ADR | Title | Status | Resolves |
 |---|---|---|---|
-| [0001](0001-slice-1-scope.md) | Slice 1 (walking skeleton) scope | Accepted | Release sequencing |
+| [0001](0001-slice-1-scope.md) | Slice 1 (walking skeleton) scope — Android first | Accepted | Release sequencing |
 | [0002](0002-ui-language-and-i18n.md) | UI language: Hebrew + English | Accepted | New decision |
 | [0003](0003-synthetic-data-only-in-slice-1.md) | Synthetic data only until production policies exist | Accepted | 03 §6, 09 §6 (deferred) |
 | [0004](0004-sessions-and-passwords.md) | Sessions, password hashing, rate limits | Accepted | 01 §6, 10 §8 |
@@ -23,6 +23,7 @@ Specs say **what** the product does; ADRs record **which option we chose and why
 | [0008](0008-categorization-in-slice-1.md) | Deterministic categorization first, AI in slice 2 | Accepted | 03 §6 (partially) |
 | [0009](0009-dashboard-calculation-rules.md) | Dashboard calculation rules (refunds count as income) | Accepted | 04 §4, §6 |
 | [0010](0010-custom-categories.md) | Custom (personal) categories | Accepted | 08 §6 |
+| [0011](0011-android-primary-client-and-stack.md) | Android is the primary client; Android stack (min SDK 26, Compose, Retrofit, Hilt, Vico) | Accepted | 10 §8, 04 §6; changes 0001 |
 
 ## Template
 
