@@ -35,3 +35,6 @@ Thumbs.db
 
 # Python
 __pycache__/
+
+.claude/settings.local.json
+.claude/worktrees/
