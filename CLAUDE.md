@@ -1,6 +1,6 @@
 # SmartSpend — Instructions for Claude
 
-SmartSpend is a personal-finance app: a **React + TypeScript web client** and a **Kotlin Android client** sharing one **Node.js (TypeScript, Fastify) + MongoDB** backend. Built with Spec-Driven Development by a two-person team working on separate computers, with AI agents doing most implementation.
+SmartSpend is a personal-finance app: a **Kotlin Android app (the primary product)** and a secondary **React + TypeScript web client**, sharing one **Node.js (TypeScript, Fastify) + MongoDB** backend. Slice 1 = server + Android only (ADR-0011). Built with Spec-Driven Development by a two-person team working on separate computers, with AI agents doing most implementation.
 
 ## Read before any task
 

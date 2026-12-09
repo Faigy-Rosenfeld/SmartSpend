@@ -21,7 +21,8 @@ Target users are in Israel and bank exports contain Hebrew text, but the team wa
 
 ## Consequences
 - Every UI task's Definition of Done includes: strings present in both translation files, screen checked in both directions.
-- Android (slice 2) will use `strings.xml` with Hebrew and English resources and the same error codes.
+- **Android (slice 1, primary client — ADR-0011):** strings in `res/values/strings.xml` (English) and `res/values-iw/strings.xml` (Hebrew); `android:supportsRtl="true"`; use `start`/`end`, never `left`/`right`. Default app language Hebrew, switchable in the app (per-app language API). Error codes are translated from the same `code` values as the web.
+- The web rules above apply when the web client is built.
 
 ## Alternatives considered
 - Hebrew only — simpler, rejected by the team.

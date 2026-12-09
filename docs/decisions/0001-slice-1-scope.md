@@ -10,7 +10,7 @@ The full initial release (Android + web, AI, anomalies, PDF, Workbench) is too l
 ## Decision
 Slice 1 includes **only**:
 
-1. **Web client only** (React). No Android code in slice 1.
+1. **Android client only** (Kotlin; ADR-0011). No web client code in slice 1. *(Changed 2026-12-10: originally web only; the team made Android the primary product.)*
 2. Email/password **registration, sign-in, sign-out, and `GET /auth/me`** (Mini-Spec 01 §3.2, §3.3, §3.6, §3.8).
 3. **Import of the Isracard Excel export, with preview and confirmation** (ADR-0007, Mini-Spec 02).
 4. **Deterministic categorization** + manual single-transaction correction (ADR-0008, Mini-Spec 03).
@@ -19,10 +19,10 @@ Slice 1 includes **only**:
 7. **Basic dashboard**: total income, total expenses, net cash flow, spending by category for a selected month, comparison with the previous month (Mini-Spec 04, ADR-0009).
 8. Hebrew + English UI (ADR-0002).
 
-Explicitly **deferred** to later slices: other banks and card companies, CSV and generic column mapping, Google Sign-In, password reset and email delivery, email verification, Android client, AI categorization, budgets (05), anomaly detection (06), PDF reports (07), Transaction Workbench (11), account/data deletion UI (09), production hosting.
+Explicitly **deferred** to later slices: other banks and card companies, CSV and generic column mapping, Google Sign-In, password reset and email delivery, email verification, **web client** (React — later slice, secondary), AI categorization, budgets (05), anomaly detection (06), PDF reports (07), Transaction Workbench (11), account/data deletion UI (09), production hosting.
 
 ## Consequences
-- The API is still designed for both clients (versioned, contract-first, bearer support planned) so Android can be added in slice 2 without breaking changes.
+- The API is still designed for both clients (versioned, contract-first, cookie transport planned) so the web client can be added later without breaking changes.
 - Password reset is missing in slice 1; acceptable because only synthetic test accounts exist (ADR-0003).
 
 ## Alternatives considered

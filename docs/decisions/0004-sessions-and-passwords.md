@@ -8,11 +8,11 @@
 
 ### Session strategy
 - **Opaque, server-side sessions.** On login the backend generates a random token (256 bits, `crypto.randomBytes(32)`), stores **only its SHA-256 hash** in the `sessions` collection with `userId`, `createdAt`, `lastSeenAt`, `expiresAt`, and `client` (`web` | `android`), and returns the raw token once.
-- **Web transport:** cookie `ss_session`, `HttpOnly; Secure; SameSite=Lax; Path=/api`. Never in `localStorage`.
-- **Android transport (slice 2):** `Authorization: Bearer <token>`, same `sessions` collection, same validation code.
+- **Android transport (slice 1, primary client — ADR-0011):** `Authorization: Bearer <token>`, stored only in Android Keystore-backed encrypted storage.
+- **Web transport (when the web client is built):** cookie `ss_session`, `HttpOnly; Secure; SameSite=Lax; Path=/api`. Never in `localStorage`. Same `sessions` collection, same validation code.
 - **Lifetime:** idle timeout 7 days (sliding; `lastSeenAt` updated at most once per hour), absolute maximum 30 days. Expired sessions are removed by a MongoDB TTL index on `expiresAt`.
 - **Logout** deletes the session document. "Sign out of all devices" = delete all of the user's sessions (endpoint deferred; trivial to add).
-- **CSRF (web):** `SameSite=Lax` plus a double-submit token. The backend sets a readable `ss_csrf` cookie, and the web client sends its value in the `X-CSRF-Token` header on every non-GET request. Requests authenticated with a bearer token skip the CSRF check.
+- **CSRF (web only, implemented with the web client):** `SameSite=Lax` plus a double-submit token. The backend sets a readable `ss_csrf` cookie, and the web client sends its value in the `X-CSRF-Token` header on every non-GET request. Requests authenticated with a bearer token skip the CSRF check.
 
 ### Passwords
 - **Argon2id** (`argon2` npm package) with library defaults or stronger (memory at least 19 MiB, iterations at least 2, parallelism 1).

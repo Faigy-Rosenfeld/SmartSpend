@@ -35,6 +35,8 @@ The exact layout must be confirmed from a **real export downloaded by a team mem
 - Card numbers or their last digits that appear in the file are **not stored**.
 
 ### Flow (preview is mandatory)
+On Android (slice 1) the user picks the file with the system file picker (Storage Access Framework); the app streams it to the backend without storing a copy.
+
 1. **Upload** — `POST /api/v1/imports` (multipart) with a `sourceId`. The backend validates, detects the template, parses, checks duplicates, and stores a **pending** import (status `previewed`). Response: accepted count, rejected rows with reasons, duplicate count, date range, and a sample of normalized transactions.
 2. **Commit** — `POST /api/v1/imports/:id/commit`. Stores accepted non-duplicate transactions and runs categorization (ADR-0008). Status `completed`. **Idempotent**: committing twice does not duplicate data.
 3. **Cancel** — `DELETE /api/v1/imports/:id` while pending. Pending imports are deleted automatically after 24 hours.

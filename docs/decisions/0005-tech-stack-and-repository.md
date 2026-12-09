@@ -12,8 +12,8 @@ Monorepo with npm workspaces, following Mini-Spec 10 §6:
 ```
 /api                 openapi.yaml — the contract (source of truth)
 /server              Node.js backend (workspace)
-/web                 React web client (workspace)
-/android             Kotlin client (slice 2)
+/android             Kotlin Android app — primary client, slice 1 (Gradle project, ADR-0011)
+/web                 React web client (workspace) — secondary, later slice
 /docs                specs and decisions
 docker-compose.yml   local MongoDB
 ```
@@ -25,7 +25,10 @@ docker-compose.yml   local MongoDB
 - MongoDB through the official `mongodb` driver with a thin repository layer (one module per collection). Every query on user-owned data takes `userId` as a required parameter.
 - Structured logging with `pino`; a redaction list removes `password`, tokens, cookies, `description`, and raw file content.
 
-### Web
+### Android
+See ADR-0011 (primary client: Kotlin, Compose, Retrofit, Hilt, Vico, min SDK 26).
+
+### Web (secondary — applies when the web client is built)
 - **Vite + React + TypeScript**, React Router, **TanStack Query** for server state, **Recharts** for charts, `react-i18next` (ADR-0002).
 - UI components: a small in-house set styled with CSS modules and logical properties; no heavy UI kit in slice 1.
 - API types generated with **`openapi-typescript`**; CI fails if the generated types are stale.
