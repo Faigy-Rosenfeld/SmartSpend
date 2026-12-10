@@ -11,11 +11,13 @@ For a selected period (calendar month in `Asia/Jerusalem`, ADR-0006), using the 
 - **Total expenses** = |sum of **all negative amounts**|, except category `transfers`.
 - **Net cash flow** = total income − total expenses.
 - **Refunds are not netted.** A refund (positive amount) counts as income, and the original purchase stays in expenses. Example: shoes −300 ₪ and a refund +100 ₪ in `shopping` → expenses 300 ₪, income 100 ₪, net −200 ₪.
+  - *Amended by ADR-0016: refunds are netted against their category.*
 - **Spending by category** = |sum of negative amounts| per category (system and custom, ADR-0010), except `transfers`.
 - **Income by category** = sum of positive amounts per category, except `transfers`. Refunds therefore appear under the purchase's category on the income side; the UI labels positive amounts in an expense-type category as "refunds / credits".
 - **`uncategorized`** is always shown in the breakdowns, never hidden.
 - **`transfers`** are excluded from income and expenses and shown separately as a transfers total.
 - **Comparison:** current month vs previous month only (week vs previous week later). The percentage change is shown as "not available" when the previous value is 0. Arbitrary custom-period comparisons are out of scope.
+  - *Amended by ADR-0016: "not available" when the previous value is 0 or negative.*
 - All figures are computed in the backend in integer minor units and returned ready for display.
 
 ## Consequences

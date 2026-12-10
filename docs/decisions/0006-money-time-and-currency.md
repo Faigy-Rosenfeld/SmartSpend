@@ -14,6 +14,7 @@
 
 ### Currency (slice 1)
 - Only **ILS** is supported. When a file has both an original-currency amount and a charged ILS amount, the user maps the **charged ILS amount**; the original amount and currency may be kept as optional informational fields.
+  *Amended by ADR-0014: read "the user maps" as "the import adapter uses"; there is no user column mapping in slice 1 (ADR-0007).*
 - Rows whose charged currency is not ILS are rejected with a clear validation error.
 
 ### Dates and time zone

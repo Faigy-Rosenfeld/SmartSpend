@@ -14,7 +14,7 @@ Slice 1 supports **one** known file layout so that import "just works" without a
 - Anything else (other companies, CSV, edited files) is rejected with code `IMPORT_UNSUPPORTED_TEMPLATE` and a message naming the supported source.
 
 ### Template must be verified first (task 0 of the import work)
-The exact layout must be confirmed from a **real export downloaded by a team member**, then reproduced as **synthetic fixtures** (ADR-0003). The real file is never committed or given to an AI tool; only the structure is copied by hand. The verification records, in `server/src/import/templates/isracard/TEMPLATE.md`:
+The exact layout must be confirmed from a **real export downloaded by a team member**, then reproduced as **synthetic fixtures** (ADR-0003). The real file is never committed or given to an AI tool; only the structure is copied by hand. The verification records, in `server/src/import/templates/isracard/TEMPLATE.md` *(Amended by ADR-0014: `server/test/fixtures/isracard/TEMPLATE.md`)*:
 - File format: `.xlsx` or legacy `.xls` (determines the parsing library — see below).
 - Sheet(s), title rows above the header, card/section header rows, total and summary rows to skip.
 - Whether domestic and foreign transactions appear in separate sections and how each is marked.

@@ -20,6 +20,7 @@ docker-compose.yml   local MongoDB
 
 ### Backend
 - Node.js 22 LTS, **TypeScript**, **Fastify**. TypeScript is used everywhere: server and web client (React with TypeScript). No plain-JavaScript source files.
+  *Clarified by ADR-0015: "TypeScript everywhere" covers application code only; tooling (`.claude/hooks/`, `tools/`, tool config files) is exempt.*
 - Excel parsing library for imports: see ADR-0007.
 - Request and response validation with JSON Schemas derived from `api/openapi.yaml`.
 - MongoDB through the official `mongodb` driver with a thin repository layer (one module per collection). Every query on user-owned data takes `userId` as a required parameter.
