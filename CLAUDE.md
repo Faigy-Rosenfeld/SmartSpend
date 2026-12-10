@@ -141,6 +141,7 @@ Backend commands run from the repository root; S1-16 adds the Android commands.
 | Type-check | npm run typecheck |
 | Test | npm test |
 | Build | npm run build |
+| Contract check | npm run contract:lint |
 
 Android commands need JAVA_HOME and ANDROID_HOME. Each partner sets both on her own machine
 (.claude/settings.local.json, which is git-ignored); no machine-specific path belongs in this file.
