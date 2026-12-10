@@ -21,9 +21,14 @@ Specs say **what** the product does; ADRs record **which option we chose and why
 | [0006](0006-money-time-and-currency.md) | Money representation, time zone, currency | Accepted | 02 §8, 04 §6, 10 §3.2 |
 | [0007](0007-isracard-import.md) | Slice 1 import: Isracard Excel export | Accepted | 02 §3, §8 |
 | [0008](0008-categorization-in-slice-1.md) | Deterministic categorization first, AI in slice 2 | Accepted | 03 §6 (partially) |
-| [0009](0009-dashboard-calculation-rules.md) | Dashboard calculation rules (refunds count as income) | Accepted | 04 §4, §6 |
+| [0009](0009-dashboard-calculation-rules.md) | Dashboard calculation rules (refund and percentage rules amended by ADR-0016) | Accepted | 04 §4, §6 |
 | [0010](0010-custom-categories.md) | Custom (personal) categories | Accepted | 08 §6 |
 | [0011](0011-android-primary-client-and-stack.md) | Android is the primary client; Android stack (min SDK 26, Compose, Retrofit, Hilt, Vico) | Accepted | 10 §8, 04 §6; changes 0001 |
+| [0012](0012-api-conventions.md) | API conventions: error envelope and codes, cursor pagination, IDs, app-version header, auth/profile, transaction list and correction, health check | Accepted | 10 §3.1, §3.2; 01 §3.2, §6; 08 §2, §6 |
+| [0013](0013-import-sources-and-history.md) | Import sources and import history (statuses, pending storage, preview sample) | Accepted | 02 §4; 08 §2; refines 0007 |
+| [0014](0014-test-fixtures-path.md) | Test fixtures path for Isracard Excel fixtures; TEMPLATE.md location | Accepted | Amends 0003, 0006, 0007 |
+| [0015](0015-tooling.md) | Tooling: ESLint + Prettier, Android Lint + ktlint, Redocly, MongoDB 7, fixed Android SDK level, gitleaks secret scanning; scope of "TypeScript everywhere" | Accepted | Clarifies 0005, refines 0011 |
+| [0016](0016-categorization-rules-category-types-and-transfers.md) | User rules from corrections, system category types, refunds netted against their category, merchant seed file, transfer detection | Accepted | 03 §2, §3, §5; 08 §2; changes 0008, 0009, 0010 |
 
 ## Template
 

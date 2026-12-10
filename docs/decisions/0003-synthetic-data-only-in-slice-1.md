@@ -11,6 +11,7 @@ Mini-Spec 09 requires retention, deletion, backup, and AI data-processing polici
 - Until ADRs for retention, backups, encryption at rest, and AI data processing are **Accepted**, the system is used **only with synthetic or fully anonymized data**.
 - **Real bank or card exports must never be committed to the repository, pasted into an AI tool, or uploaded to any shared environment.**
 - Test fixtures live in `server/test/fixtures/csv/` and are hand-made or generated. A fixture modeled on a real bank's layout keeps only the column layout and formats; all values are invented.
+  *Amended by ADR-0014: Isracard Excel fixtures live in `server/test/fixtures/isracard/` instead of `server/test/fixtures/csv/`.*
 - Each fixture has a companion `*.expected.json` with the expected parsed result, used by tests and by agents.
 
 ## Consequences

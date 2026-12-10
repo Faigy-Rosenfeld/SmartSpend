@@ -8,6 +8,7 @@
 - Slice 1 implements the full **precedence pipeline** from Mini-Spec 03 and 11, with only some stages active:
   1. User correction — **active** (manual single-transaction edit).
   2. User-defined rule — interface present, always returns "no match" (Workbench comes later).
+     - *Amended by ADR-0016: stage 2 is active (user rules from corrections); stage 3 checks transfer keywords before the merchant list, with whole-word, longest-match matching.*
   3. Deterministic system mapping — **active**.
   4. AI suggestion — interface present, always returns "no suggestion" (slice 2).
   5. `uncategorized` — **active** fallback.

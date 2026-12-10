@@ -27,4 +27,5 @@ Explicitly **deferred** to later slices: other banks and card companies, CSV and
 
 ## Alternatives considered
 - Minimal Android screen in slice 1 — proves the shared API earlier but roughly doubles slice-1 work.
+  *Note (2026-12-10, owners, adoption Q14): the 2026-12-10 edit of Decision item 1 is kept as history; this alternative is overridden by the Decision and ADR-0011.*
 - No dashboard — too thin to demonstrate product value.

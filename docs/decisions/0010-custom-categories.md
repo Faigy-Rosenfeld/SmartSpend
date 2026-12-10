@@ -26,6 +26,7 @@
 - **Delete:** allowed **only when no transaction uses it**; otherwise the API returns `CATEGORY_IN_USE` and the UI offers archive instead.
 - **Assignment:** a user assigns a custom category through a manual correction (category source `user`). Later, Workbench rules (Mini-Spec 11) may also target custom categories.
 - **Automatic categorization never assigns custom categories in slice 1:** the system merchant map targets only system categories. Whether AI may suggest custom categories is decided in the slice-2 AI ADR.
+  - *Amended by ADR-0016: user rules from corrections may assign custom categories.*
 
 ### Authorization
 - Every category endpoint is scoped to the authenticated user. Assigning another user's custom category id to a transaction is rejected with `CATEGORY_NOT_FOUND` (no information leak).
