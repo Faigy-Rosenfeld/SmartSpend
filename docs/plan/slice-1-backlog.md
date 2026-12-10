@@ -23,8 +23,10 @@ Cards **link** to specs and ADRs; they do not copy requirements. If a card and a
 
 | Card | Title | Owner | Labels | Depends on | Links |
 |---|---|---|---|---|---|
-| S1-05 | `api/openapi.yaml` v1: error format, auth, categories, import sources, imports + history, transactions, dashboard, health | faigyrosenfeld | `contract` | S1-04 | Spec 10 §3, ADR-0004/0006/0007/0009/0010/0012/0013/0015/0016 |
+| S1-05 | `api/openapi.yaml` v1: error format, auth, categories, import sources, imports + history, transactions, dashboard, health | faigyrosenfeld | `contract` | S1-03, S1-04 | Spec 10 §3, ADR-0004/0006/0007/0009/0010/0012/0013/0015/0016/0017 |
 | S1-06 | Generate Kotlin API models from contract (OpenAPI Generator) + CI staleness check | faigyrosenfeld | `contract` `android` | S1-05, S1-16 | ADR-0011 |
+
+**S1-05 files outside `api/` (owner decision, 2026-12-10):** S1-05 may change `package.json`, `package-lock.json`, `redocly.yaml`, `.github/workflows/` and the contract-check row in Project Config (`CLAUDE.md`) to add the contract check; the changes are minimal and called out in the PR.
 
 ## 2. Server
 
@@ -32,7 +34,7 @@ Cards **link** to specs and ADRs; they do not copy requirements. If a card and a
 |---|---|---|---|---|---|
 | S1-07 | Fastify app: config, pino redaction, error format, `/health` | odelianakache | `server` | S1-03 | ADR-0005, ADR-0012, Spec 09 |
 | S1-08 | Auth: register, login, logout, `/auth/me`; Argon2id; sessions with bearer token; rate limits | odelianakache | `server` | S1-05, S1-07 | Spec 01, ADR-0004 |
-| S1-09 | Categories API: system list + custom CRUD/archive | odelianakache | `server` | S1-08 | ADR-0010, ADR-0008 |
+| S1-09 | Categories API: system list + custom CRUD/archive | odelianakache | `server` | S1-08 | ADR-0010, ADR-0008, ADR-0017 |
 | S1-10 | Import adapter interface + Isracard Excel parser | faigyrosenfeld | `server` | S1-02, S1-07 | ADR-0007, ADR-0014 |
 | S1-11 | Imports API: import sources (`GET`/`POST /import-sources`), upload → preview, commit, cancel, history (`GET /imports`, `GET /imports/{id}`), duplicates, lazy 24h expiry | faigyrosenfeld | `server` | S1-08, S1-10 | Spec 02, ADR-0007, ADR-0013 |
 | S1-12 | Categorization pipeline (user rule → transfer keywords → merchant list → AI stub → uncategorized): shared normalization, whole-word longest-match merchant list, whole-description transfer keywords, user rules | odelianakache | `server` | S1-09, seed-file PR | Spec 03, ADR-0008, ADR-0016 |
@@ -50,7 +52,7 @@ Every Android card: every UI element has a content description (TalkBack label);
 |---|---|---|---|---|---|
 | S1-16 | Android shell: Gradle project (min SDK 26), Compose + Material 3, Hilt, navigation, he/en strings + RTL, language switch, debug/release base URL, CI build | faigyrosenfeld | `android` | S1-03 | ADR-0011, ADR-0002, ADR-0015 |
 | S1-17 | Register / login / logout screens; bearer token in Keystore-backed storage; expired-session handling | faigyrosenfeld | `android` | S1-06, S1-08, S1-16 | Spec 01, ADR-0004 |
-| S1-18 | Categories screen: create, rename, type, color, archive, delete | odelianakache | `android` | S1-09, S1-17 | ADR-0010 |
+| S1-18 | Categories screen: create, rename, type, color, archive, delete | odelianakache | `android` | S1-09, S1-17 | ADR-0010, ADR-0017 |
 | S1-19 | Import flow: choose/create source → pick file (system picker) → upload → preview (counts, rejected rows, sample) → confirm or cancel; import history screen | faigyrosenfeld | `android` | S1-11, S1-17 | Spec 02, ADR-0007, ADR-0013 |
 | S1-20 | Transactions list (filters, paging) + correct category (system and custom), with "future imports from this merchant will use this category" note | odelianakache | `android` | S1-13, S1-18 | Spec 03, 08, ADR-0012, ADR-0016 |
 | S1-21 | Dashboard: totals, transfers total line, one chart of the month's category totals (Vico) + category list, credit display (label per language: "Credit" in English, "זיכוי" in Hebrew), month picker (from `firstMonth`), comparison (RTL-safe) | faigyrosenfeld | `android` | S1-14, S1-17 | Spec 04, ADR-0009, ADR-0016 |
