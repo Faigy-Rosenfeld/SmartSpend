@@ -115,7 +115,7 @@ Real user data is not allowed in the repository or in fixtures (ADR-0003).
 ### Repository Layout (npm workspaces)
 | Path | Purpose | Owner agent |
 |------|---------|-------------|
-| TBD (S1-03, per ADR-0005 / docs/specs/10 §6) | API server | backend-dev |
+| server | API server | backend-dev |
 | TBD (S1-16) | Android client (Gradle project, not an npm workspace) | android-dev |
 | TBD (web epic) | Web client | web-dev |
 | api/openapi.yaml | API contract | cto |
@@ -127,15 +127,20 @@ Real user data is not allowed in the repository or in fixtures (ADR-0003).
 ### Platforms
 | Platform | Directory | Agent | Active |
 |----------|-----------|-------|--------|
-| backend | TBD (S1-03) | backend-dev | yes |
+| backend | server | backend-dev | yes |
 | android | TBD (S1-16) | android-dev | yes |
 | web | TBD | web-dev | no |
 
 ### Commands
-Not configured yet. Card S1-03 adds the test, build and lint commands here; S1-16 adds the Android commands.
+Backend commands run from the repository root; S1-16 adds the Android commands.
 | Purpose | Command |
 |---------|---------|
 | Test hooks | node --test .claude/hooks/report-guard.test.mjs |
+| Lint | npm run lint |
+| Format check | npm run format:check |
+| Type-check | npm run typecheck |
+| Test | npm test |
+| Build | npm run build |
 
 Android commands need JAVA_HOME and ANDROID_HOME. Each partner sets both on her own machine
 (.claude/settings.local.json, which is git-ignored); no machine-specific path belongs in this file.
