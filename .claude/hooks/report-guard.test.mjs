@@ -7,6 +7,9 @@ import { validateReport } from "./report-guard.mjs";
 const HOOK_PATH = fileURLToPath(new URL("./report-guard.mjs", import.meta.url));
 const FENCE = "```";
 const DEV_DONE_ID = "6b15728d9c73d1e1372cd1ad";
+const HUMAN_DEV_CHECK = "Dev REPORT check: n/a (human card)";
+const DOCS_ONLY_BUILD = "Build: not configured (docs-only card)";
+const DEV_CHECK_ERROR = 'missing "Dev REPORT check: ok (<dev DONE comment id>)" or "Dev REPORT check: n/a (human card)"';
 
 const DEV_DONE_ROUND_1 = `DONE
 REPORT SBX-007 | backend-dev | DONE
@@ -185,15 +188,38 @@ ${CTO_BODY}`;
 
 const fenced = (lines) => [FENCE, ...lines, FENCE].join("\n");
 
-const syntheticDone = ({ testsExit = 0, testLines, lint } = {}) => [
-  "REPORT SBX-900 | web-dev | DONE",
-  "Branch: card/SBX-900-x @ abc1234",
-  `Tests: npm test -w web (exit ${testsExit})`,
-  fenced(testLines ?? [" RUN  v5.1.2", " Test Files  1 passed (1)", "      Tests  4 passed (4)", "   Duration  1.2s", "EXIT=0"]),
+const SYNTHETIC_BUILD = [
   "Build: npm run build -w web (exit 0)",
   fenced(["> tsc --noEmit && vite build", "✓ 108 modules transformed.", "✓ built in 2.00s"]),
+].join("\n");
+
+const syntheticOutputs = ({ testsExit = 0, testLines, build, lint } = {}) => [
+  `Tests: npm test -w web (exit ${testsExit})`,
+  fenced(testLines ?? [" RUN  v5.1.2", " Test Files  1 passed (1)", "      Tests  4 passed (4)", "   Duration  1.2s", "EXIT=0"]),
+  build ?? SYNTHETIC_BUILD,
   lint ?? "Lint: not configured: npm run lint",
+];
+
+const syntheticDone = (options) => [
+  "REPORT SBX-900 | web-dev | DONE",
+  "Branch: card/SBX-900-x @ abc1234",
+  ...syntheticOutputs(options),
   "Questions: none",
+].join("\n");
+
+const syntheticQaPass = ({ devCheck = HUMAN_DEV_CHECK, ...options } = {}) => [
+  "REPORT SBX-901 | qa | PASS",
+  "Branch: card/SBX-901-x @ abc1234",
+  devCheck,
+  ...syntheticOutputs(options),
+  "Contract check: ok (unchanged)",
+].join("\n");
+
+const syntheticCtoApproved = ({ devCheck = HUMAN_DEV_CHECK } = {}) => [
+  "REPORT SBX-901 | cto | APPROVED",
+  "Summary: synthetic review of a human card.",
+  devCheck,
+  "Decisions for owner: none",
 ].join("\n");
 
 const runHook = (payload) =>
@@ -217,20 +243,20 @@ test("SBX-007 round-1 dev DONE is rejected", () => {
 
 test("SBX-007 round-1 qa PASS is rejected", () => {
   assertRejected(QA_PASS_ROUND_1, "Tests: output is not in a fenced block");
-  assertRejected(QA_PASS_ROUND_1, 'missing "Dev REPORT check: ok (<dev DONE comment id>)"');
+  assertRejected(QA_PASS_ROUND_1, DEV_CHECK_ERROR);
 });
 
 test("SBX-007 round-2 dev DONE as posted is accepted", () => assertAccepted(DEV_DONE_ROUND_2));
 
 test("SBX-007 round-2 qa PASS as posted is rejected", () => {
-  assertRejected(QA_PASS_ROUND_2, 'missing "Dev REPORT check: ok (<dev DONE comment id>)"');
+  assertRejected(QA_PASS_ROUND_2, DEV_CHECK_ERROR);
   assertRejected(QA_PASS_ROUND_2, "Tests: output is not in a fenced block");
 });
 
 test("SBX-007 round-2 qa PASS with dev check and fenced output is accepted", () => assertAccepted(QA_PASS_ROUND_2_FIXED));
 
 test("SBX-007 round-2 cto APPROVED as posted is rejected", () =>
-  assertRejected(CTO_APPROVED_ROUND_2, 'missing "Dev REPORT check: ok (<dev DONE comment id>)"'));
+  assertRejected(CTO_APPROVED_ROUND_2, DEV_CHECK_ERROR));
 
 test("SBX-007 round-2 cto APPROVED with dev check line is accepted", () => assertAccepted(CTO_APPROVED_ROUND_2_FIXED));
 
@@ -255,6 +281,23 @@ test("fenced Tests block with 3 lines is rejected", () =>
 
 test("Tests block without a count line is rejected", () =>
   assertRejected(syntheticDone({ testLines: ["a", "b", "c", "d", "e"] }), "Tests: no pass/fail count line"));
+
+test("qa PASS on a human card with n/a dev check is accepted", () => assertAccepted(syntheticQaPass()));
+
+test("cto APPROVED on a human card with n/a dev check is accepted", () => assertAccepted(syntheticCtoApproved()));
+
+test("wrong n/a dev check variants are rejected", () => {
+  for (const devCheck of ["Dev REPORT check: n/a", "Dev REPORT check: n/a (docs card)", "Dev REPORT check: N/A (human card)"]) {
+    assertRejected(syntheticQaPass({ devCheck }), DEV_CHECK_ERROR);
+    assertRejected(syntheticCtoApproved({ devCheck }), DEV_CHECK_ERROR);
+  }
+});
+
+test("qa PASS with docs-only build line and no build block is accepted", () =>
+  assertAccepted(syntheticQaPass({ build: DOCS_ONLY_BUILD })));
+
+test("dev DONE with docs-only build line is rejected", () =>
+  assertRejected(syntheticDone({ build: DOCS_ONLY_BUILD }), 'Build: missing "(exit N)"'));
 
 test("non-gated comments are not checked", () => {
   assertUnchecked("CHANGES REQUESTED\nREPORT SBX-007 | cto | CHANGES REQUESTED\nSummary: missing output");

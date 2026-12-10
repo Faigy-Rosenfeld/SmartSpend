@@ -7,10 +7,15 @@ const MIN_LINT_LINES = 1;
 const HEADER_PATTERN = /^REPORT\s+\S+\s*\|\s*(backend-dev|web-dev|android-dev|qa|cto)\s*\|\s*([A-Z]+)/m;
 const DEV_AGENTS = new Set(["backend-dev", "web-dev", "android-dev"]);
 const COUNT_LINE_PATTERN = /\b\d+\s+(passed|failed)\b/i;
-const DEV_CHECK_PATTERN = /^Dev REPORT check:\s*ok\s*\(\s*[^)]*[0-9a-f]{24}[^)]*\)/im;
+const DEV_CHECK_PATTERNS = [
+  /^Dev REPORT check:\s*ok\s*\(\s*[^)]*[0-9a-f]{24}[^)]*\)/im,
+  /^Dev REPORT check: n\/a \(human card\)\s*$/m,
+];
 const FENCE_OPEN_PATTERN = /^```[\w+-]*\s*$/;
 const FENCE_CLOSE_PATTERN = /^```\s*$/;
 const LINT_NOT_CONFIGURED_PATTERN = /^Lint:\s*not configured:\s*\S+/m;
+const BUILD_NOT_CONFIGURED_PATTERN = /^Build: not configured \(docs-only card\)\s*$/m;
+const BUILD_ESCAPES = { qa: BUILD_NOT_CONFIGURED_PATTERN };
 const GUARDED_ACTIONS = new Set(["add_comment", "update_comment"]);
 
 const nonEmpty = (line) => line.trim() !== "";
@@ -58,21 +63,28 @@ const checkOutputSection = (lines, label, minLines, contentRule) => {
 const requireCountLine = (content) =>
   content.some((line) => COUNT_LINE_PATTERN.test(line)) ? [] : ["Tests: no pass/fail count line"];
 
-const checkLint = (text, lines) => {
-  if (LINT_NOT_CONFIGURED_PATTERN.test(text)) return [];
-  return checkOutputSection(lines, "Lint", MIN_LINT_LINES).length === 0
-    ? []
-    : ['Lint: need "(exit 0)" with fenced output or "not configured: <command looked for>"'];
-};
+const unlessNotConfigured = (notConfiguredPattern, text, check) =>
+  notConfiguredPattern?.test(text) ? [] : check();
 
-const checkOutputs = (text, lines) => [
+const checkLint = (text, lines) =>
+  unlessNotConfigured(LINT_NOT_CONFIGURED_PATTERN, text, () =>
+    checkOutputSection(lines, "Lint", MIN_LINT_LINES).length === 0
+      ? []
+      : ['Lint: need "(exit 0)" with fenced output or "not configured: <command looked for>"']);
+
+const checkBuild = (kind, text, lines) =>
+  unlessNotConfigured(BUILD_ESCAPES[kind], text, () => checkOutputSection(lines, "Build", MIN_BUILD_LINES));
+
+const checkOutputs = (kind, text, lines) => [
   ...checkOutputSection(lines, "Tests", MIN_TEST_LINES, requireCountLine),
-  ...checkOutputSection(lines, "Build", MIN_BUILD_LINES),
+  ...checkBuild(kind, text, lines),
   ...checkLint(text, lines),
 ];
 
 const checkDevReportLine = (text) =>
-  DEV_CHECK_PATTERN.test(text) ? [] : ['missing "Dev REPORT check: ok (<dev DONE comment id>)"'];
+  DEV_CHECK_PATTERNS.some((pattern) => pattern.test(text))
+    ? []
+    : ['missing "Dev REPORT check: ok (<dev DONE comment id>)" or "Dev REPORT check: n/a (human card)"'];
 
 export const validateReport = (text) => {
   const source = String(text ?? "");
@@ -80,7 +92,7 @@ export const validateReport = (text) => {
   if (!kind) return { checked: false, errors: [] };
   const lines = source.split(/\r?\n/);
   const errors = [
-    ...(kind === "dev" || kind === "qa" ? checkOutputs(source, lines) : []),
+    ...(kind === "dev" || kind === "qa" ? checkOutputs(kind, source, lines) : []),
     ...(kind === "qa" || kind === "cto" ? checkDevReportLine(source) : []),
   ];
   return { checked: true, errors };
