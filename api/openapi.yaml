@@ -1,0 +1,1606 @@
+openapi: 3.1.0
+info:
+  title: SmartSpend API
+  version: 1.0.0
+  description: |
+    Shared REST/JSON API of SmartSpend, slice 1 (Spec 10 §3; ADR-0012). One contract for every client;
+    there are no per-client endpoint variants. All routes are under `/api/v1`.
+
+    Conventions (ADR-0012, ADR-0006):
+    - JSON only (`application/json`, UTF-8), except the import upload (`multipart/form-data`).
+    - Property names are camelCase. Clients ignore unknown response fields.
+    - Request bodies are strict: every request schema has `additionalProperties: false`; an unknown or
+      read-only field returns 400 `VALIDATION_FAILED` with detail `UNKNOWN_FIELD`.
+    - IDs of users, transactions, imports and import sources are 24-character lowercase hex strings in
+      the field `id`. Category IDs are a system key (e.g. `groceries`) or `c_<ObjectId>`. Clients treat
+      every ID as opaque. A path ID that is malformed, unknown or another user's returns 404 with the
+      resource's `*_NOT_FOUND` code, never 403.
+    - Amounts are signed integers in minor units (agorot) with `currency: "ILS"`; negative = money out,
+      positive = money in, `0` = no money moved. No floating-point value is used for any amount.
+    - Calendar dates are `YYYY-MM-DD`, months are `YYYY-MM`, timestamps are UTC ISO 8601 with `Z`.
+    - Every 4xx and 5xx response has the error envelope `Error` (`{ code, message, details[] }`).
+      `message` is English, for developers, and never contains user data. Clients translate `code` and
+      show a generic message for an unknown code.
+    - An unknown route returns 404 `NOT_FOUND`. An unexpected error returns 500 `INTERNAL_ERROR`. A
+      database outage returns 503 `SERVICE_UNAVAILABLE`.
+    - Every operation accepts the optional `X-App-Version` header. In slice 1 it is not checked and 426
+      `APP_UPDATE_REQUIRED` is never returned; the response is defined so clients can handle it later.
+    - All examples are synthetic (ADR-0003).
+servers:
+  - url: /
+    description: Same origin as the client (ADR-0005); every path below starts with /api/v1.
+tags:
+  - name: auth
+    description: Registration, sign-in, sign-out and the user profile (ADR-0004, ADR-0012).
+  - name: categories
+    description: System and custom categories (ADR-0010, ADR-0016, ADR-0017).
+  - name: import-sources
+    description: User-named import sources (ADR-0013).
+  - name: imports
+    description: Isracard file upload, preview, commit, cancel and history (ADR-0007, ADR-0013, ADR-0018).
+  - name: transactions
+    description: Transactions list and single-transaction category correction (ADR-0012).
+  - name: dashboard
+    description: Monthly totals compared with the previous month (ADR-0009, ADR-0012, ADR-0016).
+  - name: health
+    description: Public health check (ADR-0012).
+
+paths:
+  /api/v1/auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: Create an account and sign in
+      description: |
+        Creates the user and a session; the new user is signed in. The email is trimmed and lowercased
+        before it is checked and stored. Rate limit (ADR-0004): 5 per hour per IP.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+            example:
+              email: user@example.com
+              password: example-passphrase-01
+              client: android
+              displayName: Sample User
+              language: he
+      responses:
+        "201":
+          description: Account created; the user is signed in.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "409":
+          description: "`EMAIL_ALREADY_REGISTERED` — the normalized email is already registered."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: EMAIL_ALREADY_REGISTERED
+                message: Email already registered
+                details: []
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/v1/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Sign in with email and password
+      description: |
+        Creates a session. A wrong email and a wrong password both return 401 `AUTH_INVALID_CREDENTIALS`.
+        Rate limits (ADR-0004): 5 per minute per IP and normalized email, and 20 per minute per IP.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+            example:
+              email: user@example.com
+              password: example-passphrase-01
+              client: android
+      responses:
+        "200":
+          description: Signed in.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          description: "`AUTH_INVALID_CREDENTIALS` — wrong email or password (the same code for both)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: AUTH_INVALID_CREDENTIALS
+                message: Invalid email or password
+                details: []
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/v1/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Sign out (delete the current session)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+      responses:
+        "204":
+          description: Session deleted.
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/v1/auth/me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      summary: Get the signed-in user's profile
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+      responses:
+        "200":
+          description: The signed-in user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      tags: [auth]
+      operationId: updateMe
+      summary: Change the display name and/or the language
+      description: Only `displayName` and `language` can be changed in slice 1. Sending `displayName` null clears it.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMeRequest"
+            example:
+              language: en
+      responses:
+        "200":
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/v1/categories:
+    get:
+      tags: [categories]
+      operationId: listCategories
+      summary: List the system categories and the user's custom categories
+      description: |
+        Returns the 16 system categories and all of the user's custom categories, archived ones included
+        (`archived: true`), in one list. Not paginated.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+      responses:
+        "200":
+          description: All categories visible to the user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/v1/import-sources:
+    get:
+      tags: [import-sources]
+      operationId: listImportSources
+      summary: List the user's import sources
+      description: Oldest first (`createdAt` ascending). Not paginated.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+      responses:
+        "200":
+          description: The user's import sources.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportSourceList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      tags: [import-sources]
+      operationId: createImportSource
+      summary: Create an import source
+      description: |
+        `provider` is set by the server to `isracard` and is not sent by the client. At most 20 sources per
+        user. There is no rename or delete of a source in slice 1.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateImportSourceRequest"
+            example:
+              name: My Sample Card
+      responses:
+        "201":
+          description: Source created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportSource"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "409":
+          description: |
+            - `IMPORT_SOURCE_NAME_TAKEN` — the user already has a source with this name (case-insensitive).
+            - `IMPORT_SOURCE_LIMIT_REACHED` — the user already has 20 sources.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: IMPORT_SOURCE_NAME_TAKEN
+                message: Import source name already used
+                details: []
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/v1/imports:
+    post:
+      tags: [imports]
+      operationId: uploadImport
+      summary: Upload an Isracard export and get its preview
+      description: |
+        Validates, parses and checks duplicates synchronously, then stores a pending import with status
+        `previewed` for 24 hours. The raw file and its file name are never stored. A rejected file
+        returns an error and creates no import record. Limits (ADR-0007): 5 MB per file, 10,000
+        transaction rows per file, 20 uploads per user per hour.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/UploadImportRequest"
+            encoding:
+              file:
+                contentType: application/octet-stream
+      responses:
+        "201":
+          description: Import created with status `previewed`; the detail includes the preview `sample`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportDetail"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          description: "`IMPORT_SOURCE_NOT_FOUND` — `sourceId` is malformed, unknown or another user's."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: IMPORT_SOURCE_NOT_FOUND
+                message: Import source not found
+                details: []
+        "413":
+          description: "`IMPORT_FILE_TOO_LARGE` — the file is over 5 MB."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: IMPORT_FILE_TOO_LARGE
+                message: File is larger than 5 MB
+                details: []
+        "422":
+          description: |
+            The file is rejected as a whole; no row is imported and no import record is created.
+            - `IMPORT_TOO_MANY_ROWS` — more than 10,000 transaction rows.
+            - `IMPORT_UNSUPPORTED_TEMPLATE` — not an unedited Isracard export (another company, a CSV, an
+              edited export).
+            - `IMPORT_MACRO_ENABLED_FILE` — a macro-enabled workbook (`.xlsm`), detected by content.
+            - `IMPORT_FILE_UNREADABLE` — a corrupted or unreadable file. Also an Isracard file whose C2 or
+              H6 cell is missing or unreadable, whose H6 month differs from the C2 month, or that has a
+              second section with a different charge date or with no charge-date line of its own
+              (ADR-0018 §2).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: IMPORT_UNSUPPORTED_TEMPLATE
+                message: Only unedited Isracard export files are supported
+                details: []
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    get:
+      tags: [imports]
+      operationId: listImports
+      summary: List the user's import history
+      description: |
+        Newest first: `createdAt` descending, then `id` descending. Cursor pagination (`{ items,
+        nextCursor }`); send the same filters with every page. A `previewed` import whose `expiresAt` has
+        passed is returned, and filtered, as `expired`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+        - name: sourceId
+          in: query
+          required: false
+          description: Only imports of this import source.
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          description: Only imports with this status.
+          schema:
+            $ref: "#/components/schemas/ImportStatus"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of imports.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportPage"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/v1/imports/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ImportIdPath"
+    get:
+      tags: [imports]
+      operationId: getImport
+      summary: Get one import's detail
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+      responses:
+        "200":
+          description: The import detail (`sample` only while `previewed`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportDetail"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ImportNotFound"
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      tags: [imports]
+      operationId: cancelImport
+      summary: Cancel a previewed import
+      description: |
+        Cancels an import while it is `previewed`: its pending rows are deleted and the import record is
+        kept for history with status `cancelled`. No transaction is created.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+      responses:
+        "200":
+          description: The import detail with status `cancelled`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportDetail"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ImportNotFound"
+        "409":
+          description: |
+            - `IMPORT_NOT_PENDING` — the import is `completed` or `cancelled`.
+            - `IMPORT_EXPIRED` — the 24-hour preview window has passed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: IMPORT_NOT_PENDING
+                message: Import is not pending
+                details: []
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/v1/imports/{id}/commit:
+    parameters:
+      - $ref: "#/components/parameters/ImportIdPath"
+    post:
+      tags: [imports]
+      operationId: commitImport
+      summary: Commit a previewed import
+      description: |
+        Stores the accepted, non-duplicate rows as transactions and categorizes them; status becomes
+        `completed`. Duplicates are checked again at commit, so the counts can change. Idempotent:
+        committing a `completed` import again returns the same 200 result and creates nothing.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+      responses:
+        "200":
+          description: The import detail with status `completed`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportDetail"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ImportNotFound"
+        "409":
+          description: |
+            - `IMPORT_NOT_PENDING` — the import is `cancelled`.
+            - `IMPORT_EXPIRED` — the 24-hour preview window has passed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: IMPORT_EXPIRED
+                message: Import preview has expired
+                details: []
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/v1/transactions:
+    get:
+      tags: [transactions]
+      operationId: listTransactions
+      summary: List the user's transactions
+      description: |
+        Order: `transactionDate` descending, then `id` descending. Cursor pagination (`{ items,
+        nextCursor }`), 50 per page by default. Filters are optional and combined with AND; send the same
+        filters with every page. Category names are not embedded; resolve `categoryId` through
+        `GET /api/v1/categories`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+        - name: month
+          in: query
+          required: false
+          description: Only transactions whose `transactionDate` is in this calendar month. Absent = all months.
+          schema:
+            $ref: "#/components/schemas/Month"
+        - name: categoryId
+          in: query
+          required: false
+          description: |
+            Only transactions of this category: a system key or a custom category id (archived categories
+            included). `uncategorized` gives the uncategorized-only list. A malformed, unknown or another
+            user's category returns 404 `CATEGORY_NOT_FOUND`.
+          schema:
+            type: string
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of transactions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionPage"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/CategoryNotFound"
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/v1/transactions/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Transaction id. A malformed, unknown or another user's id returns 404 `TRANSACTION_NOT_FOUND`.
+        schema:
+          type: string
+    patch:
+      tags: [transactions]
+      operationId: correctTransactionCategory
+      summary: Change one transaction's category
+      description: |
+        The category is the only editable field in slice 1; any other field returns 400
+        `VALIDATION_FAILED` with detail `UNKNOWN_FIELD`. Sets `categoryId`, `categorySource: "user"`,
+        `needsReview: false` and updates `updatedAt`. Any system category may be chosen, including
+        `uncategorized` and `transfers`. There is no undo and no single-transaction GET in slice 1.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CorrectTransactionRequest"
+            example:
+              categoryId: groceries
+      responses:
+        "200":
+          description: The updated transaction.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          description: |
+            - `TRANSACTION_NOT_FOUND` — the transaction id is malformed, unknown or another user's.
+            - `CATEGORY_NOT_FOUND` — `categoryId` is malformed, unknown or another user's custom category.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: TRANSACTION_NOT_FOUND
+                message: Transaction not found
+                details: []
+        "409":
+          description: "`CATEGORY_ARCHIVED` — the chosen custom category is archived."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: CATEGORY_ARCHIVED
+                message: Category is archived
+                details: []
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/v1/dashboard:
+    get:
+      tags: [dashboard]
+      operationId: getDashboard
+      summary: Get the monthly dashboard
+      description: |
+        Figures for the selected month and the previous month, computed by the server in integer agorot
+        (ADR-0009 as changed by ADR-0016 §3). A transaction counts in the month of its `transactionDate`.
+        A month with no transactions returns zero totals.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+        - name: month
+          in: query
+          required: false
+          description: The selected month. Default = the current month in `Asia/Jerusalem`.
+          schema:
+            $ref: "#/components/schemas/Month"
+      responses:
+        "200":
+          description: The dashboard.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/v1/health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Health check
+      description: |
+        Public (no token) and not rate-limited. 200 when the server can reach the database, otherwise 503
+        `SERVICE_UNAVAILABLE`. Returns no version, build or environment information.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+      responses:
+        "200":
+          description: The server and the database are reachable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: |
+        Opaque session token from register or login, sent as `Authorization: Bearer <token>` (ADR-0004).
+        A missing, invalid or expired token returns 401 `AUTH_UNAUTHENTICATED`.
+
+  parameters:
+    XAppVersion:
+      name: X-App-Version
+      in: header
+      required: false
+      description: |
+        The client app version as a semantic version `MAJOR.MINOR.PATCH` (e.g. `1.0.0`). The Android app
+        sends it on every request; requests without it are allowed. Not checked in slice 1: a missing,
+        old or unknown version is served normally. When enforcement is added later, an unsupported
+        version gets 426 `APP_UPDATE_REQUIRED`.
+      schema:
+        type: string
+      example: 1.0.0
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: |
+        Opaque cursor from the previous page's `nextCursor`. Clients never build or parse it. A cursor that
+        cannot be decoded returns 400 `VALIDATION_FAILED` (detail field `cursor`). Absent = first page.
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Page size, 1 to 50. Default 50.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 50
+    ImportIdPath:
+      name: id
+      in: path
+      required: true
+      description: Import id. A malformed, unknown or another user's id returns 404 `IMPORT_NOT_FOUND`.
+      schema:
+        type: string
+
+  headers:
+    RetryAfter:
+      description: Seconds to wait before retrying.
+      schema:
+        type: integer
+        minimum: 0
+
+  responses:
+    ValidationFailed:
+      description: |
+        `VALIDATION_FAILED` — a body, query, header or path value fails the schema, the body has an unknown
+        field (detail `UNKNOWN_FIELD`), or the cursor cannot be decoded. `details` lists each problem.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: VALIDATION_FAILED
+            message: Request validation failed
+            details:
+              - field: password
+                code: TOO_SHORT
+                message: Must be at least 10 characters
+    Unauthenticated:
+      description: "`AUTH_UNAUTHENTICATED` — the session token is missing, invalid or expired."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: AUTH_UNAUTHENTICATED
+            message: Authentication required
+            details: []
+    ImportNotFound:
+      description: "`IMPORT_NOT_FOUND` — the import id is malformed, unknown or another user's."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: IMPORT_NOT_FOUND
+            message: Import not found
+            details: []
+    CategoryNotFound:
+      description: "`CATEGORY_NOT_FOUND` — the category id is malformed, unknown or another user's custom category."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: CATEGORY_NOT_FOUND
+            message: Category not found
+            details: []
+    RateLimited:
+      description: "`RATE_LIMITED` — a rate limit was exceeded. `Retry-After` gives the wait in seconds."
+      headers:
+        Retry-After:
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: RATE_LIMITED
+            message: Too many requests
+            details: []
+    AppUpdateRequired:
+      description: |
+        `APP_UPDATE_REQUIRED` — the `X-App-Version` is below the supported minimum. Defined now; not
+        returned in slice 1. The Android app shows its "update required" screen.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: APP_UPDATE_REQUIRED
+            message: App update required
+            details: []
+    InternalError:
+      description: "`INTERNAL_ERROR` — unexpected server error. The body holds no stack trace or internals."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: INTERNAL_ERROR
+            message: Internal server error
+            details: []
+    ServiceUnavailable:
+      description: "`SERVICE_UNAVAILABLE` — the database is unreachable."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: SERVICE_UNAVAILABLE
+            message: Service unavailable
+            details: []
+
+  schemas:
+    # ---------- Errors (ADR-0012 §Error envelope, §Error codes) ----------
+    Error:
+      type: object
+      description: Error envelope of every 4xx and 5xx response.
+      additionalProperties: false
+      required: [code, message, details]
+      properties:
+        code:
+          $ref: "#/components/schemas/ErrorCode"
+        message:
+          type: string
+          description: English, for developers. Never shown as-is to users; never contains user data.
+        details:
+          type: array
+          description: Always present; an empty array when there is nothing to add.
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+    ErrorDetail:
+      type: object
+      additionalProperties: false
+      required: [field, code]
+      properties:
+        field:
+          type: string
+          description: Request property path (e.g. `email`, `categoryId`, `cursor`) or a header name.
+        code:
+          $ref: "#/components/schemas/ErrorDetailCode"
+        message:
+          type: string
+          description: Optional English text for developers.
+    ErrorCode:
+      type: string
+      description: |
+        Machine-readable error code (ADR-0012). Adding a code is a backward-compatible change; clients map
+        an unknown code to a generic message.
+      enum:
+        - VALIDATION_FAILED
+        - AUTH_UNAUTHENTICATED
+        - AUTH_INVALID_CREDENTIALS
+        - EMAIL_ALREADY_REGISTERED
+        - NOT_FOUND
+        - TRANSACTION_NOT_FOUND
+        - CATEGORY_NOT_FOUND
+        - CATEGORY_READ_ONLY
+        - CATEGORY_IN_USE
+        - CATEGORY_NAME_TAKEN
+        - CATEGORY_LIMIT_REACHED
+        - CATEGORY_ARCHIVED
+        - IMPORT_NOT_FOUND
+        - IMPORT_SOURCE_NOT_FOUND
+        - IMPORT_SOURCE_NAME_TAKEN
+        - IMPORT_SOURCE_LIMIT_REACHED
+        - IMPORT_FILE_TOO_LARGE
+        - IMPORT_TOO_MANY_ROWS
+        - IMPORT_UNSUPPORTED_TEMPLATE
+        - IMPORT_MACRO_ENABLED_FILE
+        - IMPORT_FILE_UNREADABLE
+        - IMPORT_EXPIRED
+        - IMPORT_NOT_PENDING
+        - RATE_LIMITED
+        - APP_UPDATE_REQUIRED
+        - INTERNAL_ERROR
+        - SERVICE_UNAVAILABLE
+    ErrorDetailCode:
+      type: string
+      description: Code of one item in `details` (ADR-0012).
+      enum:
+        - REQUIRED
+        - INVALID_FORMAT
+        - TOO_SHORT
+        - TOO_LONG
+        - OUT_OF_RANGE
+        - INVALID_VALUE
+        - UNKNOWN_FIELD
+        - PASSWORD_TOO_COMMON
+
+    # ---------- Common value types (ADR-0006, ADR-0012) ----------
+    ObjectId:
+      type: string
+      description: 24-character lowercase hex id (MongoDB ObjectId). Opaque to clients.
+      pattern: "^[0-9a-f]{24}$"
+      example: 0a1b2c3d4e5f60718293a4b5
+    CategoryId:
+      type: string
+      description: |
+        A system category key (ADR-0008: `housing_utilities`, `groceries`, `restaurants`, `shopping`,
+        `transportation`, `health`, `education`, `insurance`, `entertainment`, `travel`, `income`,
+        `transfers`, `fees`, `savings`, `other`, `uncategorized`) or `c_<ObjectId>` for a custom category.
+      pattern: "^(c_[0-9a-f]{24}|housing_utilities|groceries|restaurants|shopping|transportation|health|education|insurance|entertainment|travel|income|transfers|fees|savings|other|uncategorized)$"
+      example: groceries
+    AmountMinor:
+      type: integer
+      format: int64
+      description: |
+        Signed amount in minor units (agorot): negative = money out, positive = money in. `0` is valid
+        (no money moved, e.g. a waived fee) and is always the integer `0`, never `-0`.
+      example: -4590
+    Currency:
+      type: string
+      description: ISO 4217 currency code. Only ILS in slice 1.
+      enum: [ILS]
+    OriginalCurrency:
+      type: string
+      description: ISO 4217 code of the original transaction currency (informational).
+      pattern: "^[A-Z]{3}$"
+      example: USD
+    Date:
+      type: string
+      format: date
+      description: Calendar date `YYYY-MM-DD` (no time, no time zone).
+      pattern: "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+      example: "2026-01-15"
+    Month:
+      type: string
+      description: Calendar month `YYYY-MM`.
+      pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$"
+      example: 2026-01
+    Timestamp:
+      type: string
+      format: date-time
+      description: UTC timestamp in ISO 8601 with `Z`.
+      pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z$'
+      example: "2026-01-15T08:30:00.000Z"
+    NextCursor:
+      type: [string, "null"]
+      description: Cursor for the next page; `null` on the last page. There is no total count.
+
+    # ---------- Auth and user (ADR-0004, ADR-0012) ----------
+    Language:
+      type: string
+      description: UI language preference.
+      enum: [he, en]
+    Client:
+      type: string
+      description: The client creating the session; selects the token transport only (ADR-0004).
+      enum: [android, web]
+    Email:
+      type: string
+      description: |
+        Email address. The server trims and lowercases it before checking and storing. At most 254
+        characters; exactly one `@`, a non-empty local part, a domain with at least one dot, no spaces.
+      maxLength: 254
+    DisplayName:
+      type: string
+      description: |
+        1 to 50 characters after trimming leading and trailing whitespace (the server trims before it
+        checks). Shown as typed.
+      minLength: 1
+      maxLength: 50
+    User:
+      type: object
+      additionalProperties: false
+      required: [id, email, displayName, language]
+      properties:
+        id:
+          $ref: "#/components/schemas/ObjectId"
+        email:
+          type: string
+          example: user@example.com
+        displayName:
+          type: [string, "null"]
+          description: The display name, or `null` when none is set.
+          example: Sample User
+        language:
+          $ref: "#/components/schemas/Language"
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password, client]
+      properties:
+        email:
+          $ref: "#/components/schemas/Email"
+        password:
+          type: string
+          description: |
+            10 to 128 characters, no composition rules. A password on the common-passwords list returns
+            400 `VALIDATION_FAILED` with detail `PASSWORD_TOO_COMMON`.
+          minLength: 10
+          maxLength: 128
+        client:
+          $ref: "#/components/schemas/Client"
+        displayName:
+          $ref: "#/components/schemas/DisplayName"
+        language:
+          allOf:
+            - $ref: "#/components/schemas/Language"
+          description: The app's current language. Default `he` when absent.
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password, client]
+      properties:
+        email:
+          type: string
+          description: The account email (trimmed and lowercased by the server before lookup).
+        password:
+          type: string
+        client:
+          $ref: "#/components/schemas/Client"
+    AuthResponse:
+      type: object
+      additionalProperties: false
+      required: [token, user]
+      properties:
+        token:
+          type: string
+          description: "Opaque session token, returned once. Send it as `Authorization: Bearer <token>`."
+          example: example-session-token
+        user:
+          $ref: "#/components/schemas/User"
+    UpdateMeRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: At least one of `displayName` and `language`.
+      properties:
+        displayName:
+          oneOf:
+            - $ref: "#/components/schemas/DisplayName"
+            - type: "null"
+          description: The new display name; `null` clears it.
+        language:
+          $ref: "#/components/schemas/Language"
+
+    # ---------- Categories (ADR-0010, ADR-0016 §2, ADR-0017) ----------
+    CategoryColor:
+      type: string
+      description: |
+        Category color name (ADR-0017). The API carries only the name; clients render it. A custom
+        category without a color is drawn grey.
+      enum: [red, orange, amber, green, teal, blue, indigo, purple, pink, grey]
+    CategoryKind:
+      type: string
+      enum: [system, custom]
+    CategoryType:
+      type: string
+      description: |
+        `expense` or `income`. System types (ADR-0016 §2): `income` is `income`; every other system
+        category is `expense`.
+      enum: [expense, income]
+    CategoryName:
+      type: string
+      description: |
+        Custom category name: 1 to 40 characters after trimming leading and trailing whitespace (the server
+        trims before it checks); unique among the user's non-archived custom categories, case-insensitive.
+        Shown exactly as typed, never translated.
+      minLength: 1
+      maxLength: 40
+    Category:
+      type: object
+      description: |
+        A system or custom category. Display data: a system category has no `name` (clients translate it by
+        its key, the `id`) and always has its fixed `color` (ADR-0017). A custom category has `name`, and
+        `color` only when the user set one (absent = grey).
+      additionalProperties: false
+      required: [id, kind, type, archived]
+      properties:
+        id:
+          $ref: "#/components/schemas/CategoryId"
+        kind:
+          $ref: "#/components/schemas/CategoryKind"
+        type:
+          $ref: "#/components/schemas/CategoryType"
+        name:
+          allOf:
+            - $ref: "#/components/schemas/CategoryName"
+          description: Present only for custom categories.
+          example: Sample Hobby
+        color:
+          $ref: "#/components/schemas/CategoryColor"
+        archived:
+          type: boolean
+          description: Always `false` for system categories. Archived custom categories are hidden from pickers.
+    CategoryList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Category"
+
+    # ---------- Import sources (ADR-0013 §Import sources) ----------
+    SourceName:
+      type: string
+      description: |
+        1 to 40 characters after trimming leading and trailing whitespace (the server trims before it
+        checks); unique per user, case-insensitive. Shown exactly as typed.
+      minLength: 1
+      maxLength: 40
+    ImportSource:
+      type: object
+      additionalProperties: false
+      required: [id, name, provider, createdAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/ObjectId"
+        name:
+          allOf:
+            - $ref: "#/components/schemas/SourceName"
+          example: My Sample Card
+        provider:
+          type: string
+          description: Always `isracard` in slice 1; set by the server.
+          enum: [isracard]
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+    ImportSourceList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportSource"
+    CreateImportSourceRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          $ref: "#/components/schemas/SourceName"
+
+    # ---------- Imports (ADR-0007, ADR-0013, ADR-0018) ----------
+    UploadImportRequest:
+      type: object
+      additionalProperties: false
+      required: [file, sourceId]
+      properties:
+        file:
+          type: string
+          contentMediaType: application/octet-stream
+          description: The Isracard Excel export exactly as downloaded. Type detected from content. At most 5 MB.
+        sourceId:
+          type: string
+          description: The caller's import source id. Malformed, unknown or another user's → 404 `IMPORT_SOURCE_NOT_FOUND`.
+    ImportStatus:
+      type: string
+      description: |
+        - `previewed` — parsed and validated; pending rows stored; no transactions yet.
+        - `completed` — rows committed as transactions and categorized (final).
+        - `cancelled` — cancelled by the user while `previewed` (final).
+        - `expired` — 24 hours passed without commit or cancel (final).
+        There is no `failed` status: a rejected upload creates no import.
+      enum: [previewed, completed, cancelled, expired]
+    ImportCounts:
+      type: object
+      description: |
+        Row counts. `totalRows` counts transaction rows only (no header, section header, total or empty
+        rows). The counts do not overlap: `totalRows = accepted + rejected + duplicates` (`accepted`
+        excludes duplicates). `imported` is 0 until `completed`, then the number of new transactions.
+      additionalProperties: false
+      required: [totalRows, accepted, rejected, duplicates, imported]
+      properties:
+        totalRows:
+          type: integer
+          minimum: 0
+        accepted:
+          type: integer
+          minimum: 0
+        rejected:
+          type: integer
+          minimum: 0
+          description: The full number of rejected rows (`rejectedRows` holds at most the first 100).
+        duplicates:
+          type: integer
+          minimum: 0
+        imported:
+          type: integer
+          minimum: 0
+    DateRange:
+      type: object
+      description: First and last `transactionDate` of the accepted rows.
+      additionalProperties: false
+      required: [from, to]
+      properties:
+        from:
+          $ref: "#/components/schemas/Date"
+        to:
+          $ref: "#/components/schemas/Date"
+    RowReason:
+      type: string
+      description: Reason a transaction row was rejected (ADR-0012, ADR-0018 §1).
+      enum:
+        - ROW_INVALID_DATE
+        - ROW_INVALID_AMOUNT
+        - ROW_MISSING_FIELD
+        - ROW_NON_ILS_CHARGE
+        - ROW_INVALID_INSTALLMENT
+    RejectedRow:
+      type: object
+      description: A rejected row. No cell content of the row is stored or returned.
+      additionalProperties: false
+      required: [rowNumber, reason]
+      properties:
+        rowNumber:
+          type: integer
+          minimum: 1
+          description: Row number in the uploaded file.
+        reason:
+          $ref: "#/components/schemas/RowReason"
+    ImportSampleRow:
+      type: object
+      description: |
+        A normalized accepted, non-duplicate row of the preview. No category (categorization runs at
+        commit); no purchase date or installment fields.
+      additionalProperties: false
+      required: [transactionDate, description, amountMinor, currency, isDuplicate]
+      properties:
+        transactionDate:
+          $ref: "#/components/schemas/Date"
+        description:
+          type: string
+          example: Sample Grocery Store
+        amountMinor:
+          $ref: "#/components/schemas/AmountMinor"
+        currency:
+          $ref: "#/components/schemas/Currency"
+        originalAmountMinor:
+          allOf:
+            - $ref: "#/components/schemas/AmountMinor"
+          description: Present only when the transaction currency differs from the charged currency.
+        originalCurrency:
+          allOf:
+            - $ref: "#/components/schemas/OriginalCurrency"
+          description: Present only when the transaction currency differs from the charged currency.
+        isDuplicate:
+          type: boolean
+          const: false
+    ImportSummary:
+      type: object
+      description: An import in the history list.
+      additionalProperties: false
+      required: [id, sourceId, status, createdAt, dateRange, counts]
+      properties:
+        id:
+          $ref: "#/components/schemas/ObjectId"
+        sourceId:
+          $ref: "#/components/schemas/ObjectId"
+        status:
+          $ref: "#/components/schemas/ImportStatus"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        expiresAt:
+          allOf:
+            - $ref: "#/components/schemas/Timestamp"
+          description: Upload time + 24 hours. Present only while `previewed`.
+        committedAt:
+          allOf:
+            - $ref: "#/components/schemas/Timestamp"
+          description: Present only when `completed`.
+        dateRange:
+          oneOf:
+            - $ref: "#/components/schemas/DateRange"
+            - type: "null"
+          description: Date range of the accepted rows; `null` when the import has no accepted rows.
+        counts:
+          $ref: "#/components/schemas/ImportCounts"
+    ImportDetail:
+      type: object
+      description: |
+        One import: the fields of `ImportSummary` plus `rejectedRows` and, only while `previewed`,
+        `sample`. Holds no original file name and no card number.
+      additionalProperties: false
+      required: [id, sourceId, status, createdAt, dateRange, counts, rejectedRows]
+      properties:
+        id:
+          $ref: "#/components/schemas/ObjectId"
+        sourceId:
+          $ref: "#/components/schemas/ObjectId"
+        status:
+          $ref: "#/components/schemas/ImportStatus"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        expiresAt:
+          allOf:
+            - $ref: "#/components/schemas/Timestamp"
+          description: Upload time + 24 hours. Present only while `previewed`.
+        committedAt:
+          allOf:
+            - $ref: "#/components/schemas/Timestamp"
+          description: Present only when `completed`.
+        dateRange:
+          oneOf:
+            - $ref: "#/components/schemas/DateRange"
+            - type: "null"
+          description: Date range of the accepted rows; `null` when the import has no accepted rows.
+        counts:
+          $ref: "#/components/schemas/ImportCounts"
+        rejectedRows:
+          type: array
+          description: The first 100 rejected rows at most, in file order; `counts.rejected` has the full number.
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/RejectedRow"
+        sample:
+          type: array
+          description: |
+            Present only while `previewed`: the first 20 accepted, non-duplicate rows in file order.
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/ImportSampleRow"
+    ImportPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportSummary"
+        nextCursor:
+          $ref: "#/components/schemas/NextCursor"
+
+    # ---------- Transactions (ADR-0012 §Transactions list, §Single-transaction correction) ----------
+    CategorySource:
+      type: string
+      description: Where the category came from (ADR-0008).
+      enum: [user, rule, system, ai, none]
+    Transaction:
+      type: object
+      description: A transaction. The voucher `reference`, the purchase date and installment fields are not returned.
+      additionalProperties: false
+      required:
+        - id
+        - transactionDate
+        - description
+        - amountMinor
+        - currency
+        - categoryId
+        - categorySource
+        - needsReview
+        - sourceId
+        - importId
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          $ref: "#/components/schemas/ObjectId"
+        transactionDate:
+          $ref: "#/components/schemas/Date"
+        description:
+          type: string
+          example: Sample Grocery Store
+        amountMinor:
+          $ref: "#/components/schemas/AmountMinor"
+        currency:
+          $ref: "#/components/schemas/Currency"
+        originalAmountMinor:
+          allOf:
+            - $ref: "#/components/schemas/AmountMinor"
+          description: Present only when the transaction currency differs from the charged currency.
+        originalCurrency:
+          allOf:
+            - $ref: "#/components/schemas/OriginalCurrency"
+          description: Present only when the transaction currency differs from the charged currency.
+        categoryId:
+          $ref: "#/components/schemas/CategoryId"
+        categorySource:
+          $ref: "#/components/schemas/CategorySource"
+        needsReview:
+          type: boolean
+        sourceId:
+          $ref: "#/components/schemas/ObjectId"
+        importId:
+          $ref: "#/components/schemas/ObjectId"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+    TransactionPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        nextCursor:
+          $ref: "#/components/schemas/NextCursor"
+    CorrectTransactionRequest:
+      type: object
+      additionalProperties: false
+      required: [categoryId]
+      properties:
+        categoryId:
+          type: string
+          description: |
+            The new category: a system key or one of the caller's custom category ids. Malformed, unknown or
+            another user's → 404 `CATEGORY_NOT_FOUND`; an archived custom category → 409 `CATEGORY_ARCHIVED`.
+
+    # ---------- Dashboard (ADR-0009, ADR-0012 §Dashboard, ADR-0016 §3, ADR-0018 §4) ----------
+    CategoryAmount:
+      type: object
+      additionalProperties: false
+      required: [categoryId, amountMinor]
+      properties:
+        categoryId:
+          $ref: "#/components/schemas/CategoryId"
+        amountMinor:
+          $ref: "#/components/schemas/AmountMinor"
+    DashboardMonth:
+      type: object
+      description: |
+        Figures of one calendar month (`Asia/Jerusalem`), in agorot, `transfers` excluded except from
+        `transfersTotalMinor`. Negative values are returned as is with no extra flag.
+      additionalProperties: false
+      required:
+        - month
+        - currency
+        - totalIncomeMinor
+        - totalExpensesMinor
+        - netCashFlowMinor
+        - transfersTotalMinor
+        - spendingByCategory
+        - incomeByCategory
+      properties:
+        month:
+          $ref: "#/components/schemas/Month"
+        currency:
+          $ref: "#/components/schemas/Currency"
+        totalIncomeMinor:
+          allOf:
+            - $ref: "#/components/schemas/AmountMinor"
+          description: Income of income-type categories plus positive `uncategorized` amounts.
+        totalExpensesMinor:
+          allOf:
+            - $ref: "#/components/schemas/AmountMinor"
+          description: |
+            Spending of expense-type categories plus the spending side of `uncategorized`, as a positive
+            number for money out. Can be negative when refunds exceed all spending (a credit).
+        netCashFlowMinor:
+          allOf:
+            - $ref: "#/components/schemas/AmountMinor"
+          description: Total income minus total expenses (= the sum of all non-transfer amounts).
+        transfersTotalMinor:
+          allOf:
+            - $ref: "#/components/schemas/AmountMinor"
+          description: Signed sum of the month's `transfers` amounts; never part of income or expenses.
+        spendingByCategory:
+          type: array
+          description: |
+            One entry per expense-type category (system or custom, archived included) with at least one
+            transaction in the month, plus `uncategorized` when it has a negative or zero amount in the
+            month. `amountMinor` = −(sum of the category's amounts): positive for money out, negative when
+            refunds exceed purchases (a credit), 0 when they cancel out.
+          items:
+            $ref: "#/components/schemas/CategoryAmount"
+        incomeByCategory:
+          type: array
+          description: |
+            One entry per income-type category (system or custom, archived included) with at least one
+            transaction in the month, plus `uncategorized` when it has a positive amount in the month.
+            `amountMinor` = sum of the category's amounts (a negative amount reduces income).
+          items:
+            $ref: "#/components/schemas/CategoryAmount"
+    PercentageChange:
+      type: [number, "null"]
+      description: |
+        (current − previous) / previous as a ratio (e.g. `0.5` = +50 %). `null` when the previous month's
+        value is zero or negative (shown as "not available").
+    DashboardChange:
+      type: object
+      description: Percentage change only for these three totals (not per category, not for transfers).
+      additionalProperties: false
+      required: [totalIncome, totalExpenses, netCashFlow]
+      properties:
+        totalIncome:
+          $ref: "#/components/schemas/PercentageChange"
+        totalExpenses:
+          $ref: "#/components/schemas/PercentageChange"
+        netCashFlow:
+          $ref: "#/components/schemas/PercentageChange"
+    Dashboard:
+      type: object
+      additionalProperties: false
+      required: [current, previous, change, firstMonth]
+      properties:
+        current:
+          allOf:
+            - $ref: "#/components/schemas/DashboardMonth"
+          description: The selected month.
+        previous:
+          allOf:
+            - $ref: "#/components/schemas/DashboardMonth"
+          description: The month before the selected month.
+        change:
+          $ref: "#/components/schemas/DashboardChange"
+        firstMonth:
+          oneOf:
+            - $ref: "#/components/schemas/Month"
+            - type: "null"
+          description: |
+            The earliest month (`Asia/Jerusalem`) holding at least one of the user's transactions; `null`
+            when the user has none. Does not depend on `month`.
+
+    # ---------- Health (ADR-0012 §Health check) ----------
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
