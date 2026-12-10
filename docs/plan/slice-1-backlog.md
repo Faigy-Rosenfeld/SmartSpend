@@ -16,40 +16,44 @@ Cards **link** to specs and ADRs; they do not copy requirements. If a card and a
 |---|---|---|---|---|---|
 | S1-01 | Verify Isracard export template; write `TEMPLATE.md` (no real data committed) | faigyrosenfeld | `decision` `docs` | — | ADR-0007, ADR-0003 |
 | S1-02 | Create synthetic Isracard fixtures + `*.expected.json` | faigyrosenfeld | `server` | S1-01 | ADR-0007 §Consequences, ADR-0003 |
-| S1-03 | Monorepo skeleton: npm workspaces, TypeScript, lint, Docker Compose Mongo, CI | odelianakache | `infra` | — | ADR-0005 |
+| S1-03 | Monorepo skeleton: npm workspaces, TypeScript, ESLint + Prettier, Docker Compose Mongo 7, CI with gitleaks | odelianakache | `infra` | S1-04 | ADR-0005, ADR-0015 |
 | S1-04 | `CLAUDE.md` + agent definitions (`.claude/agents/`) | odelianakache | `docs` `infra` | — | AI_IMPLEMENTATION_GUIDE |
 
 ## 1. Contract
 
 | Card | Title | Owner | Labels | Depends on | Links |
 |---|---|---|---|---|---|
-| S1-05 | `api/openapi.yaml` v1: error format, auth, categories, imports, transactions, dashboard | faigyrosenfeld | `contract` | — | Spec 10 §3, ADR-0004/0007/0009/0010 |
+| S1-05 | `api/openapi.yaml` v1: error format, auth, categories, import sources, imports + history, transactions, dashboard, health | faigyrosenfeld | `contract` | S1-04 | Spec 10 §3, ADR-0004/0007/0009/0010/0012/0013/0015/0016 |
 | S1-06 | Generate Kotlin API models from contract (OpenAPI Generator) + CI staleness check | faigyrosenfeld | `contract` `android` | S1-05, S1-16 | ADR-0011 |
 
 ## 2. Server
 
 | Card | Title | Owner | Labels | Depends on | Links |
 |---|---|---|---|---|---|
-| S1-07 | Fastify app: config, pino redaction, error format, `/health` | odelianakache | `server` | S1-03 | ADR-0005, Spec 09 |
+| S1-07 | Fastify app: config, pino redaction, error format, `/health` | odelianakache | `server` | S1-03 | ADR-0005, ADR-0012, Spec 09 |
 | S1-08 | Auth: register, login, logout, `/auth/me`; Argon2id; sessions with bearer token; rate limits | odelianakache | `server` | S1-05, S1-07 | Spec 01, ADR-0004 |
 | S1-09 | Categories API: system list + custom CRUD/archive | odelianakache | `server` | S1-08 | ADR-0010, ADR-0008 |
 | S1-10 | Import adapter interface + Isracard Excel parser | faigyrosenfeld | `server` | S1-02, S1-07 | ADR-0007 |
-| S1-11 | Imports API: sources, upload → preview, commit, cancel, duplicates, 24h cleanup | faigyrosenfeld | `server` | S1-08, S1-10 | Spec 02, ADR-0007 |
-| S1-12 | Categorization pipeline (user → rule stub → merchant map → AI stub → uncategorized) + merchant map | odelianakache | `server` | S1-09 | Spec 03, ADR-0008 |
-| S1-13 | Transactions API: list (month, category, pagination), single-transaction correction | odelianakache | `server` | S1-11, S1-12 | Spec 03, 08 |
-| S1-14 | Dashboard API: totals, by category, previous-month comparison | odelianakache | `server` | S1-13 | Spec 04, ADR-0009 |
-| S1-15 | Cross-user authorization test suite (all endpoints) | odelianakache | `server` | S1-14 | Spec 09 §5 |
+| S1-11 | Imports API: import sources (`GET`/`POST /import-sources`), upload → preview, commit, cancel, history (`GET /imports`, `GET /imports/{id}`), duplicates, lazy 24h expiry | faigyrosenfeld | `server` | S1-08, S1-10 | Spec 02, ADR-0007, ADR-0013 |
+| S1-12 | Categorization pipeline (user rule → transfer keywords → merchant list → AI stub → uncategorized): shared normalization, whole-word longest-match merchant list, whole-description transfer keywords, user rules | odelianakache | `server` | S1-09, seed-file PR | Spec 03, ADR-0008, ADR-0016 |
+| S1-13 | Transactions API: list (`GET /transactions`: month, category, uncategorized, cursor pagination), correction (`PATCH /transactions/{id}`, category only) that creates/replaces/removes the user rule | odelianakache | `server` | S1-11, S1-12 | Spec 03, 08, ADR-0012, ADR-0016 |
+| S1-14 | Dashboard API (`GET /dashboard?month=`): totals with refunds netted (credits as negative numbers), transfers total, by category, previous-month comparison | odelianakache | `server` | S1-13 | Spec 04, ADR-0009, ADR-0012, ADR-0016 |
+| S1-15 | Cross-user authorization test suite (all slice-1 endpoints) | odelianakache | `server` | S1-14 | Spec 09 §5, ADR-0012 |
+
+**Seed-file PR (not a card, ADR-0016 §4):** odelianakache delivers `server/src/categorization/merchant-map.json` and `server/src/categorization/transfer-keywords.json` in one small PR; faigyrosenfeld reviews. S1-12 becomes Ready only after it is merged.
 
 ## 3. Android (primary client — ADR-0011)
 
+Every Android card: every UI element has a content description (TalkBack label); no text summaries in slice 1 (ADR-0016 §Consequences).
+
 | Card | Title | Owner | Labels | Depends on | Links |
 |---|---|---|---|---|---|
-| S1-16 | Android shell: Gradle project (min SDK 26), Compose + Material 3, Hilt, navigation, he/en strings + RTL, language switch, debug/release base URL, CI build | faigyrosenfeld | `android` | S1-03 | ADR-0011, ADR-0002 |
+| S1-16 | Android shell: Gradle project (min SDK 26), Compose + Material 3, Hilt, navigation, he/en strings + RTL, language switch, debug/release base URL, CI build | faigyrosenfeld | `android` | S1-03 | ADR-0011, ADR-0002, ADR-0015 |
 | S1-17 | Register / login / logout screens; bearer token in Keystore-backed storage; expired-session handling | faigyrosenfeld | `android` | S1-06, S1-08, S1-16 | Spec 01, ADR-0004 |
 | S1-18 | Categories screen: create, rename, type, color, archive, delete | odelianakache | `android` | S1-09, S1-17 | ADR-0010 |
-| S1-19 | Import flow: choose/create source → pick file (system picker) → upload → preview → confirm | faigyrosenfeld | `android` | S1-11, S1-17 | Spec 02, ADR-0007 |
-| S1-20 | Transactions list + correct category (system and custom) | odelianakache | `android` | S1-13, S1-18 | Spec 03, 08 |
-| S1-21 | Dashboard: totals, category chart (Vico), month picker, comparison (RTL-safe) | faigyrosenfeld | `android` | S1-14, S1-17 | Spec 04, ADR-0009 |
+| S1-19 | Import flow: choose/create source → pick file (system picker) → upload → preview (counts, rejected rows, sample) → confirm or cancel; import history screen | faigyrosenfeld | `android` | S1-11, S1-17 | Spec 02, ADR-0007, ADR-0013 |
+| S1-20 | Transactions list (filters, paging) + correct category (system and custom), with "future imports from this merchant will use this category" note | odelianakache | `android` | S1-13, S1-18 | Spec 03, 08, ADR-0012, ADR-0016 |
+| S1-21 | Dashboard: totals, transfers total line, one chart of the month's category totals (Vico) + category list, credit display (label per language: "Credit" in English, "זיכוי" in Hebrew), month picker (from `firstMonth`), comparison (RTL-safe) | faigyrosenfeld | `android` | S1-14, S1-17 | Spec 04, ADR-0009, ADR-0016 |
 
 ## 4. Finish
 
@@ -80,6 +84,8 @@ The **Owner** column above matches the **Owner:** line on each Trello card; the 
 - **Odelia (`odelianakache`, GitHub `odelia50872`):** platform and data spine — S1-03 monorepo/CI, S1-07 Fastify app, S1-08 auth API, S1-15 cross-user auth tests; categories (S1-09 → S1-18); transactions (S1-12, S1-13 → S1-20); dashboard API (S1-14).
 - **Faigy (`faigyrosenfeld`, GitHub `Faigy-Rosenfeld`):** contract and Android platform — S1-05 OpenAPI contract, S1-16 Android shell, S1-06 Kotlin models, S1-17 auth screens; import (S1-01, S1-02, S1-10, S1-11 → S1-19); dashboard screen (S1-21).
 - **Shared:** S1-22, run by hand.
+- The Owner column was checked against the **Owner:** lines on the Trello cards on 2026-12-10; the Trello Owner lines are the current assignment (owner decision, 2026-12-10).
+- S1-03 does not include the vibe-md.dev skills of the old CHORE-01 (owner decision, 2026-12-10).
 - S1-14 moved from Faigy to Odelia on 2026-12-10 by agreement: it aggregates the transactions collection built in S1-13.
 - Change an owner only by agreement of both partners: update this file in a PR first, then the Trello card.
 - The web client is not in slice 1 (ADR-0011); it is tracked as an EPIC in `Future / Out of Scope`.
