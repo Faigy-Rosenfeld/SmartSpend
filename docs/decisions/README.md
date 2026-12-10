@@ -30,7 +30,7 @@ Specs say **what** the product does; ADRs record **which option we chose and why
 | [0015](0015-tooling.md) | Tooling: ESLint + Prettier, Android Lint + ktlint, Redocly, MongoDB 7, fixed Android SDK level, gitleaks secret scanning; scope of "TypeScript everywhere" | Accepted | Clarifies 0005, refines 0011 |
 | [0016](0016-categorization-rules-category-types-and-transfers.md) | User rules from corrections, system category types, refunds netted against their category, merchant seed file, transfer detection | Accepted | 03 §2, §3, §5; 08 §2; changes 0008, 0009, 0010 |
 | [0017](0017-category-color-palette.md) | Category color palette: ten color names, fixed system-category colors, grey default | Accepted | Gap in 0010 (fixed palette); amends 0010 |
-| [0018](0018-installment-duplicates-and-waived-fees.md) | Isracard installment rows (fingerprint = voucher + installment number) and waived-fee rows (imported with amount 0) | Proposed | S1-01 TEMPLATE.md §6 items 4–5; amends 0007 |
+| [0018](0018-installment-duplicates-and-waived-fees.md) | Isracard installment rows (fingerprint = voucher + installment number, dated on the billing charge date, `purchaseDate` stored), waived-fee rows (imported with amount 0) and amount precision (cells → integer agorot) | Accepted | S1-01 TEMPLATE.md §6 items 4–6; amends 0006, 0007, 0012, 0013 |
 
 ## Template
 
