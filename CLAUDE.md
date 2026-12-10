@@ -159,12 +159,18 @@ main is protected on GitHub: no direct pushes, no force-pushes; changes reach ma
   approved by the other partner. Merging is done by a human on GitHub with "Rebase and merge". Agents never merge into main.
 
 ### Card ownership
-Each card description has an **Owner:** line with a Trello username.
-Before starting a card, get the logged-in Trello user (trelloReadMember get_me) and read the card's **Owner:** line:
-  - Owner is the current user: continue.
-  - Owner is empty (-, blank, or no Owner line): write **Owner:** <username> into the description, changing nothing
-    else, comment CLAIMED by <username>, then continue.
+This team shares one Claude account, so the Trello connector always acts as odelianakache.
+Trello's get_me is NOT used to identify the partner.
+The current partner is the GitHub CLI login on this machine (gh api user --jq .login):
+  Faigy-Rosenfeld -> Trello owner faigyrosenfeld
+  odelia50872     -> Trello owner odelianakache
+Any other login, or gh not logged in: stop and report BLOCKED.
+Before starting a card, read the card's **Owner:** line:
+  - Owner is the current partner: continue.
+  - Owner is empty (-, blank, or no Owner line): write **Owner:** <partner> into the description,
+    changing nothing else, comment CLAIMED by <partner>, then continue.
   - Owner is someone else, or the card is marked shared: never take it; report it and stop.
+Every Trello comment an agent posts ends with: (run by <partner>).
 Trello card members are not required. Never add or remove card members.
 
 ### Git
