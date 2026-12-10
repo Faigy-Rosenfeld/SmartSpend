@@ -2,7 +2,8 @@
 
 - **Status:** Accepted
 - **Accepted-by:** owner, 2026-12-11, relayed by ceo: "Both partners agree, 2026-12-11: Q3.1 a; Q3.2 as the ceo recommends (reject the file if C2 and H6 disagree or either is missing, and reject a file whose second section has a different charge date until a real multi-section export is seen; the cto adds that check to S1-23 through the backlog); Q3.3 and Q3.4 as recommended; Q11 and Q12a–c as the cto recommends. Set ADR-0018 to Accepted quoting these words, rebase the branch onto main, push it, and open the PR with Odelia as reviewer."
-- **Date:** 2026-12-10 (updated 2026-12-11: amount precision, owner answers, Q3.1–Q3.4, Q11, Q12; Accepted 2026-12-11)
+- **Accepted-by:** owner, 2026-12-11, relayed by ceo: "1. Both partners, 2026-12-11: a second section with no charge-date line of its own is also rejected (IMPORT_FILE_UNREADABLE) until a real multi-section export is seen; add it to S1-23's check. The cto updates ADR-0018 on the PR #20 branch, quoting these words, and pushes."
+- **Date:** 2026-12-10 (updated 2026-12-11: amount precision, owner answers, Q3.1–Q3.4, Q11, Q12; Accepted 2026-12-11; second section without its own charge-date line rejected 2026-12-11)
 - **Resolves:** S1-01 `TEMPLATE.md` §6 items 4, 5 and 6 (installments; waived-fee rows; amount precision). **Amends** ADR-0007 §Duplicates (voucher fingerprint), ADR-0007 §Parsing (installment rows, zero-amount rows, installment-row date, `purchaseDate`, original-amount rule, amount conversion) and the file-level cases of `IMPORT_FILE_UNREADABLE` (ADR-0012). The amended documents are updated in separate changes (see Consequences); this ADR is binding from now on.
 
 ## Context
@@ -42,8 +43,9 @@ No contract (`api/openapi.yaml`) and no server code exist yet (S1-05, S1-10 and 
 - **File-level validation (Q3.2).** Every Isracard file is checked, whether or not it contains installment rows. The whole file is rejected with the existing code `IMPORT_FILE_UNREADABLE` (ADR-0012, 422) when:
   - C2 or H6 is missing or cannot be read (C2 not `<Hebrew month name> <YYYY>`; H6 not `לחיוב ב-DD.MM`, or not a real calendar date with the C2 year); or
   - the month in H6 differs from the month in C2; or
-  - the file has a second section (a second header row, TEMPLATE.md §2) whose charge date differs from the first section's charge date.
-  No row of a rejected file is imported. Multi-section exports have not been observed; the multi-section rule stays until a real multi-section export is seen. Verifying that is added to follow-up card S1-23 through the backlog (separate change).
+  - the file has a second section (a second header row, TEMPLATE.md §2) whose charge date differs from the first section's charge date; or
+  - the file has a second section with no charge-date line of its own (it does not fall back to the file's charge date).
+  No row of a rejected file is imported. Multi-section exports have not been observed; both multi-section rules stay until a real multi-section export is seen. Verifying that (more than one section, and whether a second section has its own charge-date line) is added to follow-up card S1-23 through the backlog (separate change).
 
 ### 3. `purchaseDate` (Q3.3)
 - Field `purchaseDate`, a date `YYYY-MM-DD`, read from column A (`DD.MM.YY` text → 20YY, TEMPLATE.md §6 item 1).
@@ -76,6 +78,7 @@ No contract (`api/openapi.yaml`) and no server code exist yet (S1-05, S1-10 and 
 - 2026-12-10 (verbatim): "Q3 is decided differently: installment rows are counted in the statement's billing month (the month they are charged); the original purchase date is stored as well."
 - 2026-12-11, faigyrosenfeld (verbatim): "Amount precision: add it to ADR-0018 instead of ADR-0006 (convert each amount cell to integer agorot by rounding to 2 decimals before any math). Also fix the fee example in ADR-0018's Context to 10.00. Do not set ADR-0018 to Accepted yet: we will answer Q3.1–Q3.4 first."
 - 2026-12-11, both partners (verbatim): see the Accepted-by line above (Q3.1 a; Q3.2 as the ceo recommends; Q3.3, Q3.4 as recommended; Q11, Q12a–c as the cto recommends).
+- 2026-12-11, both partners (verbatim): "1. Both partners, 2026-12-11: a second section with no charge-date line of its own is also rejected (IMPORT_FILE_UNREADABLE) until a real multi-section export is seen; add it to S1-23's check. The cto updates ADR-0018 on the PR #20 branch, quoting these words, and pushes." (Q3.2: a second section with no charge-date line of its own is rejected too; §2).
 
 ## Questions and options considered (decided)
 | # | Question | Options considered | Decision |
@@ -84,7 +87,7 @@ No contract (`api/openapi.yaml`) and no server code exist yet (S1-05, S1-10 and 
 | Q2 | M in the fingerprint | include M; exclude M | Exclude M (§1) |
 | Q3 | Date of installment rows | a) keep purchase date; b) billing month; c) verify first with a second export | Owners: billing month, purchase date stored as well (§2, §3) |
 | Q3.1 | Which date fills `transactionDate` | a) H6 day/month + C2 year; b) first day of the C2 month; c) keep column A, add a separate billing-month field for the dashboard | a) (§2) |
-| Q3.2 | C2/H6 disagreement, missing values, multi-section files | take C2/H6 and reject on conflict; guess from one of them; per-section charge dates | Reject the file with `IMPORT_FILE_UNREADABLE` on missing/unreadable/disagreeing C2/H6 or a second section with a different charge date; S1-23 verifies multi-section (§2) |
+| Q3.2 | C2/H6 disagreement, missing values, multi-section files | take C2/H6 and reject on conflict; guess from one of them; per-section charge dates | Reject the file with `IMPORT_FILE_UNREADABLE` on missing/unreadable/disagreeing C2/H6 or a second section with a different charge date or with no charge-date line of its own; S1-23 verifies multi-section (§2) |
 | Q3.3 | `purchaseDate` field | installment rows only or all rows; pending rows, transactions or both; in the fallback fingerprint or not; returned by API or not | All Isracard rows, pending rows and transactions, not in fingerprints, not returned in slice 1 (§3) |
 | Q3.4 | Non-installment rows keep column A | yes; no | Yes (§2) |
 | Q4 | Installment number in the fallback fingerprint | add; leave ADR-0007 fallback as is | Add (§1) |
@@ -100,23 +103,23 @@ No contract (`api/openapi.yaml`) and no server code exist yet (S1-05, S1-10 and 
 ## Consequences
 - Later installments of a purchase are no longer lost as duplicates; re-importing the same file still adds nothing (AC-02.5); two genuine identical purchases without a voucher are still both kept (AC-02.6).
 - Installments count in the month they are charged; regular purchases, refunds and waived fees keep counting in the month of column A.
-- A file whose billing month cannot be established without guessing (C2/H6 missing, unreadable or disagreeing; a second section with another charge date) is rejected as a whole with `IMPORT_FILE_UNREADABLE`.
+- A file whose billing month cannot be established without guessing (C2/H6 missing, unreadable or disagreeing; a second section with another charge date or with no charge-date line of its own) is rejected as a whole with `IMPORT_FILE_UNREADABLE`.
 - Waived fees appear as transactions of 0 ₪; totals are unchanged; the row counts match the file (AC-02.19), and the total-row checksum of TEMPLATE.md §2 still holds.
 - Amounts are exact: each C and E cell (and the total row's E cell) becomes integer agorot once, in the parser; no floating-point value reaches sums, fingerprints or the database (ADR-0006).
-- New fixtures (S1-02): a purchase in 3 installments across three consecutive monthly files with one voucher (installment 1, 2, 3 including the `תשלום אחרון` second line), each dated with its file's charge date; the re-import of one of those files; a malformed installment text (N > M) → `ROW_INVALID_INSTALLMENT`; a waived-fee row; files rejected with `IMPORT_FILE_UNREADABLE` for a missing H6, a missing C2 and a C2/H6 month mismatch, and a two-section file with different charge dates; amount cells whose float value is not exact in binary (`12.3`, `0.1`), a whole amount (`50`), a half (`0.125`, `-0.125`) and a 3-decimal value; a plain-text amount cell and an invalid text amount cell.
+- New fixtures (S1-02): a purchase in 3 installments across three consecutive monthly files with one voucher (installment 1, 2, 3 including the `תשלום אחרון` second line), each dated with its file's charge date; the re-import of one of those files; a malformed installment text (N > M) → `ROW_INVALID_INSTALLMENT`; a waived-fee row; files rejected with `IMPORT_FILE_UNREADABLE` for a missing H6, a missing C2 and a C2/H6 month mismatch, a two-section file with different charge dates and a two-section file whose second section has no charge-date line; amount cells whose float value is not exact in binary (`12.3`, `0.1`), a whole amount (`50`), a half (`0.125`, `-0.125`) and a 3-decimal value; a plain-text amount cell and an invalid text amount cell.
 - S1-10 (parser) recognizes installment rows, reads the file's charge date and validates C2/H6, fills `transactionDate` and `purchaseDate`, accepts a charged amount of 0, converts amount cells per §6 and fills the original-amount fields per §5. S1-11 (imports API) uses the new fingerprints in both the upload and the commit re-check (ADR-0013) and stores the new fields. S1-05 (contract) documents that `amountMinor` may be 0, the new row reason `ROW_INVALID_INSTALLMENT`, and the new `IMPORT_FILE_UNREADABLE` cases; it does not expose `purchaseDate`, `installmentNumber` or `installmentCount`.
 - S1-10 and S1-11 may move to Ready now that this ADR is Accepted (owner decision: "before S1-10 and S1-11 start"), once the documents below are amended.
 - **Documents still to amend** (separate changes, not in this ADR's branch; one-line "Amended by ADR-0018" notes, as ADR-0016 did):
   - **ADR-0006** — §Amounts: `amountMinor` may be 0 (§4, Q5); pointer note on "Parsing converts text directly to integer minor units": Isracard numeric amount cells are converted per ADR-0018 §6. The precision rule itself lives here, not in ADR-0006 (owner decision).
-  - **ADR-0007** — §Duplicates: fingerprint with installment number, with and without voucher (§1); §Parsing: installment recognition and `ROW_INVALID_INSTALLMENT`, installment-row `transactionDate` = file charge date, `purchaseDate`, C2/H6 and multi-section file validation (§2, §3), zero-amount rows (§4), original-amount rule (§5), amount conversion (§6); §Consequences: fixture list.
-  - **ADR-0012** — row reason codes: add `ROW_INVALID_INSTALLMENT`; error table: `IMPORT_FILE_UNREADABLE` also covers a missing, unreadable or disagreeing C2/H6 billing month and a second section with a different charge date. The transaction list item is unchanged (no new returned fields).
+  - **ADR-0007** — §Duplicates: fingerprint with installment number, with and without voucher (§1); §Parsing: installment recognition and `ROW_INVALID_INSTALLMENT`, installment-row `transactionDate` = file charge date, `purchaseDate`, C2/H6 and multi-section file validation, including a second section without its own charge-date line (§2, §3), zero-amount rows (§4), original-amount rule (§5), amount conversion (§6); §Consequences: fixture list.
+  - **ADR-0012** — row reason codes: add `ROW_INVALID_INSTALLMENT`; error table: `IMPORT_FILE_UNREADABLE` also covers a missing, unreadable or disagreeing C2/H6 billing month and a second section with a different charge date or with no charge-date line of its own. The transaction list item is unchanged (no new returned fields).
   - **ADR-0013** — "What is stored": pending rows also store `purchaseDate`, `installmentNumber`, `installmentCount`. The preview sample is unchanged.
   - **ADR-0009 / ADR-0016 §3** — no rule change (Q3.1 a keeps the `transactionDate` month rule; Q7 a needs no precedence change); optional pointer note in ADR-0016 §3 for the zero-row display rule of §4 (listed, not drawn, no credit label).
   - **Mini-Spec 02 (slice 1 section)** — the "Duplicate prevention by voucher number" bullet; AC-02.3 (mapping: installments, installment-row date and `purchaseDate`, zero amount, original amount per §5, amount conversion per §6); AC-02.5 and AC-02.6 (installment cases); AC-02.12 (`ROW_INVALID_INSTALLMENT`); the file-rejection ACs (`IMPORT_FILE_UNREADABLE` for C2/H6 and multi-section); AC-02.14 (fixture list); new acceptance criteria for installments and waived fees (pm).
   - **Mini-Spec 03** — no change (Q7 a).
   - **Mini-Spec 04** — installments count in their billing month (e.g. AC-04.3, AC-04.23) and the zero-row display rules of §4 (pm).
   - **`api/openapi.yaml`** — does not exist yet; S1-05 writes it with this ADR's rules.
-  - **`docs/plan/slice-1-backlog.md`** — add ADR-0018 to the links of S1-02, S1-05, S1-10 and S1-11; add to S1-23 the check "verify whether an export can have more than one section / charge date" (§2), then sync the board.
+  - **`docs/plan/slice-1-backlog.md`** — add ADR-0018 to the links of S1-02, S1-05, S1-10 and S1-11; add to S1-23 the check "verify whether an export can have more than one section / charge date, and whether a second section has its own charge-date line" (§2), then sync the board.
   - **`server/test/fixtures/isracard/TEMPLATE.md`** — §6 items 4, 5 and 6 point to ADR-0018 (decided); §3a zero-amount row no longer "Proposed, pending ADR-0018"; §2 open item on multiple sections points to ADR-0018 §2 and S1-23.
 
 ## Alternatives considered
