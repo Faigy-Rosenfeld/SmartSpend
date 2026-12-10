@@ -38,12 +38,22 @@ jobs:
           echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
           tar -xzf gitleaks.tar.gz gitleaks
       - name: Scan commits of the change
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            RANGE="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
-          elif [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
-            RANGE="origin/main..${{ github.sha }}"
+          set -euo pipefail
+          ZERO=0000000000000000000000000000000000000000
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            RANGE="${PR_BASE}..${PR_HEAD}"
+          elif [ "${REF}" = "refs/heads/main" ] && [ "${BEFORE}" != "${ZERO}" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            RANGE="${BEFORE}..${SHA}"
           else
-            RANGE="${{ github.event.before }}..${{ github.sha }}"
+            RANGE="origin/main..${SHA}"
           fi
           ./gitleaks git --redact --verbose --log-opts="${RANGE}" .
