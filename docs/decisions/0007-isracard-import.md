@@ -27,10 +27,18 @@ The exact layout must be confirmed from a **real export downloaded by a team mem
 - The file type is detected from content (magic bytes), not the extension. Macro-enabled files (`.xlsm`) are rejected.
 - Mapping to the normalized transaction:
   - `transactionDate` ← purchase date.
+    *Amended by ADR-0018 §2: for an installment row, `transactionDate` = the file's charge date (day and month from H6, year from C2); every other row keeps the purchase date (column A).*
+  - *Amended by ADR-0018 §3: `purchaseDate` ← purchase date (column A, `DD.MM.YY` → 20YY), on every Isracard row; stored on pending rows and transactions, not returned by the API in slice 1, not part of any fingerprint.*
   - `description` ← merchant name.
   - `amountMinor` ← **charged amount in ILS**, sign flipped to our convention (ADR-0006): a charge becomes negative, a refund positive.
+    *Amended by ADR-0018 §4, §6: each amount cell (columns C and E, and the total row's E cell) is converted once to integer agorot by the ADR-0018 §6 rounding rule before any math; a charged amount of 0 is accepted and stored as the integer `0`, never `-0`.*
   - `originalAmountMinor` / `originalCurrency` ← transaction amount and currency, when different from the charge (informational only).
+    *Amended by ADR-0018 §5: filled only when the transaction currency (column D) differs from the charged currency (column F), with the same sign flip as `amountMinor`; not filled for installment rows or waived-fee rows.*
   - `reference` ← voucher number, when present.
+  - *Amended by ADR-0018 §1: `installmentNumber` and `installmentCount` (N and M of an installment row; null for regular rows) are stored on pending rows and transactions, not returned by the API in slice 1.*
+- *Amended by ADR-0018 §1: a row is an **installment row** when the first line of column H (trimmed, direction marks stripped) matches exactly `תשלום <digits> מתוך <digits>`; any other column H makes it a regular row. An installment row with N < 1, M < 1 or N > M is rejected with `ROW_INVALID_INSTALLMENT` (ADR-0012).*
+- *Amended by ADR-0018 §4: every row with charged amount 0 and a valid ILS currency (e.g. a waived fee) is accepted and imported with `amountMinor = 0`; it is never rejected or skipped.*
+- *Amended by ADR-0018 §2: the whole file is rejected with `IMPORT_FILE_UNREADABLE` when C2 or H6 is missing or unreadable, when the H6 month differs from the C2 month, when a second section has a different charge date, or when a second section has no charge-date line of its own.*
 - Rows whose charged currency is not ILS are rejected with a clear reason. Section headers, totals, and empty rows are skipped and not counted as errors.
 - Card numbers or their last digits that appear in the file are **not stored**.
 
@@ -49,12 +57,15 @@ On Android (slice 1) the user picks the file with the system file picker (Storag
 
 ### Duplicates
 - If a voucher number is present: fingerprint = `hash(userId, sourceId, reference)`.
+  *Amended by ADR-0018 §1: `hash(userId, sourceId, reference, installmentNumber)`; M is not included; a regular row uses one fixed "no installment" value, so it keeps one fingerprint per voucher.*
 - Otherwise: `hash(userId, sourceId, transactionDate, amountMinor, normalizedDescription, occurrenceIndex)`, where `occurrenceIndex` numbers identical (date, amount, description) rows within the same file. Two genuine identical purchases on the same day are both kept; re-importing the same file adds nothing.
+  *Amended by ADR-0018 §1: `hash(userId, sourceId, transactionDate, amountMinor, normalizedDescription, installmentNumber, occurrenceIndex)`, with the same "no installment" value for regular rows; it keeps `transactionDate`, not `purchaseDate`.*
 - Duplicates are skipped and counted in the summary; nothing is silently deleted.
 
 ## Consequences
 - No mapping screen in slice 1 — the import UI is: choose source → upload → preview → confirm.
 - Fixtures must cover: a normal month, domestic + foreign sections, a refund, a non-ILS charge row, two identical genuine rows, an exact re-import, a file from another company (rejected), and a corrupted file.
+  *Amended by ADR-0018 (Consequences): also a purchase in 3 installments across three consecutive monthly files with one voucher (installments 1, 2, 3, including the `תשלום אחרון` second line), each dated with its file's charge date; the re-import of one of those files; a malformed installment text (N > M) → `ROW_INVALID_INSTALLMENT`; a waived-fee row; files rejected with `IMPORT_FILE_UNREADABLE` for a missing H6, a missing C2 and a C2/H6 month mismatch, a two-section file with different charge dates and a two-section file whose second section has no charge-date line; amount cells whose float value is not exact in binary (`12.3`, `0.1`), a whole amount (`50`), a half (`0.125`, `-0.125`) and a 3-decimal value; a plain-text amount cell and an invalid text amount cell.*
 - Users of other card companies or banks cannot import until a later slice adds their adapter or the generic mapping adapter.
 
 ## Alternatives considered

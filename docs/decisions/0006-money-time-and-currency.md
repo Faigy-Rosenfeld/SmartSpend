@@ -9,7 +9,9 @@
 ### Amounts
 - Stored and transmitted as **signed integers in minor units** (agorot): `amountMinor: -4590` means −45.90 ₪. Field `currency: "ILS"` (ISO 4217).
 - **Sign convention:** negative = money out (expense), positive = money in (income or refund).
+  *Amended by ADR-0018 §4: `amountMinor` may be `0` (no money moved, e.g. a waived fee); it is always the integer `0`, never `-0`.*
 - No floating-point arithmetic on money anywhere in the backend. Parsing converts text directly to integer minor units.
+  *Amended by ADR-0018 §6: Isracard amount cells are Excel numbers, not text; each is converted once, in the parser, to integer agorot by the rounding rule in ADR-0018 §6 (the rule lives there).*
 - Clients only format amounts; they never compute authoritative totals.
 
 ### Currency (slice 1)
