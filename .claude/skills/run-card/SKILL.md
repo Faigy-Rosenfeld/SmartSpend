@@ -11,9 +11,9 @@ Card: $ARGUMENTS
 
 Run as the ceo. Read **Project Config** in `CLAUDE.md`. Only you move the card; every move gets a `MOVED` comment. Any `BLOCKED` or decision → move to `Blocked`, present the question to the owner, stop.
 
-0. **Ownership and sync** — get the current user (`trelloReadMember` `get_me`) and read the card's `**Owner:**` line per Project Config > Card ownership:
-   - Owner empty (`—`, blank, or no Owner line): write `**Owner:** <username>` into the card description, changing nothing else, comment `CLAIMED by <username>`, then continue.
-   - Owner is the current user: continue.
+0. **Ownership and sync** — identify the current partner from the GitHub login (`gh api user --jq .login`) per Project Config > Card ownership (not Trello `get_me`), and read the card's `**Owner:**` line:
+   - Owner empty (`—`, blank, or no Owner line): write `**Owner:** <partner>` into the card description, changing nothing else, comment `CLAIMED by <partner>`, then continue.
+   - Owner is the current partner: continue.
    - Owner is someone else: stop and report.
    Trello card members are not required. Then pull `main` per Project Config > Git.
 1. **Preconditions** — read the card. Verify: linked spec is `Status: Approved`; all `Depends on` cards are in `Done`; contract covers the scope; card names an Agent and a Branch. If not, stop and report what is missing.

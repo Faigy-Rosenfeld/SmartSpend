@@ -27,6 +27,7 @@
       "Bash(gh pr view:*)",
       "Bash(gh pr list:*)",
       "Bash(gh pr checks:*)",
+      "Bash(gh api user:*)",
       "Bash(node --test:*)",
       "mcp__claude_ai_Trello__trelloReadBoard",
       "mcp__claude_ai_Trello__trelloReadCard",
