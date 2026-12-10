@@ -18,12 +18,48 @@ If a needed decision is not in a spec or ADR: **stop and ask**, then record it a
 - Contract first: change `api/openapi.yaml` before server or client code.
 - Do not commit to `main`. Do not merge PRs — the other partner reviews and merges.
 
-## Git workflow
+## Team Git workflow (both partners and all agents)
 
-- Branch per task: `s1-NN-short-name` (slice tasks), `docs/...`, `chore/...`, `fix/...`.
-- Commits follow Conventional Commits: `feat(server): …`, `fix(web): …`, `docs(adr): …`, `chore(tools): …`, `test(server): …`. One logical change per commit.
-- PR description: link the Trello card and spec/ADR, list acceptance criteria and how each was tested.
-- Before starting work: `git pull` on `main` so you see the partner's merged changes.
+Project Config > Git gives the exact commands; this section sets the rules they follow.
+
+### 1. Each partner commits and pushes as herself
+- Every commit is made by the partner who did the work, on her own machine, with her own Git identity
+  and her own `gh` login. Never commit, push or open a PR for the other partner, and never batch her work
+  into your commits.
+- One-time setup per machine: `git config --global user.name "<Full Name>"`,
+  `git config --global user.email "<an email verified on your GitHub account>"`, `gh auth login`.
+  Names are unified in `.mailmap`; add a line there if you commit under a new name or email.
+- Before the first commit of a session, agents check identity and report BLOCKED on any mismatch:
+  `gh api user --jq .login` must equal the card owner's GitHub login (Project Config > Team and GitHub).
+- Work done together: the partner who commits adds `Co-authored-by: <Name> <email>` for the other.
+- Never rewrite authorship (`--author`, `--reset-author` on someone else's commit, history rewrites).
+
+### 2. One card → one branch → one PR → reviewed and merged by the other partner
+1. Take a card you own from `Ready`; `git switch main && git pull --ff-only origin main`.
+2. Branch name = the card's Branch field (`s1-NN-short-name`); process changes `chore/<slug>`, docs `docs/<slug>`,
+   fixes `fix/<slug>`.
+3. Commit in small logical steps, Conventional Commits with the card ID first
+   (`S1-NN: <type>(<scope>): <summary>`), each one building and passing tests. Push only your own branch.
+4. Open the PR from your own account (`gh pr create`): link the Trello card and spec/ADRs, list the acceptance
+   criteria and how each was tested, request the other partner as reviewer, put the PR link on the card.
+5. The reviewer responds within one working day: Approve or Request changes, with concrete comments.
+6. The author makes every fix herself in new commits. Reviewers propose changes in comments; they do not
+   push to the author's branch or click "Commit suggestion".
+7. After approval and green CI, the **reviewer** merges on GitHub with "Rebase and merge" (keeps every
+   commit and its author) and deletes the branch. Nobody merges her own PR.
+
+### 3. Keeping contributions balanced naturally
+- Split by feature, not by layer: each partner owns whole features (server + Android). The card's
+  **Owner:** line is the allocation; change it only by agreement, in `docs/plan/slice-1-backlog.md` first.
+- Review before you start something new: finish reviewing the other partner's open PR before starting
+  your next card.
+- Small PRs: aim for under ~400 changed lines (not counting generated code and lockfiles). Split a big card
+  into several PRs rather than one large drop. Don't squash.
+- Shared files (`api/openapi.yaml`, `CLAUDE.md`, CI workflows, root `package.json`, Gradle/NavHost):
+  change them only in the card that needs it, keep the change minimal, and call it out in the PR description.
+- At /standup, run `git shortlog -sn --no-merges origin/main`. If one partner is clearly ahead,
+  the next unowned or shared card goes to the other.
+- Never pad the count: no artificial commit splitting, cosmetic commits, or re-committing the other's work.
 
 ## Trello
 
