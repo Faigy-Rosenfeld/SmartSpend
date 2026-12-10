@@ -64,7 +64,7 @@ Project Config > Git gives the exact commands; this section sets the rules they 
 ## Trello
 
 - Board: https://trello.com/b/L1VKJguv/smartspend
-- Each partner has a **personal** token in `%USERPROFILE%\trello-smartspend.env` (`TRELLO_KEY=…`, `TRELLO_TOKEN=…`) on her own computer. Changes appear in Trello under that partner's name. If the file is missing, tell the user how to create it (shared app key `b756c762fef89fd57918e09c8e38ebdd`; authorize URL: `https://trello.com/1/authorize?expiration=never&name=SmartSpend%20Claude&scope=read,write&response_type=token&key=b756c762fef89fd57918e09c8e38ebdd`).
+- Each partner has a **personal** token in `%USERPROFILE%\trello-smartspend.env` (`TRELLO_KEY=…`, `TRELLO_TOKEN=…`) on her own computer. Changes appear in Trello under that partner's name. If the file is missing, ask your partner for the shared app key and the authorize link, and keep them only in that file. Never write the key or the link in the repo.
 - Use the helper, never ad-hoc requests that could echo the token:
   ```
   python tools/trello/trello.py board
@@ -95,7 +95,7 @@ If the session is not running as ceo, read .claude/agents/ceo.md and act by it.
 Agent files are generic. Everything project-specific lives in **Project Config** below. Agents must read it before acting.
 Everything in the guide above (read-first documents, hard rules, Trello list flow) also applies to agents.
 Where this section is more specific for agent-run cards, this section wins:
-- Trello: agents use the Trello connector in Claude (each partner logged in with her own Trello account), not the token helper.
+- Trello: agents use the Trello connector in Claude (the shared Claude account; see Card ownership), not the token helper.
 - Commits: the card ID comes first, then the Conventional Commit type (see Project Config > Git).
 - A Blocked list exists; the ceo moves cards there when an agent reports BLOCKED.
 
