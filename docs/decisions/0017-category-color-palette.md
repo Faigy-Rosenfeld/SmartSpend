@@ -1,7 +1,7 @@
 # ADR-0017 — Category Color Palette
 
 - **Status:** Accepted
-- **Accepted-by:** owners (both partners), 2026-12-10, relayed by ceo: "1. Palette: option a. The cto writes ADR-0017 with: ten color names (red, orange, amber, green, teal, blue, indigo, purple, pink, grey), each with fixed Material 3 light and dark values in one Android file; the contract accepts only these names. Each of the 16 system categories gets a fixed color from this palette; a custom category with no color shows grey. We accept ADR-0017 with this content: set it to Accepted, quoting these words."
+- **Accepted-by:** owners (both partners), 2026-12-10, relayed by ceo: "1. Palette: option a. The cto writes ADR-0017 with: ten color names (red, orange, amber, green, teal, blue, indigo, purple, pink, grey), each with fixed Material 3 light and dark values in one Android file; the contract accepts only these names. Each of the 16 system categories gets a fixed color from this palette; a custom category with no color shows grey. We accept ADR-0017 with this content: set it to Accepted, quoting these words."; 2026-12-10, relayed by ceo: "1) Confirm the system-category color table as written."
 - **Date:** 2026-12-10
 - **Resolves:** gap in ADR-0010 ("`color` (optional, from a fixed palette)" — the palette was never listed). **Amends** ADR-0010 on that point only; ADR-0010 itself stays unchanged.
 
@@ -30,7 +30,7 @@ ADR-0010 gives custom categories an optional `color` "from a fixed palette", and
 - Color is never the only cue: the category name is always shown next to its color (Mini-Spec 04).
 
 ### System category colors
-**Assignment proposed by cto, confirmed by owner review of PR #13.** The owners decided only that each system category gets a fixed color from the palette; they did not decide which one. The table below is a proposal until the owners approve PR #13.
+**Assignment proposed by cto and confirmed by the owners on 2026-12-10:** "1) Confirm the system-category color table as written." The table below is binding as written.
 
 | System category key (ADR-0008) | Color |
 |---|---|
@@ -51,7 +51,7 @@ ADR-0010 gives custom categories an optional `color` "from a fixed palette", and
 | `other` | grey |
 | `uncategorized` | grey |
 
-Ten colors cannot cover 16 categories without repeats. The proposal repeats colors only between categories that are related or rarely shown side by side: `income` is on the income side and never in the spending chart (ADR-0016); `transfers` is shown as its own line, outside the totals; `other` and `uncategorized` are neutral fallbacks.
+Ten colors cannot cover 16 categories without repeats. The table repeats colors only between categories that are related or rarely shown side by side: `income` is on the income side and never in the spending chart (ADR-0016); `transfers` is shown as its own line, outside the totals; `other` and `uncategorized` are neutral fallbacks.
 
 ## Alternatives considered
 - Free hex colors (`#RRGGBB`) from the client — rejected: no dark-mode pairing, hard to keep accessible, and each client would need its own validation.
