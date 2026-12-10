@@ -18,7 +18,7 @@ Cards **link** to specs and ADRs; they do not copy requirements. If a card and a
 | S1-02 | Create synthetic Isracard fixtures + `*.expected.json` | faigyrosenfeld | `server` | S1-01 | ADR-0007 §Consequences, ADR-0003, ADR-0014 |
 | S1-03 | Monorepo skeleton: npm workspaces, TypeScript, ESLint + Prettier, Docker Compose Mongo 7, CI with gitleaks | odelianakache | `infra` | S1-04 | Spec 10 §6, ADR-0005, ADR-0014, ADR-0015 |
 | S1-04 | `CLAUDE.md` + agent definitions (`.claude/agents/`) | odelianakache | `docs` `infra` | — | AI_IMPLEMENTATION_GUIDE |
-| S1-23 | Verify the refund row and non-ILS charge row formats when real ones appear | faigyrosenfeld | `decision` `docs` | S1-01 | ADR-0016 §3, ADR-0007 (§Parsing: non-ILS charge rejected), ADR-0003, Spec 02 (Sign rule B7, AC-02.12), `server/test/fixtures/isracard/TEMPLATE.md` §6.2, §6.3 |
+| S1-23 | Verify the refund row, non-ILS charge row and multi-section export formats when real ones appear | faigyrosenfeld | `decision` `docs` | S1-01 | ADR-0016 §3, ADR-0007 (§Parsing: non-ILS charge rejected), ADR-0018 (Q3.2: second section with a different charge date rejected), ADR-0003, Spec 02 (Sign rule B7, AC-02.12), `server/test/fixtures/isracard/TEMPLATE.md` §2, §6.2, §6.3 |
 
 ## 1. Contract
 
