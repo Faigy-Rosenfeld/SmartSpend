@@ -91,6 +91,7 @@ The **Owner** column above matches the **Owner:** line on each Trello card; the 
 - **Shared:** S1-22, run by hand.
 - The Owner column was checked against the **Owner:** lines on the Trello cards on 2026-12-10; the Trello Owner lines are the current assignment (owner decision, 2026-12-10).
 - S1-03 does not include the vibe-md.dev skills of the old CHORE-01 (owner decision, 2026-12-10).
+- S1-03's allowed files also include a root `.gitattributes` (`* text=auto eol=lf`) (owner decision, 2026-12-11, both partners).
 - S1-14 moved from Faigy to Odelia on 2026-12-10 by agreement: it aggregates the transactions collection built in S1-13.
 - Change an owner only by agreement of both partners: update this file in a PR first, then the Trello card.
 - The web client is not in slice 1 (ADR-0011); it is tracked as an EPIC in `Future / Out of Scope`.
