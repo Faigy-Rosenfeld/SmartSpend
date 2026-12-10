@@ -66,7 +66,7 @@ Notes:
 | In the file | Meaning | Stored by the app (ADR-0006) |
 |-------------|---------|------------------------------|
 | Positive amount in C/E | A charge (money spent) | **Negative** amount (spending) |
-| Zero amount in E | Waived fee / fully discounted charge | Zero |
+| Zero amount in E | Waived fee / fully discounted charge | Zero — **Proposed, pending ADR-0018 (see §6.5)** |
 | Negative amount in C/E (assumed, not observed) | A refund / credit | **Positive** amount |
 
 The parser flips the sign of every amount when it imports a row.
@@ -79,7 +79,7 @@ The parser flips the sign of every amount when it imports a row.
 |----------|---------------------|--------------------|
 | Regular purchase | C = E, D = F = `₪`, H = `""` | `חנות לדוגמה` · C `50` · E `50` · H `""` |
 | Installment | E is a part of C; H = `תשלום N מתוך M`, the last one adds a second line `תשלום אחרון` (newline in the cell) | C `300` · E `100` · H `תשלום 3 מתוך 3\nתשלום אחרון` |
-| Fee waived / discount | C > 0, E = `0`; H = `הנחה ₪X.XX ` (note the trailing space), where X.XX equals C | `דמי כרטיס` · C `12.90` · E `0` · H `הנחה ₪12.90` |
+| Fee waived / discount | C > 0, E = `0`; H = `הנחה ₪X.XX ` (note the trailing space), where X.XX equals C | `<fee name>` · C `10.00` · E `0` · H `הנחה ₪10.00` |
 | Foreign website | H = `אתר חו"ל`; D = F = `₪` in the sample (charged in shekels); merchant may start with a processor prefix such as `PAYPAL *` | `PAYPAL *EXAMPLESHOP` · H `אתר חו"ל` |
 | Refund (credit) | **Not observed.** See §6, item 2. | — |
 
@@ -100,7 +100,8 @@ Important: the `הנחה` row is a **waived fee** (the card fee was charged at f
 ## 6. Open items
 
 1. **Purchase date (column A):** displayed as `DD.MM.YY`: day and month with leading zeros, dot separators, two-digit year (invented example: `05.01.00`). The cell type is **text**, not an Excel date cell (checked in the original export). The parser reads the text `DD.MM.YY` as day, month and year 20YY.
-2. **Refunds:** not observed in any available export. **Assumption until a real refund is seen:** a refund is a row with a **negative** amount in C and E, in the same columns, dated with the refund's own date (ADR-0016 §3). The parser treats a negative charged amount as a refund. Follow-up card S1-23: "Verify the refund row format when a real refund appears."
-3. **Foreign currency:** all sample rows are in `₪`. When a purchase is charged in another currency, D/F probably show another symbol (`$`, `€`). **[VERIFY]** when such a row appears.
+2. **Refunds:** not observed in any available export. **Assumption until a real refund is seen:** a refund is a row with a **negative** amount in C and E, in the same columns, dated with the refund's own date in **column A** (`תאריך רכישה`) (ADR-0016 §3). The parser treats a negative charged amount as a refund. Follow-up card S1-23 (PR #16): "Verify the refund row format when a real refund appears."
+3. **Foreign currency:** all sample rows are in `₪`. When a purchase is charged in another currency, D/F probably show another symbol (`$`, `€`). Not observed; the format of a non-ILS charge row is an assumption, verified under S1-23.
 4. **Installments:** import E (`סכום חיוב`, this month's charge) or C (`סכום עסקה`, full purchase)? Using **E** matches ADR-0007. Each month's installment row is a separate transaction. **Finding for a new ADR (owners agree; the cto proposes it, amending ADR-0007 §Duplicates):** installment rows of one purchase share a voucher number, so a duplicate check on the voucher alone would reject later installments. Proposed: voucher **and** installment number.
 5. **Waived-fee rows (E = 0):** import as a zero-amount transaction, or skip? **Proposed for the same new ADR (owners agree):** import with amount `0`, so the row count matches the file and the user sees the waived fee.
+6. **Amount precision:** amount cells are Excel decimal numbers (floating point). ADR-0006 forbids floating-point money math. The conversion to the app's money type (for example, rounding the cell value to 2 decimals and storing integer agorot) is left to the cto, in ADR-0018 or S1-10.
