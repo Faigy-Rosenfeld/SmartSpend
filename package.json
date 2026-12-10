@@ -12,10 +12,12 @@
     "format:check": "prettier --check .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm test --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present"
+    "build": "npm run build --workspaces --if-present",
+    "contract:lint": "redocly lint api/openapi.yaml"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@redocly/cli": "2.90.0",
     "@types/node": "^22",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
