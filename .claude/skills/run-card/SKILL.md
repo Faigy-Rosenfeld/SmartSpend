@@ -16,7 +16,7 @@ Run as the ceo. Read **Project Config** in `CLAUDE.md`. Only you move the card; 
    - Owner is the current partner: continue.
    - Owner is someone else: stop and report.
    Trello card members are not required. Then pull `main` per Project Config > Git.
-1. **Preconditions** — read the card. Verify: linked spec is `Status: Approved`; all `Depends on` cards are in `Done`; contract covers the scope; card names an Agent and a Branch. If not, stop and report what is missing.
+1. **Preconditions** — read the card. Verify: linked spec is `Status: Approved` (either status-line form, Ground Rule 2); all `Depends on` cards are in `Done`; contract covers the scope; card names an Agent and a Branch. If not, stop and report what is missing.
 2. **Criteria** — if the card has no `Acceptance Criteria` checklist, delegate to `pm`. On `READY`, move the card to `Ready`.
 3. **Implementation** — create the branch (and a worktree if another dev is running) per Project Config > Git, move to `In Progress`, delegate to the agent named in the card with the base commit and working directory. On `DONE`, move to `Code Review & Test`.
 4. **Verification** — delegate to `qa` and `cto` (review) in parallel.

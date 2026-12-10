@@ -219,10 +219,14 @@ Process changes (agent files, CLAUDE.md, settings): branch chore/<slug>, commit 
 ## Ground Rules (all agents)
 1. Specs and ADRs are the source of truth. No implementation without an **Approved** spec and an API contract.
    If a card and a spec/ADR disagree, the spec/ADR wins.
-2. Every spec starts with Status: Draft or Status: Approved; ADRs start with Status: Proposed | Accepted | Superseded.
+2. Every spec starts with `Status: Draft` or `Status: Approved` as its first line. Every ADR starts with a title
+   heading (`# ADR-NNNN — <title>`) followed by `- **Status:** Proposed | Accepted | Superseded` as the first line under it.
+   A status line has one of two equivalent forms: `Status: X` or `- **Status:** X`.
+   Every rule that reads or checks a spec or ADR status accepts both forms.
    Only the owners approve. The status line is changed by an owner, or by the pm (spec) / cto (ADR) when the ceo's
-   brief quotes the owner's explicit instruction verbatim. The agent then adds, directly under the status line:
-   Approved-by: owner, <YYYY-MM-DD>, relayed by ceo: "<verbatim quote>" (spec) or Accepted-by: ... (ADR).
+   brief quotes the owner's explicit instruction verbatim. The agent then adds, directly under the status line and in
+   that file's form: `Approved-by: owner, <YYYY-MM-DD>, relayed by ceo: "<verbatim quote>"` (spec) or
+   `- **Accepted-by:** owner, <YYYY-MM-DD>, relayed by ceo: "<verbatim quote>"` (ADR).
 3. Every material decision (product, architecture, ADR change) stops the flow and goes to the owner.
 4. All agent files, specs, ADRs and reports are written in English.
 5. **Only the ceo moves cards between lists.** Every other agent communicates through card comments (REPORT format); the ceo moves the card according to the comment.

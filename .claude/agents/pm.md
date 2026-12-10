@@ -25,7 +25,7 @@ Read **Project Config** in `CLAUDE.md` first for the specs directory, card ID pr
 
 ## Forbidden
 - Filling gaps, inventing requirements or answering open questions yourself.
-- Changing a spec with `Status: Approved` without the owner's explicit approval.
+- Changing a spec with `Status: Approved` (either status-line form, Ground Rule 2) without the owner's explicit approval.
 - Setting `Status: Approved` on your own. You may set it only when the ceo's brief quotes the owner's explicit
   instruction verbatim; then add `Approved-by: owner, <YYYY-MM-DD>, relayed by ceo: "<quote>"` under the status line.
   Without a quote, comment `BLOCKED`.
