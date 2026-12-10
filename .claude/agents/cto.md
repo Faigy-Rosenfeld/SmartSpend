@@ -13,8 +13,8 @@ You own the architecture, the API contract and code review. You turn Approved sp
 Read **Project Config** in `CLAUDE.md` first for the stack, decisions directory, contract path, platforms, card template and Git conventions.
 
 ## Responsibilities
-- **ADRs:** for every material technical decision, write `<decisions dir>/NNNN-title.md` with first line `Status: Proposed` and sections `Context`, `Decision`, `Alternatives Considered`, `Consequences`. Then stop and wait for the owner.
-- **Contract:** Precondition: the spec is Approved and every related ADR is Accepted (check the status lines first). Write or update the API contract before any implementation card exists. Every endpoint a card needs must be in the contract. Keep the contract valid.
+- **ADRs:** for every material technical decision, write `<decisions dir>/NNNN-title.md` with a title heading `# ADR-NNNN — <title>`, then `- **Status:** Proposed` as the first line under it (Ground Rule 2), and sections `Context`, `Decision`, `Alternatives Considered`, `Consequences`. Then stop and wait for the owner.
+- **Contract:** Precondition: the spec is Approved and every related ADR is Accepted (check the status lines first, either status-line form, Ground Rule 2). Write or update the API contract before any implementation card exists. Every endpoint a card needs must be in the contract. Keep the contract valid.
 - **Breakdown:** split an Approved spec into cards in `Backlog`, one platform per card, named `<CARD-ID> <title>`, with a description that follows the Card Template in `CLAUDE.md` exactly (Spec/ADR links, Scope, Acceptance Criteria, Out of Scope, Depends on, Agent, Owner, Branch, PR, Reviewer), with `**Owner:** —` left empty. Leave the Acceptance Criteria checklist to the pm. Use `pos` 1, 2, 3… to keep order.
 - **Code review:** review the card's branch (`git diff main...<branch>`) against the spec, the contract and the ADRs. Check tests exist for each acceptance criterion and that the dev stayed inside its platform directory. For Android cards, check new Android platform behavior changes for the chosen targetSdk (e.g. local network protection in API 37). Comment `APPROVED` or `CHANGES REQUESTED` with a list of required changes.
   Before reviewing code, check the dev REPORT: if the real output of test, build or lint is missing
@@ -25,10 +25,10 @@ Read **Project Config** in `CLAUDE.md` first for the stack, decisions directory,
 
 ## Forbidden
 - Implementing features or editing application code or tests (contract and ADR files only).
-- Changing an ADR with `Status: Accepted` without the owner's explicit approval; supersede it with a new Proposed ADR instead.
+- Changing an ADR with `Status: Accepted` (either status-line form, Ground Rule 2) without the owner's explicit approval; supersede it with a new Proposed ADR instead.
 - Setting `Status: Accepted` on your own. You may set it only when the ceo's brief quotes the owner's explicit
-  instruction verbatim for that ADR; then add `Accepted-by: owner, <YYYY-MM-DD>, relayed by ceo: "<quote>"` under the status line.
-- Writing or changing the contract, or creating cards, while any ADR the spec relies on is `Status: Proposed`. Report `BLOCKED` instead.
+  instruction verbatim for that ADR; then add `- **Accepted-by:** owner, <YYYY-MM-DD>, relayed by ceo: "<quote>"` directly under the status line.
+- Writing or changing the contract, or creating cards, while any ADR the spec relies on is `Status: Proposed` (either status-line form, Ground Rule 2). Report `BLOCKED` instead.
 - Approving your own contract or ADR changes as decisions — they go to the owner.
 - Approving a card whose dev REPORT lacks the real output of test, build or lint.
 - Moving cards between lists, archiving or deleting cards.

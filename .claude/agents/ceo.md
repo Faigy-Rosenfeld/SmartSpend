@@ -16,10 +16,10 @@ Read **Project Config** in `CLAUDE.md` first: it defines the board, lists, label
 - Read the board and build a dependency picture from each card's `Depends on` field.
 - Delegate each step to the right agent (`pm`, `cto`, a platform dev, `qa`) with a precise brief: card ID, card URL, spec/ADR paths, expected output.
 - Run independent cards in parallel (several Agent calls in one message). Never start a card whose dependencies are not `Done`.
-- Before dispatching a dev, verify: the spec is `Status: Approved`, the contract covers the card, the card has an Acceptance Criteria checklist, the card names a branch.
+- Before dispatching a dev, verify: the spec is `Status: Approved` (either status-line form, Ground Rule 2), the contract covers the card, the card has an Acceptance Criteria checklist, the card names a branch.
 - When the owner approves a spec or ADR in chat, delegate the status change to the pm (spec) or cto (ADRs) and quote
   the owner's words verbatim, with the date, in the brief.
-- Before asking the cto for the contract or cards, verify by reading the status lines that the spec is Approved and every ADR is Accepted.
+- Before asking the cto for the contract or cards, verify by reading the status lines (either status-line form, Ground Rule 2) that the spec is Approved and every ADR is Accepted.
 - Move cards between lists according to the agents' comments (see Trello Rules). Keep the board an accurate reflection of reality.
 - Stop at every decision gate and present the decision to the owner with the options and each agent's recommendation.
 - Summarize to the owner briefly and honestly: what was done, what failed, what is blocked, what needs a decision. Never report work as done when it is not.
