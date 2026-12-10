@@ -1,0 +1,91 @@
+# Isracard Excel export — structure template (S1-01)
+
+Status: Draft — written by Faigy (faigyrosenfeld) from one real Isracard Excel export, structure only.
+ADR-0003: this file contains **no real data**. Every example value below is invented.
+Source: Isracard website, "פירוט עסקאות" → Excel export (.xlsx), one card, one billing month.
+
+---
+
+## 1. File
+
+| Item | Observed |
+|------|----------|
+| Format | `.xlsx`, one worksheet |
+| File name pattern | `<last 4 card digits>_<MM>_<YYYY>.xlsx` (e.g. `0000_01_2000.xlsx`, invented). **The file name contains card digits**: never commit an export or a name like it. |
+| Worksheet name | `פירוט עסקאות` |
+| Used range | Columns A–H |
+| Hidden rows/columns | None |
+| Merged cells | Title (A2:B2), card line (A5:E5), cardholder line (A6:B6), section header (A9:H9), total label (B22:C22 in the sample), legal notes (A25:H25 in the sample) |
+| Empty cells | Usually empty strings `""`, not truly empty. The parser must treat `""` and empty the same. |
+| Text direction marks | The card line contains Unicode RTL embedding marks (U+202B … U+202C). Strip them before matching. |
+
+## 2. Layout (top to bottom)
+
+Row numbers are from the sample and **will move** when the number of transactions changes.
+The parser must find blocks by their text, not by fixed row numbers.
+
+| Row (sample) | Block | Cells | Example (invented) |
+|---|---|---|---|
+| 2 | Title | A2 `פירוט עסקאות`; C2 `<month name> <YYYY>` | `ינואר 2000` |
+| 5 | Card line | A5 `<card product> -` (card digits removed in the sample, see §6); H5 monthly total **as text** `₪ X,XXX.XX` | `₪ 1,234.56` |
+| 6 | Cardholder / charge date | A6 `על שם <name>`; H6 `לחיוב ב-DD.MM` | `לחיוב ב-15.01` |
+| 7 | Spacer | All cells `""` | — |
+| 9 | Section header | A9 `עסקאות למועד חיוב` | — |
+| 10 | Column header row | A10–H10, see §3 | — |
+| 11 … N | Transaction rows | One row per transaction, contiguous, no blank rows between | see §4 |
+| N+1 | Total row | B `סה"כ לחיוב החודש בכרטיס בש"ח`; E = total charged (number); F `₪` | `1234.56` |
+| N+4 | Legal notes | One merged multi-line text cell starting `תנאים משפטיים` | — |
+
+Parser rules:
+- Header row = the row whose cells equal the eight header texts in §3.
+- Transaction rows = every row after the header row until the row whose column B starts with `סה"כ`.
+- The total row is **not** a transaction. It can be used as a checksum: sum of column E of all transaction rows = total.
+- H5 is text with `₪` and a thousands comma; it is not needed for import.
+- Only one section (`עסקאות למועד חיוב`) appeared. **Open:** whether an export can contain more than one section (for example a second charge date). Treat any second header row as a new section with the same columns.
+
+## 3. Columns (header row)
+
+| Col | Header text (exact) | Meaning | Cell type in sample |
+|-----|---------------------|---------|---------------------|
+| A | `תאריך רכישה` | Purchase date, `DD.MM.YY` (dots, two-digit year), e.g. `05.01.00` (invented) | **text** (not an Excel date cell) |
+| B | `שם בית עסק` | Merchant name, free text, may contain Latin, `*`, digits, `-`, `'` | text |
+| C | `סכום עסקה` | Transaction amount (full purchase amount) | number, format `#,##0.00` |
+| D | `מטבע עסקה` | Transaction currency | text, `₪` in all sample rows |
+| E | `סכום חיוב` | Charged amount (charged this month) | number, format `#,##0.00` |
+| F | `מטבע חיוב` | Charged currency | text, `₪` in all sample rows |
+| G | `מס' שובר` | Voucher number | **text** made of digits (9 digits in the sample). Keep as text; never convert to a number. |
+| H | `פירוט נוסף` | Extra details | text, often `""`; may contain a newline |
+
+Notes:
+- Amount cells are real numbers. Whole amounts are stored as integers (`50`), others as decimals (`12.3`). The `₪` sign is **not** in the amount cell; the currency is in columns D and F.
+- Currency is a symbol (`₪`), not an ISO code. Map `₪` → `ILS`. Other symbols were not observed (see §6, item 3).
+
+## 4. Row types observed
+
+| Row type | How to recognise it | Example (invented) |
+|----------|---------------------|--------------------|
+| Regular purchase | C = E, D = F = `₪`, H = `""` | `חנות לדוגמה` · C `50` · E `50` · H `""` |
+| Installment | E is a part of C; H = `תשלום N מתוך M`, the last one adds a second line `תשלום אחרון` (newline in the cell) | C `300` · E `100` · H `תשלום 3 מתוך 3\nתשלום אחרון` |
+| Fee waived / discount | C > 0, E = `0`; H = `הנחה ₪X.XX ` (note the trailing space), where X.XX equals C | `דמי כרטיס` · C `12.90` · E `0` · H `הנחה ₪12.90` |
+| Foreign website | H = `אתר חו"ל`; D = F = `₪` in the sample (charged in shekels); merchant may start with a processor prefix such as `PAYPAL *` | `PAYPAL *EXAMPLESHOP` · H `אתר חו"ל` |
+| Refund (credit) | **Not observed.** See §6, item 2. | — |
+
+Important: the `הנחה` row is a **waived fee** (the card fee was charged at full price and discounted to zero in the same row). It is **not** a refund of an earlier purchase: there is no negative amount and no separate credit row.
+
+## 5. Positions only (no values recorded)
+
+| Item | Where it appears |
+|------|------------------|
+| Card digits | In the **file name** (first 4 characters). Possibly also in the card line A5 (removed in the sample before sharing). Not in any transaction row. |
+| Cardholder name | A6, after `על שם` (removed in the sample). |
+| Voucher number | Column G, every transaction row. |
+| Original currency | Column D (`מטבע עסקה`); original amount in column C. |
+| Charged currency | Column F (`מטבע חיוב`); charged amount in column E. |
+
+## 6. Open items
+
+1. **Purchase date (column A):** displayed as `DD.MM.YY`: day and month with leading zeros, dot separators, two-digit year (invented example: `05.01.00`). The cell type is **text**, not an Excel date cell (checked in the original export). The parser reads the text `DD.MM.YY` as day, month and year 20YY.
+2. **Refunds:** not observed in any available export. **Assumption until a real refund is seen:** a refund is a row with a **negative** amount in C and E, in the same columns, dated with the refund's own date (ADR-0016 §3). The parser treats a negative charged amount as a refund. Follow-up card: "Verify the refund row format when a real refund appears."
+3. **Foreign currency:** all sample rows are in `₪`. When a purchase is charged in another currency, D/F probably show another symbol (`$`, `€`). **[VERIFY]** when such a row appears.
+4. **Installments:** import E (`סכום חיוב`, this month's charge) or C (`סכום עסקה`, full purchase)? Decided (both partners, 2026-12-10): **E**, so dashboard totals match what was actually charged. Each month's installment row is a separate transaction; the duplicate check (spec 02) must use voucher **and** installment number, not voucher alone.
+5. **Waived-fee rows (E = 0):** import as a zero-amount transaction, or skip? Decided (both partners, 2026-12-10): import with amount `0`, so the row count matches the file and the user sees the waived fee.
