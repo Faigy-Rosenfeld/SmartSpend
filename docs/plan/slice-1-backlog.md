@@ -15,7 +15,7 @@ Cards **link** to specs and ADRs; they do not copy requirements. If a card and a
 | Card | Title | Owner | Labels | Depends on | Links |
 |---|---|---|---|---|---|
 | S1-01 | Verify Isracard export template; write `TEMPLATE.md` (no real data committed) | faigyrosenfeld | `decision` `docs` | — | ADR-0007, ADR-0003, ADR-0014 |
-| S1-02 | Create synthetic Isracard fixtures + `*.expected.json` | faigyrosenfeld | `server` | S1-01 | ADR-0007 §Consequences, ADR-0003, ADR-0014 |
+| S1-02 | Create synthetic Isracard fixtures + `*.expected.json` | faigyrosenfeld | `server` | S1-01 | ADR-0007 §Consequences, ADR-0018 §Consequences, ADR-0003, ADR-0014 |
 | S1-03 | Monorepo skeleton: npm workspaces, TypeScript, ESLint + Prettier, Docker Compose Mongo 7, CI with gitleaks | odelianakache | `infra` | S1-04 | Spec 10 §6, ADR-0005, ADR-0014, ADR-0015 |
 | S1-04 | `CLAUDE.md` + agent definitions (`.claude/agents/`) | odelianakache | `docs` `infra` | — | AI_IMPLEMENTATION_GUIDE |
 | S1-23 | Verify the refund row, non-ILS charge row and multi-section export formats when real ones appear | faigyrosenfeld | `decision` `docs` | S1-01 | ADR-0016 §3, ADR-0007 (§Parsing: non-ILS charge rejected), ADR-0018 (Q3.2: second section with a different charge date, or with no charge-date line of its own, rejected), ADR-0003, Spec 02 (Sign rule B7, AC-02.12), `server/test/fixtures/isracard/TEMPLATE.md` §2, §6.2, §6.3 |
@@ -24,7 +24,7 @@ Cards **link** to specs and ADRs; they do not copy requirements. If a card and a
 
 | Card | Title | Owner | Labels | Depends on | Links |
 |---|---|---|---|---|---|
-| S1-05 | `api/openapi.yaml` v1: error format, auth, categories, import sources, imports + history, transactions, dashboard, health | faigyrosenfeld | `contract` | S1-03, S1-04 | Spec 10 §3, ADR-0004/0006/0007/0009/0010/0012/0013/0015/0016/0017 |
+| S1-05 | `api/openapi.yaml` v1: error format, auth, categories, import sources, imports + history, transactions, dashboard, health | faigyrosenfeld | `contract` | S1-03, S1-04 | Spec 10 §3, ADR-0004/0006/0007/0009/0010/0012/0013/0015/0016/0017/0018 |
 | S1-06 | Generate Kotlin API models from contract (OpenAPI Generator) + CI staleness check | faigyrosenfeld | `contract` `android` | S1-05, S1-16 | ADR-0011 |
 
 **S1-05 files outside `api/` (owner decision, 2026-12-10):** S1-05 may change `package.json`, `package-lock.json`, `redocly.yaml`, `.github/workflows/` and the contract-check row in Project Config (`CLAUDE.md`) to add the contract check; the changes are minimal and called out in the PR.
@@ -36,8 +36,8 @@ Cards **link** to specs and ADRs; they do not copy requirements. If a card and a
 | S1-07 | Fastify app: config, pino redaction, error format, `/health` | odelianakache | `server` | S1-03 | ADR-0005, ADR-0012, Spec 09 |
 | S1-08 | Auth: register, login, logout, `/auth/me`; Argon2id; sessions with bearer token; rate limits | odelianakache | `server` | S1-05, S1-07 | Spec 01, ADR-0004 |
 | S1-09 | Categories API: system list + custom CRUD/archive | odelianakache | `server` | S1-08 | ADR-0010, ADR-0008, ADR-0017 |
-| S1-10 | Import adapter interface + Isracard Excel parser | faigyrosenfeld | `server` | S1-02, S1-07 | ADR-0007, ADR-0014 |
-| S1-11 | Imports API: import sources (`GET`/`POST /import-sources`), upload → preview, commit, cancel, history (`GET /imports`, `GET /imports/{id}`), duplicates, lazy 24h expiry | faigyrosenfeld | `server` | S1-08, S1-10 | Spec 02, ADR-0007, ADR-0013 |
+| S1-10 | Import adapter interface + Isracard Excel parser | faigyrosenfeld | `server` | S1-02, S1-07 | ADR-0007, ADR-0014, ADR-0018 |
+| S1-11 | Imports API: import sources (`GET`/`POST /import-sources`), upload → preview, commit, cancel, history (`GET /imports`, `GET /imports/{id}`), duplicates, lazy 24h expiry | faigyrosenfeld | `server` | S1-08, S1-10 | Spec 02, ADR-0007, ADR-0013, ADR-0018 |
 | S1-12 | Categorization pipeline (user rule → transfer keywords → merchant list → AI stub → uncategorized): shared normalization, whole-word longest-match merchant list, whole-description transfer keywords, user rules | odelianakache | `server` | S1-09, seed-file PR | Spec 03, ADR-0008, ADR-0016 |
 | S1-13 | Transactions API: list (`GET /transactions`: month, category, uncategorized, cursor pagination), correction (`PATCH /transactions/{id}`, category only) that creates/replaces/removes the user rule | odelianakache | `server` | S1-11, S1-12 | Spec 03, 08, ADR-0012, ADR-0016 |
 | S1-14 | Dashboard API (`GET /dashboard?month=`): totals with refunds netted (credits as negative numbers), transfers total, by category, previous-month comparison, `firstMonth` (earliest month with data, nullable `YYYY-MM`) | odelianakache | `server` | S1-13 | Spec 04, ADR-0009, ADR-0012, ADR-0016 |

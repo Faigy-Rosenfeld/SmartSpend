@@ -42,7 +42,7 @@ Parser rules:
 - The total row is **not** a transaction. It can be used as a checksum: sum of column E of all transaction rows = total.
 - H5 is text with `₪` and a thousands comma; it is not needed for import.
 - Domestic and foreign transactions are **in the same section**; there is no separate foreign section. A foreign transaction is marked only by column H = `אתר חו"ל`.
-- Only one section (`עסקאות למועד חיוב`) appeared. **Open:** whether an export can contain more than one section (for example a second charge date). Treat any second header row as a new section with the same columns.
+- Only one section (`עסקאות למועד חיוב`) appeared. **Open (to verify):** whether an export can contain more than one section (for example a second charge date), and whether a second section has its own charge-date line. Verified under follow-up card S1-23. Treat any second header row as a new section with the same columns. **Decided in ADR-0018 §2:** until a real multi-section export is seen, a file whose second section (a second header row) has a different charge date, or has no charge-date line of its own, is rejected as a whole with `IMPORT_FILE_UNREADABLE`.
 
 ## 3. Columns (header row)
 
@@ -66,7 +66,7 @@ Notes:
 | In the file | Meaning | Stored by the app (ADR-0006) |
 |-------------|---------|------------------------------|
 | Positive amount in C/E | A charge (money spent) | **Negative** amount (spending) |
-| Zero amount in E | Waived fee / fully discounted charge | Zero — **Proposed, pending ADR-0018 (see §6.5)** |
+| Zero amount in E | Waived fee / fully discounted charge | Zero (integer `0`, never `-0`) — decided in ADR-0018 §4 (see §6.5) |
 | Negative amount in C/E (assumed, not observed) | A refund / credit | **Positive** amount |
 
 The parser flips the sign of every amount when it imports a row.
@@ -102,6 +102,6 @@ Important: the `הנחה` row is a **waived fee** (the card fee was charged at f
 1. **Purchase date (column A):** displayed as `DD.MM.YY`: day and month with leading zeros, dot separators, two-digit year (invented example: `05.01.00`). The cell type is **text**, not an Excel date cell (checked in the original export). The parser reads the text `DD.MM.YY` as day, month and year 20YY.
 2. **Refunds:** not observed in any available export. **Assumption until a real refund is seen:** a refund is a row with a **negative** amount in C and E, in the same columns, dated with the refund's own date in **column A** (`תאריך רכישה`) (ADR-0016 §3). The parser treats a negative charged amount as a refund. Follow-up card S1-23 (PR #16): "Verify the refund row format when a real refund appears."
 3. **Foreign currency:** all sample rows are in `₪`. When a purchase is charged in another currency, D/F probably show another symbol (`$`, `€`). Not observed; the format of a non-ILS charge row is an assumption, verified under S1-23.
-4. **Installments:** import E (`סכום חיוב`, this month's charge) or C (`סכום עסקה`, full purchase)? Using **E** matches ADR-0007. Each month's installment row is a separate transaction. **Finding for a new ADR (owners agree; the cto proposes it, amending ADR-0007 §Duplicates):** installment rows of one purchase share a voucher number, so a duplicate check on the voucher alone would reject later installments. Proposed: voucher **and** installment number.
-5. **Waived-fee rows (E = 0):** import as a zero-amount transaction, or skip? **Proposed for the same new ADR (owners agree):** import with amount `0`, so the row count matches the file and the user sees the waived fee.
-6. **Amount precision:** amount cells are Excel decimal numbers (floating point). ADR-0006 forbids floating-point money math. The conversion to the app's money type (for example, rounding the cell value to 2 decimals and storing integer agorot) is left to the cto, in ADR-0018 or S1-10.
+4. **Installments — decided in ADR-0018 §1–§3.** Import E (`סכום חיוב`, this month's charge), as in ADR-0007; each month's installment row is a separate transaction. Installment rows of one purchase share a voucher number, so the duplicate fingerprint is voucher **and** installment number (ADR-0018 §1). An installment row is dated with the file's charge date (H6 day and month, C2 year); the purchase date (column A) is stored as `purchaseDate` (ADR-0018 §2, §3).
+5. **Waived-fee rows (E = 0) — decided in ADR-0018 §4.** Imported as a zero-amount transaction, so the row count matches the file and the user sees the waived fee.
+6. **Amount precision — decided in ADR-0018 §6.** Amount cells are Excel decimal numbers (floating point); ADR-0006 forbids floating-point money math. Each amount cell is converted once, in the parser, to integer agorot by the rounding rule in ADR-0018 §6.

@@ -75,7 +75,7 @@ Every error response (4xx and 5xx) has this body:
 | 422 | `IMPORT_TOO_MANY_ROWS` | File has more than 10,000 transaction rows | ADR-0007 |
 | 422 | `IMPORT_UNSUPPORTED_TEMPLATE` | Not an unedited Isracard export | ADR-0007 |
 | 422 | `IMPORT_MACRO_ENABLED_FILE` | Macro-enabled workbook (`.xlsm`) detected by content | ADR-0007 |
-| 422 | `IMPORT_FILE_UNREADABLE` | Corrupted or unreadable file | ADR-0007 fixture list |
+| 422 | `IMPORT_FILE_UNREADABLE` | Corrupted or unreadable file. *Amended by ADR-0018 §2: also an Isracard file whose C2 or H6 is missing or unreadable, whose H6 month differs from the C2 month, or that has a second section with a different charge date or with no charge-date line of its own.* | ADR-0007 fixture list, ADR-0018 |
 | 409 | `IMPORT_EXPIRED` | Commit or cancel of an import whose 24-hour preview window has passed | ADR-0013 |
 | 409 | `IMPORT_NOT_PENDING` | Cancel of a completed import; commit or cancel of a cancelled import | ADR-0013 |
 | 429 | `RATE_LIMITED` | Any rate limit: login, register (ADR-0004), uploads (20 per user per hour, ADR-0007) | ADR-0004 |
@@ -86,6 +86,7 @@ Every error response (4xx and 5xx) has this body:
 **Detail codes** (in `details[].code`): `REQUIRED`, `INVALID_FORMAT`, `TOO_SHORT`, `TOO_LONG`, `OUT_OF_RANGE`, `INVALID_VALUE`, `UNKNOWN_FIELD`, `PASSWORD_TOO_COMMON`.
 
 **Import row reason codes** (not HTTP errors; used in the preview's rejected-row list, ADR-0013): `ROW_INVALID_DATE`, `ROW_INVALID_AMOUNT`, `ROW_MISSING_FIELD`, `ROW_NON_ILS_CHARGE`.
+*Amended by ADR-0018 §1: add `ROW_INVALID_INSTALLMENT` (installment row with N < 1, M < 1 or N > M). The transaction list item is unchanged (no new returned fields).*
 
 ### Pagination
 - **Cursor pagination** for every list that can grow (transactions, imports). Query parameters: `cursor` (opaque string) and `limit`.
