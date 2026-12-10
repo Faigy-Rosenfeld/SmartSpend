@@ -1,4 +1,74 @@
+Status: Approved
+Approved-by: owner, 2026-12-10, relayed by ceo: "Approve specs 01, 02, 03, 04, 08, 09 and 10 for slice 1 after the pm applies the answers above (including B2 and B5 in spec 04) and names the error codes." (scope: slice 1 section)
+
 # Mini-Spec 10 — Client Platforms and Shared Backend API
+
+## Slice 1 (walking skeleton, Android only)
+
+Sources: ADR-0001, ADR-0011 (Android primary, stack, app version on every request), ADR-0005 (repository, contract validation), ADR-0006 (money and time), ADR-0004, ADR-0002, ADR-0012 (API conventions), ADR-0015 (tooling), owner decisions Q6 and Q13 and B14 (2026-12-10). Where this section and the long-term text below differ, **this section wins for slice 1**. The two-client text below is kept as the long-term vision. Conventions that belong to **ADR-0012 (API conventions)** are referenced, not defined here: error format and codes, pagination, app-version header, `/auth/me`, language endpoint, `client` field, `/health`.
+
+### In slice 1
+
+- One shared backend (Node.js, TypeScript, Fastify, MongoDB) and **one client: Android** (Kotlin, Jetpack Compose, minimum SDK 26). The web client is not built (ADR-0011); the API stays client-neutral so it can be added later.
+- **Contract first:** `api/openapi.yaml` (card S1-05) exists and is changed before server or client code. It is the source of truth for request and response shapes.
+- Routes are versioned under `/api/v1`. No per-client endpoint variants.
+- Kotlin models are generated from the contract (ADR-0011); a CI check fails when they are stale.
+- Common conventions: amounts as signed integer agorot with `currency: "ILS"`; `transactionDate` as `YYYY-MM-DD`; timestamps in UTC ISO 8601 (ADR-0006); the error structure, pagination, and sort rules follow ADR-0012.
+- **App-version header (Q13): the header is defined in the contract now and enforced later.** The Android app sends its version on every request (ADR-0011). In slice 1 the server accepts every request whatever the version, and never returns "update required". The header is `X-App-Version: <MAJOR.MINOR.PATCH>`, the status is 426, and the error code is `APP_UPDATE_REQUIRED` (ADR-0012).
+- Endpoints of slice 1 in the contract: auth (`POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET` and `PATCH /auth/me` for the language and display name), categories (`/categories`: list, and the create, update, archive, restore, and delete operations of ADR-0010), `GET` and `POST /import-sources`, imports (`POST /imports`, `POST /imports/{id}/commit`, `DELETE /imports/{id}`, `GET /imports`, `GET /imports/{id}`), `GET /transactions`, `PATCH /transactions/{id}`, `GET /dashboard`, and `GET /health` (public); all under `/api/v1`.
+- **Session `client`:** a required body field `client` (`"android"` | `"web"`) on register and login (ADR-0012). The server reads it only to choose the token transport.
+- **Android local network (B14; ADR-0015):** if the targeted Android level requires a local-network permission to reach the development backend, it is declared only in the debug source set; the release build does not request it.
+
+### Feature availability in slice 1
+
+| Feature | Mini-Spec | Android (slice 1) | Web |
+|---|---|---|---|
+| Authentication (email/password only) | 01 | yes | not built |
+| Bank file import (Isracard Excel) | 02 | yes | not built |
+| Categorization and single-transaction correction | 03, 08 | yes | not built |
+| Dashboard (month vs previous month) | 04 | yes | not built |
+| Profile (language), categories | 08 | yes | not built |
+| Security baseline | 09 | yes | not built |
+| Budgets, anomaly alerts, PDF reports, Transaction Workbench | 05, 06, 07, 11 | not in slice 1 | not in slice 1 |
+
+### Out of slice 1 (kept as long-term vision)
+
+The web client and everything specific to it (CORS origins, cookie transport and CSRF, CSP, drag-and-drop, TypeScript model generation, hosting and domain, mobile-browser support); Google ID-token audience allow-list; enforcement of a minimum app version and the "update required" response being returned (the header is only defined); PDF sharing; tablet optimization; production hosting.
+
+### Acceptance criteria (slice 1)
+
+- **AC-10.1** `api/openapi.yaml` exists in the repository, passes the contract lint command (`npx @redocly/cli lint api/openapi.yaml` with zero errors, ADR-0015), and describes every slice-1 endpoint. Changes to the API change the contract in the same or an earlier commit than the code.
+- **AC-10.2** Every slice-1 endpoint is under `/api/v1`, and no endpoint exists in a per-client variant (no `/android/...`).
+- **AC-10.3** Server responses validate against the contract schemas in integration tests (ADR-0005).
+- **AC-10.4** Kotlin models are generated from the contract; the CI check fails when a generated file differs from the contract (ADR-0011).
+- **AC-10.5** All amounts in responses are integer agorot with `currency: "ILS"`, with no floating-point values; `transactionDate` is `YYYY-MM-DD`; timestamps are UTC ISO 8601.
+- **AC-10.6** All error responses (4xx and 5xx) of all endpoints have the body `{ code, message, details[] }` of ADR-0012: `code` is `UPPER_SNAKE_CASE` from the ADR-0012 list, `message` is English and contains no user data, and `details` is always present (an empty array when there is nothing to add). The Android app translates the error `code` into Hebrew and English (ADR-0002) and shows a generic message for an unknown code. An unknown route returns HTTP 404 `NOT_FOUND`; an unexpected error returns HTTP 500 `INTERNAL_ERROR`; request bodies with an unknown field return HTTP 400 `VALIDATION_FAILED` (detail `UNKNOWN_FIELD`).
+- **AC-10.7** List endpoints use the pagination and sorting rules of ADR-0012: `{ items, nextCursor }`, `cursor` and `limit` (1 to 50, default 50), no total count; the transactions list uses cursor pagination with 50 per page (Mini-Spec 08), and the imports list is newest first (Mini-Spec 02). Categories and import sources are not paginated.
+- **AC-10.8** The contract defines the app-version request header `X-App-Version` (Q13). The Android app sends it on every request; a request without it, with an old version, or with an unknown version is served normally (no enforcement in slice 1).
+- **AC-10.9** The contract defines the "update required" response (HTTP 426, code `APP_UPDATE_REQUIRED`), the Android app has an "update required" screen for it, and no slice-1 server code path returns it.
+- **AC-10.10** The contract includes `GET /auth/me` returning `id`, `email`, `displayName`, and `language`, and `PATCH /auth/me` for `displayName` and `language` (Q6).
+- **AC-10.11** The Android client ignores unknown response fields (a MockWebServer test returns an extra field and the screen still works), so adding fields does not break the released app.
+- **AC-10.12** The Android project builds with minimum SDK 26. The release build uses HTTPS only; the base URL comes from the build variant; no secret is in the package (Mini-Spec 09). A debug build reaches the local development backend on the emulator (and on a phone on the same network if the team uses one); a local-network permission, if the targeted SDK level needs one, is declared only in the debug source set (B14; ADR-0015), and the S1-16 report states whether it was needed.
+- **AC-10.13** The same account on a second device or session sees the same data (import, categories, corrections, language) after refresh.
+- **AC-10.14** `GET /api/v1/health` is in the contract, needs no token, is not rate-limited, and returns HTTP 200 `{ "status": "ok" }` when the database is reachable, or HTTP 503 `SERVICE_UNAVAILABLE` in the error envelope when it is not; it returns no version, build, or environment information.
+- **AC-10.15** Request bodies are strict: every request schema in the contract has `additionalProperties: false`, identifiers are 24-character lowercase hex strings (categories: a system key or `c_<ObjectId>`), property names are camelCase, and an id that is malformed, unknown, or another user's returns HTTP 404 with the resource's `*_NOT_FOUND` code, never 403.
+- **AC-10.16** The error codes of ADR-0012 are all in the contract's error-code enum, and the contract holds, for each operation, the HTTP statuses and codes it can return (for example `EMAIL_ALREADY_REGISTERED` 409 on register, `CATEGORY_ARCHIVED` 409 on `PATCH /transactions/{id}`, `IMPORT_EXPIRED` 409 on commit).
+
+### Open questions for the owners (slice 1)
+
+None. The three earlier questions are answered by the owner decisions of 2026-12-10 (ADR-0012 accepted with its 41 values):
+
+1. ~~How does the server learn the `client` value?~~ **Resolved (#7):** a required body field `client` on register and login (AC-01.21).
+2. ~~Is `/health` in the contract and public?~~ **Resolved (#17):** yes, `GET /api/v1/health` (AC-10.14).
+3. ~~Dashboard and transactions paths and shapes?~~ **Resolved by ADR-0012:** `GET /api/v1/dashboard?month=YYYY-MM` and `GET /api/v1/transactions` with the stated filters; the cto writes the exact schemas in the contract (S1-05).
+
+### Open decisions of §8 resolved or deferred
+
+See the marked list in §8 below.
+
+---
+
+## Long-term vision (text before the slice-1 decisions)
 
 ## 1. Purpose
 
@@ -78,7 +148,7 @@ Define how SmartSpend's two independent clients — a native Android application
 ### 5.1 Android Client (Kotlin)
 
 - Native Android application written in Kotlin. Jetpack Compose is recommended for the user interface.
-- Minimum and target Android SDK versions are an open decision.
+- Minimum and target Android SDK versions are an open decision. *(Resolved: minimum SDK 26, ADR-0011.)*
 - Google Sign-In uses an Android-supported Google identity SDK (for example, Credential Manager with Sign in with Google).
 - Session material is stored only in Android-appropriate secure storage (Android Keystore–backed encryption). Tokens must not be stored in plain `SharedPreferences`, logs, or external storage.
 - Files are selected through the Android Storage Access Framework (system file picker).
@@ -130,10 +200,11 @@ Each client and the server have separate build, test, and deployment pipelines.
 
 ## 8. Open Decisions
 
-- Minimum Android SDK version.
-- Android libraries (HTTP client, dependency injection, charting).
-- Web libraries (routing, data fetching, charting, UI components).
-- Final session strategy per client (token lifetimes, refresh, revocation).
-- Web hosting and domain; whether the web client and API share a domain.
-- Whether the web client must support mobile browsers, or only desktop browsers.
-- How the API contract is used to generate Kotlin and TypeScript models.
+- ~~Minimum Android SDK version.~~ **Resolved: 26 (Android 8.0), ADR-0011.** (Target and compile SDK: latest stable at S1-16; pinning is expected in ADR-0015.)
+- ~~Android libraries (HTTP client, dependency injection, charting).~~ **Resolved: Retrofit + OkHttp + kotlinx.serialization, Hilt, Vico, ADR-0011.**
+- ~~Web libraries (routing, data fetching, charting, UI components).~~ **Resolved: React Router, TanStack Query, Recharts, in-house components, ADR-0005; applies when the web client is built.**
+- ~~Final session strategy per client (token lifetimes, refresh, revocation).~~ **Resolved: ADR-0004 (bearer token on Android; cookie on the web later).**
+- Web hosting and domain; whether the web client and API share a domain. *(Same origin is chosen in ADR-0005 for the web client; production hosting is deferred.)*
+- ~~Whether the web client must support mobile browsers, or only desktop browsers.~~ **Resolved: desktop browsers are the target, ADR-0005.**
+- ~~How the API contract is used to generate Kotlin and TypeScript models.~~ **Resolved: OpenAPI Generator for Kotlin (ADR-0011); `openapi-typescript` for the web (ADR-0005).**
+- The app-version header and the "update required" response (§3.1): **header defined in the contract now, enforcement later (owner decision Q13); details in ADR-0012.**
