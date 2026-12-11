@@ -40,7 +40,7 @@
 | PATCH | `/api/v1/categories/:id` | Rename, change type or color, archive / restore |
 | DELETE | `/api/v1/categories/:id` | Delete an unused custom category |
 
-*Amended by ADR-0019 §1: POST returns 201 with the created category, PATCH returns 200 with the updated category, DELETE returns 204 with no body.*
+*Amended by ADR-0019 §1, §6: POST returns 201 with the created category, PATCH returns 200 with the updated category (an empty PATCH body returns 400 `VALIDATION_FAILED`), DELETE returns 204 with no body.*
 
 ## Consequences
 - Category display everywhere (list, correction picker, dashboard, later PDF) must handle both kinds: system → translation key, custom → raw name.

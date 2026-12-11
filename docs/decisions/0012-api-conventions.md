@@ -24,6 +24,7 @@ The remaining values were cto proposals; the owners accepted them as written on 
 - JSON only (`application/json`, UTF-8), except the import upload (`multipart/form-data`, ADR-0007).
 - Property names are **camelCase**. Optional response fields are omitted or `null` as the contract states; clients ignore unknown response fields (Kotlin: `ignoreUnknownKeys = true`).
 - Request bodies are strict: every request schema has `additionalProperties: false`. Unknown or read-only fields return `VALIDATION_FAILED`.
+  *Amended by ADR-0019 §5: response schemas have no `additionalProperties: false` (not closed); request bodies stay strict.*
 - Amounts: ADR-0006 (`amountMinor` integer + `currency`). Calendar dates: `YYYY-MM-DD`. Months: `YYYY-MM`. Timestamps: ISO 8601 in UTC with `Z`.
 
 ### IDs
