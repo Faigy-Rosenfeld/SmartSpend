@@ -6,7 +6,7 @@ import { API_PREFIX } from "../src/app.js";
 import { appRegistry, lazyClient, TEST_DB_NAME } from "./helpers/app.js";
 import { validatesAgainst } from "./helpers/contract.js";
 import { captureLogs } from "./helpers/log-capture.js";
-import { startMemoryMongo } from "./helpers/mongo.js";
+import { freePort, startForwardingProxy, startMemoryMongo } from "./helpers/mongo.js";
 
 const registry = appRegistry();
 let mongo: MongoMemoryServer;
@@ -87,6 +87,30 @@ describe("AC-12 health unavailable", () => {
 
     expect(response.status).toBe(503);
     expect(response.body).toMatchObject({ code: "SERVICE_UNAVAILABLE", details: [] });
+  }, 60_000);
+});
+
+describe("AC-12 health recovery", () => {
+  it("returns 503 twice while the database is down, then 200 once it is back", async () => {
+    const proxy = await startForwardingProxy(await freePort());
+    const app = await registry.ready({
+      mongoClient: new MongoClient(`mongodb://127.0.0.1:${proxy.port}`, {
+        serverSelectionTimeoutMS: 500,
+        directConnection: true,
+      }),
+    });
+
+    expect((await request(app.server).get(`${API_PREFIX}/health`)).status).toBe(503);
+    expect((await request(app.server).get(`${API_PREFIX}/health`)).status).toBe(503);
+
+    const restarted = await startMemoryMongo();
+    try {
+      proxy.forwardTo(Number(new URL(restarted.getUri()).port));
+      expect((await request(app.server).get(`${API_PREFIX}/health`)).status).toBe(200);
+    } finally {
+      await restarted.stop();
+      await proxy.close();
+    }
   }, 60_000);
 });
 
