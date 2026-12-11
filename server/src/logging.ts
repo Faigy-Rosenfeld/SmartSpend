@@ -32,13 +32,23 @@ export const stripQuery = (url: string): string => url.split("?")[0] ?? url;
 
 type Loose = Record<string, unknown>;
 
-const isFastifyObject = (value: object): boolean => "raw" in value;
+const isPlainObject = (value: unknown): value is Loose => {
+  if (typeof value !== "object" || value === null) return false;
+  const prototype = Object.getPrototypeOf(value) as unknown;
+  return prototype === Object.prototype || prototype === null;
+};
 
-const serializeRequest = (req: { method?: string; url?: string }): Loose =>
-  isFastifyObject(req) ? { method: req.method, url: stripQuery(req.url ?? "") } : req;
+const reduceObject = (value: unknown, reduce: (object: object) => Loose): Loose =>
+  isPlainObject(value) ? value : reduce(value as object);
 
-const serializeResponse = (res: { statusCode?: number | string }): Loose =>
-  isFastifyObject(res) ? { statusCode: res.statusCode } : res;
+const serializeRequest = (req: unknown): Loose =>
+  reduceObject(req, (object) => {
+    const { method, url } = object as { method?: string; url?: string };
+    return { method, url: stripQuery(url ?? "") };
+  });
+
+const serializeResponse = (res: unknown): Loose =>
+  reduceObject(res, (object) => ({ statusCode: (object as { statusCode?: unknown }).statusCode }));
 
 export function buildLoggerOptions(
   level: LogLevel,
