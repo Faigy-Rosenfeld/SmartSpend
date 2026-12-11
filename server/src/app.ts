@@ -12,7 +12,6 @@ export interface AppOptions {
 
 export function buildApp(options: AppOptions): FastifyInstance {
   const app = Fastify({ logger: buildLoggerOptions(options.logLevel, options.logStream) });
-  app.register(async () => {}, { prefix: API_PREFIX });
   app.setNotFoundHandler((_request, reply) =>
     reply.code(404).send({ code: "NOT_FOUND", message: "Resource not found.", details: [] }),
   );
