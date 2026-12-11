@@ -1,6 +1,7 @@
 # ADR-0022 — Isracard Currency Symbols (Columns D and F) to ISO 4217 Codes
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Accepted-by:** owner, 2026-12-11, relayed by ceo: "Both partners agree, 2026-12-11: 1. Yes: rebase S1-02 onto main. If server/package.json or package-lock.json conflicts, resolve it by keeping both sides (main's engines line and S1-07's dependencies, plus S1-02's xlsx file: dependency), then run npm install to regenerate the lockfile, check that the xlsx integrity still matches ADR-0020, and re-run all checks. Show me the resolved package.json diff, then push and open the PR with Odelia as reviewer. 2. Accept ADR-0021 as drafted. 3. Accept ADR-0022 with option A for an unknown currency symbol (keep the row, omit the original amount). 4. Confirm: a text amount such as "1,234.50" that converts to an ILS number counts in the total. Set ADR-0021 and ADR-0022 to Accepted quoting these words, push their branch and open the PR with Odelia as reviewer."
 - **Date:** 2026-12-11
 - **Resolves:** TEMPLATE.md §3 note ("Map `₪` → `ILS`. Other symbols were not observed") and §6 item 3 (foreign currency); how S1-10 fills `originalCurrency` (ADR-0007 §Parsing, ADR-0018 §5) and decides `ROW_NON_ILS_CHARGE` (ADR-0006). **Refines** ADR-0018 §5, once Accepted.
 
@@ -33,20 +34,14 @@ Columns D (`מטבע עסקה`, transaction currency) and F (`מטבע חיוב`
 - D = `$` or `€` → `originalCurrency` = `USD` or `EUR`, and `originalAmountMinor` = column C converted by ADR-0018 §6 with the ADR-0006 sign flip (ADR-0018 §5). A C cell that cannot be converted rejects the row with `ROW_INVALID_AMOUNT` (ADR-0018 §6).
 - D is **unknown or empty** → see §4.
 
-### 4. Unknown or empty symbol in D when F is `₪` — cto recommendation: option A
-| Option | What happens | For | Against |
-|---|---|---|---|
-| **A (recommended)** | The row is **accepted** on its ILS charge; `originalAmountMinor` and `originalCurrency` are left out, as if D were `₪`. | The money that counts (E in ILS) is valid; the original fields are informational only (ADR-0006, ADR-0007); no contract or error-code change; the totals match the card bill. | The original amount of that row is silently not shown. |
-| B | Reject the row with a new reason `ROW_UNKNOWN_CURRENCY`. | The user sees that something was not understood. | A valid ILS charge is missing from every total; the user cannot fix it (the export must be unedited, ADR-0007); needs ADR-0012, contract and Android text changes. |
-| C | Reject the row with an existing reason (`ROW_NON_ILS_CHARGE` or `ROW_MISSING_FIELD`). | No new code. | The reason is wrong (the charge is ILS, nothing is missing), and the same loss as B. |
-| D | Store the raw symbol in `originalCurrency`. | Nothing is lost. | Breaks ISO 4217 and the contract (`^[A-Z]{3}$`); clients cannot format it. |
-| E | Reject the whole file with `IMPORT_UNSUPPORTED_TEMPLATE`. | Strict. | One unseen symbol blocks a whole month's import. |
-
-Recommendation: **A**. An unknown D is not logged with its content (ADR-0005 redaction, AC-02.17); S1-23 adds real symbols to §1 when they are seen.
+### 4. Unknown or empty symbol in D when F is `₪` (owner decision 2026-12-11: option A)
+- The row is **kept** on its ILS charge (`amountMinor` from E, ADR-0018 §6); `originalAmountMinor` and `originalCurrency` are **omitted**, as if D were `₪`.
+- Why: the money that counts (E in ILS) is valid; the original fields are informational only (ADR-0006, ADR-0007); no contract or error-code change; the totals match the card bill. Cost: the original amount of that row is not shown.
+- An unknown D is not logged with its content (ADR-0005 redaction, AC-02.17); S1-23 adds real symbols to §1 when they are seen.
 
 ## Consequences
 - `currency` stays `ILS` on every imported row (ADR-0006); USD and EUR appear only in `originalCurrency`. No contract change: `OriginalCurrency` already accepts any ISO 4217 code.
-- **S1-10:** implements §1–§4 with unit tests for each symbol, an unknown D (option A, or the option the owners choose), an empty D, an empty F and a non-`₪` F. It adds a **foreign-currency fixture** through the generator (`server/test/fixtures/isracard/generate.ts`, ADR-0020 §4), for example `foreign-currency.xlsx` with rows D = `$` / F = `₪`, D = `€` / F = `₪` and D = an invented unknown symbol / F = `₪`, marked as assumed until S1-23, with a **hand-written** `foreign-currency.expected.json` (ADR-0020 §4) that holds `originalAmountMinor` and `originalCurrency` where §3 fills them. The fixture test assertion that no row has an original amount (`server/test/fixtures/isracard/fixtures.test.ts`, line 438 on the S1-02 branch: `expect(r.originalAmountMinor).toBeUndefined()`) is relaxed to compare the original fields with the expected file. The scenario's total row follows ADR-0021 §2.
+- **S1-10:** implements §1–§4 with unit tests for each symbol, an unknown D (option A), an empty D, an empty F and a non-`₪` F. It adds a **foreign-currency fixture** through the generator (`server/test/fixtures/isracard/generate.ts`, ADR-0020 §4), for example `foreign-currency.xlsx` with rows D = `$` / F = `₪`, D = `€` / F = `₪` and D = an invented unknown symbol / F = `₪`, marked as assumed until S1-23, with a **hand-written** `foreign-currency.expected.json` (ADR-0020 §4) that holds `originalAmountMinor` and `originalCurrency` where §3 fills them. The fixture test assertion that no row has an original amount (`server/test/fixtures/isracard/fixtures.test.ts`, line 438 on the S1-02 branch: `expect(r.originalAmountMinor).toBeUndefined()`) is relaxed to compare the original fields with the expected file. The scenario's total row follows ADR-0021 §2.
 - S1-02 is not changed by this ADR: its `non-ils-charge` fixture (D = F = `$`) already matches §2.
 - **Documents to amend after acceptance** (one-line "Amended by ADR-0022" notes; the Accepted text is not rewritten):
   - **ADR-0018 §5** — the D/F comparison uses the §1 codes; an unknown or empty D fills no original fields (§4).
@@ -57,5 +52,8 @@ Recommendation: **A**. An unknown D is not logged with its content (ADR-0005 red
 
 ## Alternatives considered
 - **Map more symbols now** (`£`, `¥`, ISO codes as text) — none was seen; guessing them adds untested rules. S1-23 adds what a real export shows.
-- **Unknown-symbol options B–E** — see §4.
+- **Unknown or empty D, option B: reject the row with a new reason `ROW_UNKNOWN_CURRENCY`** — the user would see that something was not understood, but a valid ILS charge would be missing from every total, the user cannot fix it (the export must be unedited, ADR-0007), and it needs ADR-0012, contract and Android text changes. Rejected (owner decision, option A).
+- **Unknown or empty D, option C: reject the row with an existing reason (`ROW_NON_ILS_CHARGE` or `ROW_MISSING_FIELD`)** — no new code, but the reason is wrong (the charge is ILS, nothing is missing) and the same loss as B. Rejected.
+- **Unknown or empty D, option D: store the raw symbol in `originalCurrency`** — nothing is lost, but it breaks ISO 4217 and the contract (`^[A-Z]{3}$`); clients cannot format it. Rejected.
+- **Unknown or empty D, option E: reject the whole file with `IMPORT_UNSUPPORTED_TEMPLATE`** — strict, but one unseen symbol blocks a whole month's import. Rejected.
 - **Put the table in ADR-0006** — ADR-0006 is Accepted and general (all sources); the symbols are specific to the Isracard export, like ADR-0018.

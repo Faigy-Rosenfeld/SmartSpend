@@ -1,6 +1,7 @@
 # ADR-0021 — Isracard Parser: Template Detection Before Unreadable-File Checks, and the Total Row (No Check in Slice 1)
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Accepted-by:** owner, 2026-12-11, relayed by ceo: "Both partners agree, 2026-12-11: 1. Yes: rebase S1-02 onto main. If server/package.json or package-lock.json conflicts, resolve it by keeping both sides (main's engines line and S1-07's dependencies, plus S1-02's xlsx file: dependency), then run npm install to regenerate the lockfile, check that the xlsx integrity still matches ADR-0020, and re-run all checks. Show me the resolved package.json diff, then push and open the PR with Odelia as reviewer. 2. Accept ADR-0021 as drafted. 3. Accept ADR-0022 with option A for an unknown currency symbol (keep the row, omit the original amount). 4. Confirm: a text amount such as "1,234.50" that converts to an ILS number counts in the total. Set ADR-0021 and ADR-0022 to Accepted quoting these words, push their branch and open the PR with Odelia as reviewer."
 - **Date:** 2026-12-11
 - **Resolves:** the conflict between ADR-0020 §2 "Errors" (a workbook without the expected worksheet → `IMPORT_FILE_UNREADABLE`) and ADR-0007 / Spec 02 AC-02.9 (a file from another company → `IMPORT_UNSUPPORTED_TEMPLATE`); what the total row of an Isracard file holds (TEMPLATE.md §2) and whether S1-10 checks it. **Amends** ADR-0020 §2, ADR-0018 §6 (total row) and the ADR-0012 error table, once Accepted (see Consequences).
 
@@ -41,6 +42,7 @@ Matching of the worksheet name and header texts follows TEMPLATE.md (trim, strip
 - The total row's E cell (TEMPLATE.md §2) equals the **sum of column E of every transaction row whose E is an ILS number, rejected rows included**.
 - "E is an ILS number" means: column F is `₪` (ADR-0022) **and** column E converts to integer agorot by ADR-0018 §6 (a numeric cell, or a plain-decimal-text cell per ADR-0018 §6 Q12 b). The sum uses the converted integers.
 - A row whose E is not an ILS number is **left out** of the total: a non-ILS charge (F is not `₪`, `ROW_NON_ILS_CHARGE`), or text that is not plain decimal text (for example `n/a`, `ROW_INVALID_AMOUNT`), or an empty E.
+- A text E that converts to an ILS number under ADR-0018 §6 (for example `1,234.50`) **counts** in the total (owner confirmation, 2026-12-11, point 4). Only an E that does not convert, an empty E, or a non-`₪` row is left out.
 - A row rejected for another reason with a valid ILS E — for example `ROW_INVALID_INSTALLMENT` or `ROW_INVALID_DATE` — **is included** (owner point 1: the `installment-invalid` fixture's total becomes 160, `totalRowAgorot` 16000).
 - This rule describes the file as Isracard is assumed to produce it. It is used by the S1-02 fixture generator and the hand-written `*.expected.json` files (`totalRowAgorot`). It is an assumption until S1-23 sees a real export with a rejected row.
 
