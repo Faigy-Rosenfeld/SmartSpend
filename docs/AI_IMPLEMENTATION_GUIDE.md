@@ -12,7 +12,7 @@ Use this document whenever an AI coding assistant is asked to implement or modif
 6. Read any mini-specs on which the feature depends.
 7. Identify which part(s) are affected: `server`, `android`, `web`, and/or the API contract.
 8. Inspect the existing repository and follow its conventions.
-9. Identify missing requirements and ask focused questions when necessary. If a needed decision is not covered by a spec or an ADR, stop and propose a new ADR instead of choosing silently.
+9. Identify missing requirements and ask focused questions when necessary. If a needed decision is not covered by a spec or an ADR, stop and propose a new ADR instead of choosing silently, unless the cto or pm gives a recommendation, which is followed and recorded per CLAUDE.md Ground Rule 10.
 
 Do not silently invent product behavior or change documented requirements.
 
