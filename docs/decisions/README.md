@@ -32,6 +32,7 @@ Specs say **what** the product does; ADRs record **which option we chose and why
 | [0017](0017-category-color-palette.md) | Category color palette: ten color names, fixed system-category colors, grey default | Accepted | Gap in 0010 (fixed palette); amends 0010 |
 | [0018](0018-installment-duplicates-and-waived-fees.md) | Isracard installment rows (fingerprint = voucher + installment number, dated on the billing charge date, `purchaseDate` stored), waived-fee rows (imported with amount 0) and amount precision (cells → integer agorot) | Accepted | S1-01 TEMPLATE.md §6 items 4–6; amends 0006, 0007, 0012, 0013 |
 | [0019](0019-category-write-responses-and-import-source-filter.md) | Category write responses (POST 201, PATCH 200, DELETE 204), `sourceId` filter of the import history (404 `IMPORT_SOURCE_NOT_FOUND`), contract display choices, health-only lint exception (severity error), open response schemas, empty category PATCH 400 | Accepted | Gaps in 0010, 0012, 0013, 0015 (S1-05); amends them |
+| [0020](0020-excel-library.md) | Excel library: SheetJS CE 0.20.3 from the official CDN (pinned tarball, server `dependencies`), read options for cell values only, committed fixture generator checked by a cell-comparison test | Proposed | ADR-0007 §Parsing "Excel library"; S1-02 fixtures; refines 0007 |
 
 ## Template
 
