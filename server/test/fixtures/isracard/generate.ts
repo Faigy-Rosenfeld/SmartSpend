@@ -349,7 +349,9 @@ export function buildFixtures(): FixtureFile[] {
           }),
           tx("08.01.00", "קפה לדוגמה", 20, "390250113"),
         ],
-        total: 60,
+        // The rejected row's E (100) is an ILS number, so the total includes it (owner decision
+        // 2026-12-11, TEMPLATE.md §2, ADR-0018 §6): 40 + 100 + 20.
+        total: 160,
       }),
     ),
     x(

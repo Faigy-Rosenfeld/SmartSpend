@@ -3,7 +3,7 @@
   "description": "One row charged in another currency (symbol $ in D and F) is rejected with ROW_NON_ILS_CHARGE; the two ILS rows are accepted (partial failure).",
   "result": "preview",
   "assumed": true,
-  "assumedNote": "The non-ILS charge row format (another symbol in D and F) is an assumption (TEMPLATE.md §6 item 3) until a real one is seen (S1-23). The total row holds the ILS rows only.",
+  "assumedNote": "The non-ILS charge row format (another symbol in D and F) is an assumption (TEMPLATE.md §6 item 3) until a real one is seen (S1-23). The total row holds the ILS rows only: the rejected row's E is a non-ILS charge, not an ILS number, so it is left out (owner decision 2026-12-11, TEMPLATE.md §2, ADR-0018 §6).",
   "chargeDate": "2000-01-15",
   "importAfter": [],
   "counts": { "totalRows": 3, "accepted": 2, "rejected": 1, "duplicates": 0 },

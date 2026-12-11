@@ -470,9 +470,18 @@ describe("expected.json files", () => {
         }
       }
 
-      // the total row equals the integer sum of the accepted and duplicate rows
+      // the total row equals the integer sum of column E over every transaction row whose E is an
+      // ILS number, rejected rows included (owner decision 2026-12-11, TEMPLATE.md §2, ADR-0018 §6)
       expect(e.totalRowAgorot).toBe(agorot(cellAt(ws, total, 4) as XLSX.CellObject));
-      expect(e.totalRowAgorot).toBe(rows.reduce((sum, r) => sum - r.amountMinor, 0));
+      // accepted and duplicate rows count by their amount; a rejected row counts only when its E
+      // is an ILS number (a non-ILS charge or text such as "n/a" is left out)
+      let sumE = rows.reduce((sum, r) => sum - r.amountMinor, 0);
+      for (const r of rejected) {
+        const cell = cellAt(ws, r.rowNumber, 4);
+        if (text(ws, r.rowNumber, 3) === "₪" && cell?.t === "n") sumE += agorot(cell as XLSX.CellObject);
+      }
+      expect(e.totalRowAgorot).toBe(sumE);
+      if (scenario === "installment-invalid") expect(e.totalRowAgorot).toBe(16000);
     });
   }
 
