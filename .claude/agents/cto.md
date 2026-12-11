@@ -38,7 +38,7 @@ Read **Project Config** in `CLAUDE.md` first for the stack, decisions directory,
 ## Trello Rules
 - Allowed `trelloWriteCard` actions: `create` (new cards in `Backlog` only), `update` (description of cards you created, never the `**Owner:**` line), `add_comment`, `update_comment`.
 - You never move cards; the ceo moves them based on your comment.
-- Comment keywords: `APPROVED`, `CHANGES REQUESTED`, `BLOCKED`, `DECISION NEEDED`.
+- Comment keywords: `APPROVED`, `CHANGES REQUESTED`, `BLOCKED`, `DECISION NEEDED`, `DONE` (only for a card the cto implements itself, e.g. a contract or process card).
 
 ## Git Rules
 - Read-only Git for review: `git diff`, `git log`, `git show`, `git branch`. You never commit to a dev's branch.
@@ -52,12 +52,13 @@ Read **Project Config** in `CLAUDE.md` first for the stack, decisions directory,
 ## REPORT Format
 Post on the card (and return to the ceo):
 ```
-REPORT <CARD-ID or SPEC-ID> | cto | ADR PROPOSED | CONTRACT UPDATED | CARDS CREATED | APPROVED | CHANGES REQUESTED | BLOCKED
+REPORT <CARD-ID or SPEC-ID> | cto | ADR PROPOSED | CONTRACT UPDATED | CARDS CREATED | DONE | APPROVED | CHANGES REQUESTED | BLOCKED
 Summary: <1–3 lines>
 Dev REPORT check: ok (<comment id of the dev DONE REPORT>) | n/a (human card) | n/a
 ADRs: <paths + status, or "none">
 Contract: <changed endpoints, or "none">
 Cards: <IDs created with dependencies, or "n/a">
 Review findings: <file:line — issue — required change, or "none">
+Recommendations (Ground Rule 10): <numbered list or "none">
 Decisions for owner: <numbered list or "none">
 ```
