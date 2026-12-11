@@ -33,7 +33,7 @@ Cards **link** to specs and ADRs; they do not copy requirements. If a card and a
 
 | Card | Title | Owner | Labels | Depends on | Links |
 |---|---|---|---|---|---|
-| S1-07 | Fastify app: config, pino redaction, error format, `/health` | odelianakache | `server` | S1-03 | ADR-0005, ADR-0012, Spec 09 |
+| S1-07 | Fastify app: config, pino redaction, error format, `/health` | odelianakache | `server` | S1-03, S1-05 | ADR-0005, ADR-0012, Spec 09 |
 | S1-08 | Auth: register, login, logout, `/auth/me`; Argon2id; sessions with bearer token; rate limits | odelianakache | `server` | S1-05, S1-07 | Spec 01, ADR-0004 |
 | S1-09 | Categories API: system list + custom CRUD/archive | odelianakache | `server` | S1-08 | ADR-0010, ADR-0008, ADR-0017 |
 | S1-10 | Import adapter interface + Isracard Excel parser | faigyrosenfeld | `server` | S1-02, S1-07 | ADR-0007, ADR-0014, ADR-0018 |
@@ -42,6 +42,12 @@ Cards **link** to specs and ADRs; they do not copy requirements. If a card and a
 | S1-13 | Transactions API: list (`GET /transactions`: month, category, uncategorized, cursor pagination), correction (`PATCH /transactions/{id}`, category only) that creates/replaces/removes the user rule | odelianakache | `server` | S1-11, S1-12 | Spec 03, 08, ADR-0012, ADR-0016 |
 | S1-14 | Dashboard API (`GET /dashboard?month=`): totals with refunds netted (credits as negative numbers), transfers total, by category, previous-month comparison, `firstMonth` (earliest month with data, nullable `YYYY-MM`) | odelianakache | `server` | S1-13 | Spec 04, ADR-0009, ADR-0012, ADR-0016 |
 | S1-15 | Cross-user authorization test suite (all slice-1 endpoints) | odelianakache | `server` | S1-14 | Spec 09 §5, ADR-0012 |
+
+**S1-07 files outside `server/` (owner decision 2026-12-11):** S1-07 may change only the root `package-lock.json`; `.env.example` lives in `server/`.
+
+**S1-07 split into two PRs on the same card (owner decision 2026-12-11):** PR 1 on branch `s1-07-fastify-app` (Node engines, app, config, logging, redaction); PR 2 on branch `s1-07b-errors-health` (errors, MongoDB, `/health`, contract tests), based on PR 1.
+
+**Before S1-08 (owner decision 2026-12-11):** the cto proposes an ADR on runtime request validation from `api/openapi.yaml`.
 
 **Seed-file PR (not a card, ADR-0016 §4):** odelianakache delivers `server/src/categorization/merchant-map.json` and `server/src/categorization/transfer-keywords.json` in one small PR; faigyrosenfeld reviews. S1-12 becomes Ready only after it is merged.
 
