@@ -10,10 +10,12 @@
     "start": "node --env-file-if-exists=.env dist/main.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "fixtures:isracard": "node --experimental-strip-types test/fixtures/isracard/generate.ts"
   },
   "dependencies": {
-    "fastify": "^5.12.9"
+    "fastify": "^5.12.9",
+    "xlsx": "file:../vendor/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@types/supertest": "^7.2.1",
