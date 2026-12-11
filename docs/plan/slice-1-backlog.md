@@ -27,7 +27,7 @@ Cards **link** to specs and ADRs; they do not copy requirements. If a card and a
 | S1-05 | `api/openapi.yaml` v1: error format, auth, categories, import sources, imports + history, transactions, dashboard, health | faigyrosenfeld | `contract` | S1-03, S1-04 | Spec 10 §3, ADR-0004/0006/0007/0009/0010/0012/0013/0015/0016/0017/0018 |
 | S1-06 | Generate Kotlin API models from contract (OpenAPI Generator) + CI staleness check | faigyrosenfeld | `contract` `android` | S1-05, S1-16 | ADR-0011 |
 
-**S1-05 files outside `api/` (owner decision, 2026-12-10):** S1-05 may change `package.json`, `package-lock.json`, `redocly.yaml`, `.github/workflows/` and the contract-check row in Project Config (`CLAUDE.md`) to add the contract check; the changes are minimal and called out in the PR.
+**S1-05 files outside `api/` (owner decision, 2026-12-10):** S1-05 may change `package.json`, `package-lock.json`, `redocly.yaml`, `.redocly.lint-ignore.yaml` (owner decision 2026-12-11, ADR-0019 §7), `.github/workflows/` and the contract-check row in Project Config (`CLAUDE.md`) to add the contract check; the changes are minimal and called out in the PR.
 
 ## 2. Server
 
