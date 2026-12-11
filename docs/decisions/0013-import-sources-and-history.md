@@ -54,6 +54,7 @@ ADR-0007 already defines upload, commit and cancel; this ADR adds the history en
 | GET | `/api/v1/imports/{id}` | One import's detail |
 
 - **List item:** `id`, `sourceId`, `status`, `createdAt`, `expiresAt` (only while `previewed`), `committedAt` (only when `completed`), `dateRange { from, to }` (`YYYY-MM-DD`, of accepted rows), and `counts { totalRows, accepted, rejected, duplicates, imported }` (`imported` is 0 until `completed`). `totalRows` counts **transaction rows only** — no header, section header, total or empty rows (ADR-0007); the preview shows it with the accepted, rejected and duplicate counts (Part B item 6, as in the pm spec). The counts **do not overlap**: every transaction row is exactly one of accepted, rejected or duplicate, so `totalRows = accepted + rejected + duplicates` (`accepted` excludes duplicates).
+  *Amended by ADR-0019 §2, §3: `dateRange` is `null` when the import has no accepted rows; a malformed, unknown or another user's `sourceId` filter returns 404 `IMPORT_SOURCE_NOT_FOUND`.*
 - **Detail:** the list item plus `rejectedRows` and, only while `previewed`, `sample` (below).
 - An import started on one client is visible on the other (Mini-Spec 02 §4): history is read from the server only.
 - Duplicates are checked again at commit, so two pending imports of the same file cannot both add the same rows (the second commit counts them as duplicates).

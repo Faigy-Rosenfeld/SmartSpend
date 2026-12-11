@@ -68,7 +68,7 @@ Every error response (4xx and 5xx) has this body:
 | 409 | `CATEGORY_LIMIT_REACHED` | Creating a 51st custom category | ADR-0010 rule, code this ADR |
 | 409 | `CATEGORY_ARCHIVED` | Assigning an archived category to a transaction | this ADR |
 | 404 | `IMPORT_NOT_FOUND` | Import ID unknown, malformed, or another user's | ADR-0013 |
-| 404 | `IMPORT_SOURCE_NOT_FOUND` | Source ID unknown, malformed, or another user's (path or body) | ADR-0013 |
+| 404 | `IMPORT_SOURCE_NOT_FOUND` | Source ID unknown, malformed, or another user's (path or body). *Amended by ADR-0019 §2: also the `sourceId` query filter of `GET /api/v1/imports`.* | ADR-0013, ADR-0019 |
 | 409 | `IMPORT_SOURCE_NAME_TAKEN` | Source name already used by the user (case-insensitive) | ADR-0013 |
 | 409 | `IMPORT_SOURCE_LIMIT_REACHED` | Creating more sources than the limit | ADR-0013 |
 | 413 | `IMPORT_FILE_TOO_LARGE` | Upload over 5 MB | ADR-0007 |
