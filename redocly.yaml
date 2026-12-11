@@ -1,10 +1,11 @@
 # Contract lint configuration (ADR-0015 §Contract: Redocly CLI).
 # Ruleset: recommended. Every rule turned off or changed below has a one-line reason.
 # Exceptions for single operations live in .redocly.lint-ignore.yaml; each has a one-line reason here:
-#   operation-4xx-response, GET /api/v1/health only: no client error by design, only 200, 500 and 503
-#   (ADR-0012 §Health check, AC-10.14, ADR-0019 §4). The rule stays on for every other operation.
+#   operation-4xx-response, GET /api/v1/health only: no client error by design (ADR-0012 §Health check, ADR-0019 §4).
 extends:
   - recommended
 rules:
   # Private repository with no published license; there is no license to name in the contract.
   info-license: off
+  # A missing 4xx response fails the contract check and CI, not only warns (owners, ADR-0019 §4).
+  operation-4xx-response: error
