@@ -478,7 +478,7 @@ describe("expected.json files", () => {
       let sumE = rows.reduce((sum, r) => sum - r.amountMinor, 0);
       for (const r of rejected) {
         const cell = cellAt(ws, r.rowNumber, 4);
-        if (text(ws, r.rowNumber, 3) === "₪" && cell?.t === "n") sumE += agorot(cell as XLSX.CellObject);
+        if (text(ws, r.rowNumber, 3) === "₪" && cell?.t === "n") sumE += agorot(cell);
       }
       expect(e.totalRowAgorot).toBe(sumE);
       if (scenario === "installment-invalid") expect(e.totalRowAgorot).toBe(16000);
