@@ -40,7 +40,7 @@ The error codes and their statuses stay as in ADR-0010 and ADR-0012 (`CATEGORY_N
 
 ### 4. Lint exception only for the health check
 - `operation-4xx-response` stays **on** in `redocly.yaml` (the `recommended` ruleset) for every operation.
-- The only exception is `GET /api/v1/health`, recorded as a single entry in the Redocly ignore file `.redocly.lint-ignore.yaml` at the repository root, with the one-line reason in `redocly.yaml`. A new operation without a 4xx response fails the contract check.
+- The only exception is `GET /api/v1/health`, recorded as a single entry in the Redocly ignore file `.redocly.lint-ignore.yaml` at the repository root, with the one-line reason in `redocly.yaml`. A new operation without a 4xx response is reported by the contract check (`npm run contract:lint`) with the rule's `recommended` severity (warning); its severity is not changed.
 
 ## Consequences
 - S1-05 adds the three category write operations and the 404 of the `sourceId` filter to `api/openapi.yaml`, and moves the lint exception from `redocly.yaml` to the ignore file.
