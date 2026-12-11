@@ -1,0 +1,67 @@
+import request from "supertest";
+import { afterEach, describe, expect, it } from "vitest";
+import { API_PREFIX, buildApp } from "../src/app.js";
+import { captureLogs } from "./helpers/log-capture.js";
+
+const apps: ReturnType<typeof buildApp>[] = [];
+const create = (...args: Parameters<typeof buildApp>) => {
+  const app = buildApp(...args);
+  apps.push(app);
+  return app;
+};
+
+afterEach(async () => {
+  await Promise.all(apps.splice(0).map((app) => app.close()));
+});
+
+describe("AC-2 app factory", () => {
+  it("answers JSON (UTF-8) without opening a network port", async () => {
+    const app = create({ logLevel: "silent" });
+    app.get(`${API_PREFIX}/ping`, () => ({ ok: true }));
+    await app.ready();
+
+    const response = await request(app.server).get(`${API_PREFIX}/ping`);
+
+    expect(response.status).toBe(200);
+    expect(response.headers["content-type"]).toBe("application/json; charset=utf-8");
+    expect(response.body).toEqual({ ok: true });
+    expect(app.server.listening).toBe(false);
+  });
+});
+
+describe("AC-4 request logging", () => {
+  it("logs method, URL without query, status and responseTime, and no bodies", async () => {
+    const logs = captureLogs();
+    const app = create({ logLevel: "info", logStream: logs.stream });
+    app.post(`${API_PREFIX}/echo`, () => ({ reply: "SYNTHETIC_RESPONSE_BODY" }));
+    await app.ready();
+
+    const response = await request(app.server)
+      .post(`${API_PREFIX}/echo?cursor=SYNTHETIC_CURSOR`)
+      .send({ note: "SYNTHETIC_REQUEST_BODY" });
+
+    const entries = logs.entries();
+    const incoming = entries.find((entry) => entry.msg === "incoming request");
+    const completed = entries.find((entry) => entry.msg === "request completed");
+    expect(incoming?.req).toEqual({ method: "POST", url: `${API_PREFIX}/echo` });
+    expect(completed?.res).toEqual({ statusCode: 200 });
+    expect(completed?.responseTime).toEqual(expect.any(Number));
+    expect(completed?.reqId).toEqual(expect.any(String));
+    expect(logs.text()).not.toContain("SYNTHETIC_CURSOR");
+    expect(logs.text()).not.toContain("SYNTHETIC_REQUEST_BODY");
+    expect(logs.text()).not.toContain("SYNTHETIC_RESPONSE_BODY");
+    expect(Object.keys(response.headers).join(",")).not.toMatch(/request-?id|reqid/i);
+  });
+
+  it("does not log the query string of an unknown route", async () => {
+    const logs = captureLogs();
+    const app = create({ logLevel: "info", logStream: logs.stream });
+    await app.ready();
+
+    const response = await request(app.server).get(`${API_PREFIX}/unknown?cursor=SYNTHETIC_CURSOR`);
+
+    expect(response.status).toBe(404);
+    expect(response.headers["content-type"]).toBe("application/json; charset=utf-8");
+    expect(logs.text()).not.toContain("SYNTHETIC_CURSOR");
+  });
+});
