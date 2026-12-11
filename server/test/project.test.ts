@@ -26,7 +26,10 @@ describe("AC-2 scripts and sources", () => {
   });
 
   it("has only TypeScript sources", () => {
-    const files = readdirSync("src", { recursive: true, encoding: "utf8" });
+    const files = readdirSync(new URL("../src", import.meta.url), {
+      recursive: true,
+      encoding: "utf8",
+    });
     expect(files.filter((file) => /\.(js|mjs|cjs)$/.test(join(file)))).toEqual([]);
   });
 });
