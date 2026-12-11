@@ -13,6 +13,10 @@ Record these decisions in the ADRs quoting these words, add the missing operatio
 4. Confirm .redocly.lint-ignore.yaml in S1-05's allowed files; update the card and the backlog note on this branch.
 5. One PR; state the size and the reason (the contract file) in the PR description.
 The cto fixes B1. Record 1–4 in ADR-0019 quoting these words, then qa and the cto re-review, the pm runs the spec check, and ask me before pushing."
+- **Accepted-by:** owner, 2026-12-11, relayed by ceo: "Both partners agree, 2026-12-11:
+1. uncategorized: option (a). Keep the contract as it is: each side of uncategorized is listed only when it has a transaction that month, like every other category. The pm adds one clarifying sentence to AC-04.4 saying so.
+2. Yes: the cto corrects ADR-0019 Consequences to "400 VALIDATION_FAILED with detail UNKNOWN_FIELD", quoting these words.
+Then the pm finishes item 24, qa re-runs, the pm runs the spec check, and ask me before pushing."
 - **Date:** 2026-12-11
 - **Resolves:** Gaps found while writing the contract (S1-05, cto REPORT BLOCKED of 2026-12-10): success responses of the category write operations (ADR-0010 §API lists them without a status or body); the `sourceId` filter of `GET /api/v1/imports` (ADR-0012 defines `IMPORT_SOURCE_NOT_FOUND` for path and body ids only); three contract display choices (ADR-0010 §Data model, ADR-0017, ADR-0013 §Imports: endpoints); and the scope of the `operation-4xx-response` lint exception (ADR-0015 §Contract: Redocly CLI). Second answer (2026-12-11, cto review of S1-05): the severity of that rule, open response schemas, the empty category PATCH and the ignore file in S1-05's scope. **Amends** ADR-0010, ADR-0012, ADR-0013 and ADR-0015 (one-line notes in those files).
 
@@ -67,7 +71,7 @@ The error codes and their statuses stay as in ADR-0010 and ADR-0012 (`CATEGORY_N
 - S1-09 (categories, server) returns 201 / 200 / 204 as above and tests each; the categories Android cards read the created or updated category from the response instead of reloading the list.
 - The imports-history server card checks the `sourceId` filter like a path id and tests the 404 for a malformed, an unknown and another user's source.
 - A new operation without a 4xx response fails `npm run contract:lint` and CI until it gets one (§4); only a new owner decision adds another exception.
-- Response schemas carry no `additionalProperties: false`; server tests do not treat an extra response field as an error, and request-body tests still expect 400 `UNKNOWN_FIELD` for an unknown field (§5).
+- Response schemas carry no `additionalProperties: false`; server tests do not treat an extra response field as an error, and request-body tests still expect 400 `VALIDATION_FAILED` with detail `UNKNOWN_FIELD` for an unknown field (§5).
 - S1-09 tests the 400 `VALIDATION_FAILED` of an empty `PATCH /api/v1/categories/{id}` (§6).
 - One-line amendment notes are added to ADR-0010 (§API, §Data model), ADR-0012 (§Contract format request-body line, `IMPORT_SOURCE_NOT_FOUND` row), ADR-0013 (list item `dateRange`) and ADR-0015 (§Contract: Redocly CLI).
 
