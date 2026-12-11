@@ -253,6 +253,170 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      tags: [categories]
+      operationId: createCategory
+      summary: Create a custom category
+      description: |
+        Creates a custom category visible only to the caller (ADR-0010). The name is trimmed before it is
+        checked and stored. `color` is optional; without it the category has no `color` and is drawn
+        grey (ADR-0017). At most 50 custom categories per user, archived ones included. Response 201
+        with the created category (ADR-0019 §1).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCategoryRequest"
+            example:
+              name: Sample Hobby
+              type: expense
+              color: teal
+      responses:
+        "201":
+          description: Category created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+              example:
+                id: c_0a1b2c3d4e5f60718293a4b5
+                kind: custom
+                type: expense
+                name: Sample Hobby
+                color: teal
+                archived: false
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "409":
+          description: |
+            - `CATEGORY_NAME_TAKEN` — the name equals another non-archived custom category of the user
+              (case-insensitive, after trimming).
+            - `CATEGORY_LIMIT_REACHED` — the user already has 50 custom categories (archived included).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: CATEGORY_NAME_TAKEN
+                message: Category name already used
+                details: []
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/v1/categories/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: |
+          Category id: a system key or `c_<ObjectId>`. A system key returns 403 `CATEGORY_READ_ONLY`; a
+          malformed, unknown or another user's custom category id returns 404 `CATEGORY_NOT_FOUND`.
+        schema:
+          type: string
+    patch:
+      tags: [categories]
+      operationId: updateCategory
+      summary: Rename a custom category, change its type or color, archive or restore it
+      description: |
+        Changes the sent fields of one of the caller's custom categories; at least one field is required.
+        Transactions keep the category because they reference its id (ADR-0010). `archived: true` hides
+        it from pickers; `archived: false` restores it. The name uniqueness rule applies to the result:
+        renaming to, or restoring with, a name used by another non-archived custom category returns 409
+        `CATEGORY_NAME_TAKEN`. Response 200 with the updated category (ADR-0019 §1). System categories
+        cannot be changed.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCategoryRequest"
+            example:
+              archived: true
+      responses:
+        "200":
+          description: The updated category.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CategoryReadOnly"
+        "404":
+          $ref: "#/components/responses/CategoryNotFound"
+        "409":
+          description: |
+            `CATEGORY_NAME_TAKEN` — the new name, or the name of the category being restored, equals another
+            non-archived custom category of the user (case-insensitive).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: CATEGORY_NAME_TAKEN
+                message: Category name already used
+                details: []
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      tags: [categories]
+      operationId: deleteCategory
+      summary: Delete an unused custom category
+      description: |
+        Deletes one of the caller's custom categories only when no transaction uses it; otherwise 409
+        `CATEGORY_IN_USE` and the client offers archive instead (ADR-0010). Response 204 with no body
+        (ADR-0019 §1).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XAppVersion"
+      responses:
+        "204":
+          description: Category deleted.
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CategoryReadOnly"
+        "404":
+          $ref: "#/components/responses/CategoryNotFound"
+        "409":
+          description: "`CATEGORY_IN_USE` — at least one transaction uses the category; archive it instead."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: CATEGORY_IN_USE
+                message: Category is used by transactions
+                details: []
+        "426":
+          $ref: "#/components/responses/AppUpdateRequired"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/import-sources:
     get:
@@ -424,7 +588,10 @@ paths:
         - name: sourceId
           in: query
           required: false
-          description: Only imports of this import source.
+          description: |
+            Only imports of this import source. A malformed, unknown or another user's source id returns
+            404 `IMPORT_SOURCE_NOT_FOUND` (ADR-0019 §2); a valid source with no imports returns an empty
+            `items` list.
           schema:
             type: string
         - name: status
@@ -446,6 +613,16 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+        "404":
+          description: "`IMPORT_SOURCE_NOT_FOUND` — the `sourceId` filter is malformed, unknown or another user's."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: IMPORT_SOURCE_NOT_FOUND
+                message: Import source not found
+                details: []
         "426":
           $ref: "#/components/responses/AppUpdateRequired"
         "500":
@@ -849,6 +1026,16 @@ components:
             code: CATEGORY_NOT_FOUND
             message: Category not found
             details: []
+    CategoryReadOnly:
+      description: "`CATEGORY_READ_ONLY` — the id is a system category, which cannot be changed or deleted."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: CATEGORY_READ_ONLY
+            message: System categories cannot be changed
+            details: []
     RateLimited:
       description: "`RATE_LIMITED` — a rate limit was exceeded. `Retry-After` gives the wait in seconds."
       headers:
@@ -1125,7 +1312,8 @@ components:
       type: string
       description: |
         Category color name (ADR-0017). The API carries only the name; clients render it. A custom
-        category without a color is drawn grey.
+        category without a color is drawn grey. Only these ten names are valid; `null` or any other value
+        in a request returns 400 `VALIDATION_FAILED` (a color cannot be cleared, ADR-0019 §3).
       enum: [red, orange, amber, green, teal, blue, indigo, purple, pink, grey]
     CategoryKind:
       type: string
@@ -1147,9 +1335,9 @@ components:
     Category:
       type: object
       description: |
-        A system or custom category. Display data: a system category has no `name` (clients translate it by
-        its key, the `id`) and always has its fixed `color` (ADR-0017). A custom category has `name`, and
-        `color` only when the user set one (absent = grey).
+        A system or custom category. Display data: a system category has no `name` field (clients
+        translate it by its key, the `id`; ADR-0019 §3) and always has its fixed `color` (ADR-0017). A
+        custom category has `name`, and `color` only when the user set one (absent = grey).
       additionalProperties: false
       required: [id, kind, type, archived]
       properties:
@@ -1178,6 +1366,37 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Category"
+    CreateCategoryRequest:
+      type: object
+      description: A new custom category. `kind`, `archived` and `id` are set by the server.
+      additionalProperties: false
+      required: [name, type]
+      properties:
+        name:
+          $ref: "#/components/schemas/CategoryName"
+        type:
+          $ref: "#/components/schemas/CategoryType"
+        color:
+          allOf:
+            - $ref: "#/components/schemas/CategoryColor"
+          description: Optional. Absent = no color (drawn grey). `null` is not accepted.
+    UpdateCategoryRequest:
+      type: object
+      description: |
+        At least one of `name`, `type`, `color` and `archived`. `color` can be changed to another name
+        (including `grey`) but not removed: `null` returns 400 `VALIDATION_FAILED` (ADR-0019 §3).
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          $ref: "#/components/schemas/CategoryName"
+        type:
+          $ref: "#/components/schemas/CategoryType"
+        color:
+          $ref: "#/components/schemas/CategoryColor"
+        archived:
+          type: boolean
+          description: "`true` archives the category (hidden from pickers); `false` restores it."
 
     # ---------- Import sources (ADR-0013 §Import sources) ----------
     SourceName:
@@ -1270,7 +1489,9 @@ components:
           minimum: 0
     DateRange:
       type: object
-      description: First and last `transactionDate` of the accepted rows.
+      description: |
+        First and last `transactionDate` of the accepted rows. An import with no accepted rows (e.g. every
+        row a duplicate) has `dateRange: null` instead (ADR-0019 §3).
       additionalProperties: false
       required: [from, to]
       properties:
