@@ -7,13 +7,14 @@ interface PackageJson {
   scripts: Record<string, string>;
 }
 
-const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8")) as PackageJson;
-const serverPackage = readJson("package.json");
+const readJson = (relativeToTest: string) =>
+  JSON.parse(readFileSync(new URL(relativeToTest, import.meta.url), "utf8")) as PackageJson;
+const serverPackage = readJson("../package.json");
 
 describe("AC-1 Node engines", () => {
   it("is >=22.13 and equal to the root package.json", () => {
     expect(serverPackage.engines.node).toBe(">=22.13");
-    expect(serverPackage.engines.node).toBe(readJson("../package.json").engines.node);
+    expect(serverPackage.engines.node).toBe(readJson("../../package.json").engines.node);
   });
 });
 
