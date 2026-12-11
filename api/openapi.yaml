@@ -8,7 +8,8 @@ info:
 
     Conventions (ADR-0012, ADR-0006):
     - JSON only (`application/json`, UTF-8), except the import upload (`multipart/form-data`).
-    - Property names are camelCase. Clients ignore unknown response fields.
+    - Property names are camelCase. Clients ignore unknown response fields; response schemas are not
+      closed (no `additionalProperties: false`), so the server can add response fields (ADR-0019 §5).
     - Request bodies are strict: every request schema has `additionalProperties: false`; an unknown or
       read-only field returns 400 `VALIDATION_FAILED` with detail `UNKNOWN_FIELD`.
     - IDs of users, transactions, imports and import sources are 24-character lowercase hex strings in
@@ -329,7 +330,8 @@ paths:
       operationId: updateCategory
       summary: Rename a custom category, change its type or color, archive or restore it
       description: |
-        Changes the sent fields of one of the caller's custom categories; at least one field is required.
+        Changes the sent fields of one of the caller's custom categories; at least one field is required:
+        an empty body (`{}`) returns 400 `VALIDATION_FAILED`, as `PATCH /api/v1/auth/me` does (ADR-0019 §6).
         Transactions keep the category because they reference its id (ADR-0010). `archived: true` hides
         it from pickers; `archived: false` restores it. The name uniqueness rule applies to the result:
         renaming to, or restoring with, a name used by another non-archived custom category returns 409
@@ -1087,7 +1089,6 @@ components:
     Error:
       type: object
       description: Error envelope of every 4xx and 5xx response.
-      additionalProperties: false
       required: [code, message, details]
       properties:
         code:
@@ -1102,7 +1103,6 @@ components:
             $ref: "#/components/schemas/ErrorDetail"
     ErrorDetail:
       type: object
-      additionalProperties: false
       required: [field, code]
       properties:
         field:
@@ -1234,7 +1234,6 @@ components:
       maxLength: 50
     User:
       type: object
-      additionalProperties: false
       required: [id, email, displayName, language]
       properties:
         id:
@@ -1284,7 +1283,6 @@ components:
           $ref: "#/components/schemas/Client"
     AuthResponse:
       type: object
-      additionalProperties: false
       required: [token, user]
       properties:
         token:
@@ -1338,7 +1336,6 @@ components:
         A system or custom category. Display data: a system category has no `name` field (clients
         translate it by its key, the `id`; ADR-0019 §3) and always has its fixed `color` (ADR-0017). A
         custom category has `name`, and `color` only when the user set one (absent = grey).
-      additionalProperties: false
       required: [id, kind, type, archived]
       properties:
         id:
@@ -1359,7 +1356,6 @@ components:
           description: Always `false` for system categories. Archived custom categories are hidden from pickers.
     CategoryList:
       type: object
-      additionalProperties: false
       required: [items]
       properties:
         items:
@@ -1408,7 +1404,6 @@ components:
       maxLength: 40
     ImportSource:
       type: object
-      additionalProperties: false
       required: [id, name, provider, createdAt]
       properties:
         id:
@@ -1425,7 +1420,6 @@ components:
           $ref: "#/components/schemas/Timestamp"
     ImportSourceList:
       type: object
-      additionalProperties: false
       required: [items]
       properties:
         items:
@@ -1468,7 +1462,6 @@ components:
         Row counts. `totalRows` counts transaction rows only (no header, section header, total or empty
         rows). The counts do not overlap: `totalRows = accepted + rejected + duplicates` (`accepted`
         excludes duplicates). `imported` is 0 until `completed`, then the number of new transactions.
-      additionalProperties: false
       required: [totalRows, accepted, rejected, duplicates, imported]
       properties:
         totalRows:
@@ -1492,7 +1485,6 @@ components:
       description: |
         First and last `transactionDate` of the accepted rows. An import with no accepted rows (e.g. every
         row a duplicate) has `dateRange: null` instead (ADR-0019 §3).
-      additionalProperties: false
       required: [from, to]
       properties:
         from:
@@ -1511,7 +1503,6 @@ components:
     RejectedRow:
       type: object
       description: A rejected row. No cell content of the row is stored or returned.
-      additionalProperties: false
       required: [rowNumber, reason]
       properties:
         rowNumber:
@@ -1525,7 +1516,6 @@ components:
       description: |
         A normalized accepted, non-duplicate row of the preview. No category (categorization runs at
         commit); no purchase date or installment fields.
-      additionalProperties: false
       required: [transactionDate, description, amountMinor, currency, isDuplicate]
       properties:
         transactionDate:
@@ -1551,7 +1541,6 @@ components:
     ImportSummary:
       type: object
       description: An import in the history list.
-      additionalProperties: false
       required: [id, sourceId, status, createdAt, dateRange, counts]
       properties:
         id:
@@ -1582,7 +1571,6 @@ components:
       description: |
         One import: the fields of `ImportSummary` plus `rejectedRows` and, only while `previewed`,
         `sample`. Holds no original file name and no card number.
-      additionalProperties: false
       required: [id, sourceId, status, createdAt, dateRange, counts, rejectedRows]
       properties:
         id:
@@ -1623,7 +1611,6 @@ components:
             $ref: "#/components/schemas/ImportSampleRow"
     ImportPage:
       type: object
-      additionalProperties: false
       required: [items, nextCursor]
       properties:
         items:
@@ -1641,7 +1628,6 @@ components:
     Transaction:
       type: object
       description: A transaction. The voucher `reference`, the purchase date and installment fields are not returned.
-      additionalProperties: false
       required:
         - id
         - transactionDate
@@ -1691,7 +1677,6 @@ components:
           $ref: "#/components/schemas/Timestamp"
     TransactionPage:
       type: object
-      additionalProperties: false
       required: [items, nextCursor]
       properties:
         items:
@@ -1714,7 +1699,6 @@ components:
     # ---------- Dashboard (ADR-0009, ADR-0012 §Dashboard, ADR-0016 §3, ADR-0018 §4) ----------
     CategoryAmount:
       type: object
-      additionalProperties: false
       required: [categoryId, amountMinor]
       properties:
         categoryId:
@@ -1726,7 +1710,6 @@ components:
       description: |
         Figures of one calendar month (`Asia/Jerusalem`), in agorot, `transfers` excluded except from
         `transfersTotalMinor`. Negative values are returned as is with no extra flag.
-      additionalProperties: false
       required:
         - month
         - currency
@@ -1799,7 +1782,6 @@ components:
     DashboardChange:
       type: object
       description: Percentage change only for these three totals (not per category, not for transfers).
-      additionalProperties: false
       required: [totalIncome, totalExpenses, netCashFlow]
       properties:
         totalIncome:
@@ -1810,7 +1792,6 @@ components:
           $ref: "#/components/schemas/PercentageChange"
     Dashboard:
       type: object
-      additionalProperties: false
       required: [current, previous, change, firstMonth]
       properties:
         current:
@@ -1834,7 +1815,6 @@ components:
     # ---------- Health (ADR-0012 §Health check) ----------
     Health:
       type: object
-      additionalProperties: false
       required: [status]
       properties:
         status:
