@@ -39,7 +39,9 @@ const isPlainObject = (value: unknown): value is Loose => {
 };
 
 const reduceObject = (value: unknown, reduce: (object: object) => Loose): Loose =>
-  isPlainObject(value) ? value : reduce(value as object);
+  typeof value !== "object" || value === null || isPlainObject(value)
+    ? (value as Loose)
+    : reduce(value);
 
 const serializeRequest = (req: unknown): Loose =>
   reduceObject(req, (object) => {
