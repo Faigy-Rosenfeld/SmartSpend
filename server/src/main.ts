@@ -1,25 +1,22 @@
-import { MongoClient } from "mongodb";
 import { buildApp } from "./app.js";
-import { ConfigError, loadConfig, type Config } from "./config.js";
-import { HEALTH_TIMEOUT_MS } from "./health.js";
+import { ConfigError, formatConfigError, loadConfig, type Config } from "./config.js";
+import { createMongoClient } from "./db.js";
 import { registerShutdown } from "./shutdown.js";
 
-function readConfig(): Config {
+function orExitOnConfigError<T>(build: () => T): T {
   try {
-    return loadConfig();
+    return build();
   } catch (error) {
     if (error instanceof ConfigError) {
-      console.error(["Invalid configuration:", ...error.problems.map((p) => `- ${p}`)].join("\n"));
+      console.error(formatConfigError(error));
       process.exit(1);
     }
     throw error;
   }
 }
 
-const config = readConfig();
-const mongoClient = new MongoClient(config.mongodbUri, {
-  serverSelectionTimeoutMS: HEALTH_TIMEOUT_MS,
-});
+const config: Config = orExitOnConfigError(loadConfig);
+const mongoClient = orExitOnConfigError(() => createMongoClient(config.mongodbUri));
 const app = buildApp({
   logLevel: config.logLevel,
   mongoClient,

@@ -20,6 +20,9 @@ export class ConfigError extends Error {
   }
 }
 
+export const formatConfigError = (error: ConfigError): string =>
+  ["Invalid configuration:", ...error.problems.map((p) => `- ${p}`)].join("\n");
+
 type Env = Record<string, string | undefined>;
 
 interface Field<T> {

@@ -1,5 +1,11 @@
 import { Ajv } from "ajv";
-import { MongoNetworkError } from "mongodb";
+import {
+  MongoNetworkError,
+  MongoNotConnectedError,
+  MongoOperationTimeoutError,
+  MongoServerSelectionError,
+  MongoTopologyClosedError,
+} from "mongodb";
 import request from "supertest";
 import { afterEach, describe, expect, it } from "vitest";
 import { API_PREFIX } from "../src/app.js";
@@ -48,6 +54,13 @@ const appWithRoutes = async (logStream?: ReturnType<typeof captureLogs>["stream"
   app.get(`${API_PREFIX}/test/mongo-down`, () => {
     throw new MongoNetworkError(SECRET);
   });
+  app.get(`${API_PREFIX}/test/throw-null`, () => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error
+    throw null;
+  });
+  app.get(`${API_PREFIX}/test/multiline`, () => {
+    throw new Error("first line\n    at SYN_FAKE_FRAME (nowhere:1:1)");
+  });
   await app.ready();
   return app;
 };
@@ -68,6 +81,11 @@ describe("AC-8 not found", () => {
   it("returns the NOT_FOUND envelope for an unknown route", async () => {
     const app = await appWithRoutes();
     expectEnvelope(await request(app.server).get(`${API_PREFIX}/nothing-here`), 404, "NOT_FOUND");
+  });
+
+  it("returns the NOT_FOUND envelope for HEAD on a GET-only route", async () => {
+    const app = await appWithRoutes();
+    expect((await request(app.server).head(`${API_PREFIX}/health`)).status).toBe(404);
   });
 
   it("returns the NOT_FOUND envelope for a wrong method on an existing path", async () => {
@@ -134,9 +152,26 @@ describe("AC-7 error envelope mapping", () => {
     expectEnvelope(response, 400, "VALIDATION_FAILED");
   });
 
-  it("maps a MongoDB connection error from a handler to 503 SERVICE_UNAVAILABLE", async () => {
+  it("maps a malformed URL to 400 VALIDATION_FAILED without echoing the path", async () => {
     const app = await appWithRoutes();
-    const response = await request(app.server).get(`${API_PREFIX}/test/mongo-down`);
+    const response = await request(app.server).get(`${API_PREFIX}/%zz`);
+    expectEnvelope(response, 400, "VALIDATION_FAILED");
+    expect(JSON.stringify(response.body)).not.toContain("%zz");
+  });
+
+  it.each([
+    ["MongoServerSelectionError", () => new MongoServerSelectionError(SECRET, new Map() as never)],
+    ["MongoNetworkError", () => new MongoNetworkError(SECRET)],
+    ["MongoNotConnectedError", () => new MongoNotConnectedError(SECRET)],
+    ["MongoOperationTimeoutError", () => new MongoOperationTimeoutError(SECRET)],
+    ["MongoTopologyClosedError", () => new MongoTopologyClosedError(SECRET)],
+  ])("maps %s from a handler to 503 SERVICE_UNAVAILABLE", async (_name, makeError) => {
+    const app = registry.create();
+    app.get(`${API_PREFIX}/test/db-down`, () => {
+      throw makeError();
+    });
+    await app.ready();
+    const response = await request(app.server).get(`${API_PREFIX}/test/db-down`);
     expectEnvelope(response, 503, "SERVICE_UNAVAILABLE");
     expect(JSON.stringify(response.body)).not.toContain(SECRET);
   });
@@ -157,6 +192,28 @@ describe("AC-9 unexpected error", () => {
     expect(entry).toMatchObject({ errorClass: "Error" });
     expect((entry?.frames as string[]).length).toBeGreaterThan(0);
     expect(entry).not.toHaveProperty("err");
+  });
+});
+
+describe("AC-9 non-Error and multi-line errors", () => {
+  it("returns 500 INTERNAL_ERROR for a thrown null and logs errorClass unknown with no frames", async () => {
+    const logs = captureLogs();
+    const app = await appWithRoutes(logs.stream);
+
+    const response = await request(app.server).get(`${API_PREFIX}/test/throw-null`);
+
+    expectEnvelope(response, 500, "INTERNAL_ERROR");
+    const entry = logs.entries().find((item) => item.msg === "request failed");
+    expect(entry).toMatchObject({ errorClass: "unknown", frames: [] });
+  });
+
+  it("does not log frame-like lines from the error message", async () => {
+    const logs = captureLogs();
+    const app = await appWithRoutes(logs.stream);
+
+    await request(app.server).get(`${API_PREFIX}/test/multiline`);
+
+    expect(logs.text()).not.toContain("SYN_FAKE_FRAME");
   });
 });
 

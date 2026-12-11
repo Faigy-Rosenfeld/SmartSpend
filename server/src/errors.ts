@@ -4,6 +4,7 @@ import {
   MongoNotConnectedError,
   MongoOperationTimeoutError,
   MongoServerSelectionError,
+  MongoTopologyClosedError,
 } from "mongodb";
 
 export type ErrorCode =
@@ -104,13 +105,15 @@ const BAD_REQUEST_DETAILS: Record<string, ErrorDetail[]> = {
   FST_ERR_CTP_EMPTY_JSON_BODY: [],
   FST_ERR_CTP_BODY_TOO_LARGE: [],
   FST_ERR_CTP_INVALID_CONTENT_LENGTH: [],
+  FST_ERR_BAD_URL: [],
 };
 
 const isDatabaseUnavailable = (error: unknown): boolean =>
   error instanceof MongoServerSelectionError ||
   error instanceof MongoNetworkError ||
   error instanceof MongoNotConnectedError ||
-  error instanceof MongoOperationTimeoutError;
+  error instanceof MongoOperationTimeoutError ||
+  error instanceof MongoTopologyClosedError;
 
 interface Mapped {
   status: number;
@@ -118,7 +121,10 @@ interface Mapped {
   retryAfter?: number;
 }
 
-const mapError = (error: FastifyError | AppError): Mapped => {
+const mapError = (error: unknown): Mapped => {
+  if (!(error instanceof Error)) {
+    return { status: 500, envelope: buildEnvelope("INTERNAL_ERROR") };
+  }
   if (error instanceof AppError) {
     const mapped: Mapped = {
       status: error.status,
@@ -127,11 +133,15 @@ const mapError = (error: FastifyError | AppError): Mapped => {
     if (error.retryAfter !== undefined) mapped.retryAfter = error.retryAfter;
     return mapped;
   }
-  const validation = error.validation as AjvIssue[] | undefined;
-  if (validation) {
-    return { status: 400, envelope: buildEnvelope("VALIDATION_FAILED", validation.map(toDetail)) };
+  const { validation } = error as FastifyError;
+  const validationIssues = validation as AjvIssue[] | undefined;
+  if (validationIssues) {
+    return {
+      status: 400,
+      envelope: buildEnvelope("VALIDATION_FAILED", validationIssues.map(toDetail)),
+    };
   }
-  const badRequest = BAD_REQUEST_DETAILS[error.code];
+  const badRequest = BAD_REQUEST_DETAILS[(error as FastifyError).code];
   if (badRequest) {
     return { status: 400, envelope: buildEnvelope("VALIDATION_FAILED", badRequest) };
   }
@@ -141,22 +151,41 @@ const mapError = (error: FastifyError | AppError): Mapped => {
   return { status: 500, envelope: buildEnvelope("INTERNAL_ERROR") };
 };
 
-const stackFrames = (error: Error): string[] =>
-  (error.stack ?? "").split("\n").filter((line) => /^\s+at /.test(line));
-
-const logServerError = (request: FastifyRequest, error: Error & { code?: string }): void => {
-  request.log.error(
-    { errorClass: error.name, errorCode: error.code, frames: stackFrames(error) },
-    "request failed",
-  );
+const stackFrames = (error: Error): string[] => {
+  const header = `${error.name}: ${error.message}`;
+  const stack = error.stack ?? "";
+  const body = stack.startsWith(header) ? stack.slice(header.length) : stack;
+  return body.split("\n").filter((line) => /^\s+at /.test(line));
 };
 
+const logServerError = (request: FastifyRequest, error: unknown): void => {
+  const fields =
+    error instanceof Error
+      ? {
+          errorClass: error.name,
+          errorCode: (error as { code?: string }).code,
+          frames: stackFrames(error),
+        }
+      : { errorClass: "unknown", frames: [] };
+  request.log.error(fields, "request failed");
+};
+
+export function frameworkErrorHandler(
+  error: FastifyError,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): void {
+  respondWithError(error, request, reply);
+}
+
+function respondWithError(error: unknown, request: FastifyRequest, reply: FastifyReply) {
+  const { status, envelope, retryAfter } = mapError(error);
+  if (status >= 500) logServerError(request, error);
+  if (retryAfter !== undefined) void reply.header("Retry-After", String(Math.ceil(retryAfter)));
+  return reply.code(status).send(envelope);
+}
+
 export function registerErrorHandlers(app: FastifyInstance): void {
-  app.setErrorHandler((error: FastifyError, request: FastifyRequest, reply: FastifyReply) => {
-    const { status, envelope, retryAfter } = mapError(error);
-    if (status >= 500) logServerError(request, error);
-    if (retryAfter !== undefined) void reply.header("Retry-After", String(Math.ceil(retryAfter)));
-    return reply.code(status).send(envelope);
-  });
+  app.setErrorHandler((error: unknown, request, reply) => respondWithError(error, request, reply));
   app.setNotFoundHandler((_request, reply) => reply.code(404).send(buildEnvelope("NOT_FOUND")));
 }
