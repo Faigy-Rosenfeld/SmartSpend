@@ -1,0 +1,17 @@
+{
+  "scenario": "non-ils-charge",
+  "description": "One row charged in another currency (symbol $ in D and F) is rejected with ROW_NON_ILS_CHARGE; the two ILS rows are accepted (partial failure).",
+  "result": "preview",
+  "assumed": true,
+  "assumedNote": "The non-ILS charge row format (another symbol in D and F) is an assumption (TEMPLATE.md §6 item 3) until a real one is seen (S1-23). The total row holds the ILS rows only.",
+  "chargeDate": "2000-01-15",
+  "importAfter": [],
+  "counts": { "totalRows": 3, "accepted": 2, "rejected": 1, "duplicates": 0 },
+  "dateRange": { "from": "2000-01-02", "to": "2000-01-08" },
+  "totalRowAgorot": 7450,
+  "rows": [
+    { "rowNumber": 11, "outcome": "accepted", "transactionDate": "2000-01-02", "purchaseDate": "2000-01-02", "description": "סופר דוגמה", "amountMinor": -6000, "currency": "ILS", "reference": "380250111", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 13, "outcome": "accepted", "transactionDate": "2000-01-08", "purchaseDate": "2000-01-08", "description": "קפה לדוגמה", "amountMinor": -1450, "currency": "ILS", "reference": "380250113", "installmentNumber": null, "installmentCount": null }
+  ],
+  "rejectedRows": [{ "rowNumber": 12, "reason": "ROW_NON_ILS_CHARGE" }]
+}

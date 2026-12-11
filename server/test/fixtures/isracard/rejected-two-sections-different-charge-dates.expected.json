@@ -1,0 +1,9 @@
+{
+  "scenario": "rejected-two-sections-different-charge-dates",
+  "description": "A second section whose own charge-date line (15.02) differs from the first section's (15.01) rejects the whole file (AC-02.27). The second-section layout is an assumption until S1-23.",
+  "result": "rejected",
+  "assumed": true,
+  "error": { "code": "IMPORT_FILE_UNREADABLE", "httpStatus": 422 },
+  "importRecordCreated": false,
+  "rowsImported": 0
+}

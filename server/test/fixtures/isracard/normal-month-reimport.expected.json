@@ -1,0 +1,19 @@
+{
+  "scenario": "normal-month-reimport",
+  "description": "An exact re-import of normal-month, uploaded after it was imported into the same source: every row is a duplicate, nothing is accepted, no date range.",
+  "result": "preview",
+  "assumed": false,
+  "chargeDate": "2000-01-15",
+  "importAfter": ["normal-month"],
+  "counts": { "totalRows": 5, "accepted": 0, "rejected": 0, "duplicates": 5 },
+  "dateRange": null,
+  "totalRowAgorot": 65285,
+  "rows": [
+    { "rowNumber": 11, "outcome": "duplicate", "transactionDate": "2000-01-02", "purchaseDate": "2000-01-02", "description": "חנות לדוגמה", "amountMinor": -5000, "currency": "ILS", "reference": "310250111", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 12, "outcome": "duplicate", "transactionDate": "2000-01-03", "purchaseDate": "2000-01-03", "description": "סופר דוגמה", "amountMinor": -12345, "currency": "ILS", "reference": "310250112", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 13, "outcome": "duplicate", "transactionDate": "2000-01-05", "purchaseDate": "2000-01-05", "description": "קפה לדוגמה", "amountMinor": -1890, "currency": "ILS", "reference": "310250113", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 14, "outcome": "duplicate", "transactionDate": "2000-01-09", "purchaseDate": "2000-01-09", "description": "מסעדת דוגמה", "amountMinor": -21000, "currency": "ILS", "reference": "310250114", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 15, "outcome": "duplicate", "transactionDate": "2000-01-12", "purchaseDate": "2000-01-12", "description": "EXAMPLE FUEL", "amountMinor": -25050, "currency": "ILS", "reference": "310250115", "installmentNumber": null, "installmentCount": null }
+  ],
+  "rejectedRows": []
+}

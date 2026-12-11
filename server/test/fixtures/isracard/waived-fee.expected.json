@@ -1,0 +1,17 @@
+{
+  "scenario": "waived-fee",
+  "description": "A waived-fee row (C = 10.00, E = 0, H = 'הנחה ₪10.00 ' with a trailing space) is accepted with amountMinor exactly 0 (never -0), a regular row with no installment fields and no original amount. The total row still equals the sum of the rows.",
+  "result": "preview",
+  "assumed": false,
+  "chargeDate": "2000-01-15",
+  "importAfter": [],
+  "counts": { "totalRows": 3, "accepted": 3, "rejected": 0, "duplicates": 0 },
+  "dateRange": { "from": "2000-01-03", "to": "2000-01-07" },
+  "totalRowAgorot": 10100,
+  "rows": [
+    { "rowNumber": 11, "outcome": "accepted", "transactionDate": "2000-01-03", "purchaseDate": "2000-01-03", "description": "חנות לדוגמה", "amountMinor": -8500, "currency": "ILS", "reference": "360250111", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 12, "outcome": "accepted", "transactionDate": "2000-01-03", "purchaseDate": "2000-01-03", "description": "דמי כרטיס לדוגמה", "amountMinor": 0, "currency": "ILS", "reference": "360250112", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 13, "outcome": "accepted", "transactionDate": "2000-01-07", "purchaseDate": "2000-01-07", "description": "קפה לדוגמה", "amountMinor": -1600, "currency": "ILS", "reference": "360250113", "installmentNumber": null, "installmentCount": null }
+  ],
+  "rejectedRows": []
+}

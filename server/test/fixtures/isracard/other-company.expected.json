@@ -1,0 +1,9 @@
+{
+  "scenario": "other-company",
+  "description": "A workbook from another company (different worksheet name and headers) is not an Isracard export: rejected with IMPORT_UNSUPPORTED_TEMPLATE (AC-02.9). Nothing is stored and no import record is created.",
+  "result": "rejected",
+  "assumed": false,
+  "error": { "code": "IMPORT_UNSUPPORTED_TEMPLATE", "httpStatus": 422 },
+  "importRecordCreated": false,
+  "rowsImported": 0
+}

@@ -1,0 +1,9 @@
+{
+  "scenario": "rejected-missing-h6",
+  "description": "Cell H6 (the charge-date line) is empty: the whole file is rejected, nothing is imported and no import record is created (AC-02.26).",
+  "result": "rejected",
+  "assumed": false,
+  "error": { "code": "IMPORT_FILE_UNREADABLE", "httpStatus": 422 },
+  "importRecordCreated": false,
+  "rowsImported": 0
+}

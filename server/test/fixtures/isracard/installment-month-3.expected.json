@@ -1,0 +1,16 @@
+{
+  "scenario": "installment-month-3",
+  "description": "Month 3 of 3 of the same purchase (same voucher, installment 3 of 3; column H has a second line תשלום אחרון that is ignored), imported after installment-month-1 and installment-month-2: accepted, not a duplicate.",
+  "result": "preview",
+  "assumed": false,
+  "chargeDate": "2001-03-15",
+  "importAfter": ["installment-month-1", "installment-month-2"],
+  "counts": { "totalRows": 2, "accepted": 2, "rejected": 0, "duplicates": 0 },
+  "dateRange": { "from": "2001-03-09", "to": "2001-03-15" },
+  "totalRowAgorot": 14875,
+  "rows": [
+    { "rowNumber": 11, "outcome": "accepted", "transactionDate": "2001-03-15", "purchaseDate": "2000-12-28", "description": "חנות תשלומים לדוגמה", "amountMinor": -10000, "currency": "ILS", "reference": "350250201", "installmentNumber": 3, "installmentCount": 3 },
+    { "rowNumber": 12, "outcome": "accepted", "transactionDate": "2001-03-09", "purchaseDate": "2001-03-09", "description": "חנות לדוגמה", "amountMinor": -4875, "currency": "ILS", "reference": "350250204", "installmentNumber": null, "installmentCount": null }
+  ],
+  "rejectedRows": []
+}

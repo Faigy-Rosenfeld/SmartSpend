@@ -1,0 +1,18 @@
+{
+  "scenario": "domestic-and-foreign",
+  "description": "Domestic and foreign-website rows in one section (TEMPLATE.md §2: a foreign row is marked only by column H = אתר חו\"ל). Foreign rows are charged in ILS, keep the purchase date and have no original amount.",
+  "result": "preview",
+  "assumed": false,
+  "chargeDate": "2000-01-15",
+  "importAfter": [],
+  "counts": { "totalRows": 4, "accepted": 4, "rejected": 0, "duplicates": 0 },
+  "dateRange": { "from": "2000-01-02", "to": "2000-01-08" },
+  "totalRowAgorot": 16230,
+  "rows": [
+    { "rowNumber": 11, "outcome": "accepted", "transactionDate": "2000-01-02", "purchaseDate": "2000-01-02", "description": "סופר דוגמה", "amountMinor": -8000, "currency": "ILS", "reference": "320250111", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 12, "outcome": "accepted", "transactionDate": "2000-01-04", "purchaseDate": "2000-01-04", "description": "PAYPAL *EXAMPLESHOP", "amountMinor": -3690, "currency": "ILS", "reference": "320250112", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 13, "outcome": "accepted", "transactionDate": "2000-01-06", "purchaseDate": "2000-01-06", "description": "חנות לדוגמה", "amountMinor": -1550, "currency": "ILS", "reference": "320250113", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 14, "outcome": "accepted", "transactionDate": "2000-01-08", "purchaseDate": "2000-01-08", "description": "EXAMPLE-STREAM.COM", "amountMinor": -2990, "currency": "ILS", "reference": "320250114", "installmentNumber": null, "installmentCount": null }
+  ],
+  "rejectedRows": []
+}

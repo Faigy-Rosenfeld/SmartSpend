@@ -1,0 +1,9 @@
+{
+  "scenario": "rejected-second-section-no-charge-date",
+  "description": "A second section with no charge-date line of its own rejects the whole file; it does not fall back to the file's charge date (AC-02.27). The second-section layout is an assumption until S1-23.",
+  "result": "rejected",
+  "assumed": true,
+  "error": { "code": "IMPORT_FILE_UNREADABLE", "httpStatus": 422 },
+  "importRecordCreated": false,
+  "rowsImported": 0
+}
