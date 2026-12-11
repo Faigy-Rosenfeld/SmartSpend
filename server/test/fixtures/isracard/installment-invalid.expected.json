@@ -1,13 +1,13 @@
 {
   "scenario": "installment-invalid",
-  "description": "Row 12 has the malformed installment text תשלום 4 מתוך 3 (N > M) and is rejected with ROW_INVALID_INSTALLMENT; the other rows are accepted. The total row holds the accepted rows only.",
+  "description": "Row 12 has the malformed installment text תשלום 4 מתוך 3 (N > M) and is rejected with ROW_INVALID_INSTALLMENT; the other rows are accepted. The total row is the sum of column E of every transaction row whose E is an ILS number, rejected rows included (owner decision 2026-12-11, TEMPLATE.md §2, ADR-0018 §6). Here the rejected row's E is 100, so the total is 160.00.",
   "result": "preview",
   "assumed": false,
   "chargeDate": "2000-01-15",
   "importAfter": [],
   "counts": { "totalRows": 3, "accepted": 2, "rejected": 1, "duplicates": 0 },
   "dateRange": { "from": "2000-01-03", "to": "2000-01-08" },
-  "totalRowAgorot": 6000,
+  "totalRowAgorot": 16000,
   "rows": [
     { "rowNumber": 11, "outcome": "accepted", "transactionDate": "2000-01-03", "purchaseDate": "2000-01-03", "description": "חנות לדוגמה", "amountMinor": -4000, "currency": "ILS", "reference": "390250111", "installmentNumber": null, "installmentCount": null },
     { "rowNumber": 13, "outcome": "accepted", "transactionDate": "2000-01-08", "purchaseDate": "2000-01-08", "description": "קפה לדוגמה", "amountMinor": -2000, "currency": "ILS", "reference": "390250113", "installmentNumber": null, "installmentCount": null }

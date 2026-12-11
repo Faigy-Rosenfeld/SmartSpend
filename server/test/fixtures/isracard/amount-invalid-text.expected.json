@@ -1,6 +1,6 @@
 {
   "scenario": "amount-invalid-text",
-  "description": "Row 12 has the text 'n/a' in C and E (not plain decimal text) and is rejected with ROW_INVALID_AMOUNT; the other rows are accepted. The total row holds the accepted rows only.",
+  "description": "Row 12 has the text 'n/a' in C and E (not plain decimal text) and is rejected with ROW_INVALID_AMOUNT; the other rows are accepted. The rejected row's E is the text 'n/a', not an ILS number, so it is left out of the total row (owner decision 2026-12-11, TEMPLATE.md §2, ADR-0018 §6).",
   "result": "preview",
   "assumed": false,
   "chargeDate": "2000-01-15",
