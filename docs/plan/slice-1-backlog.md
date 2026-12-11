@@ -42,10 +42,13 @@ Cards **link** to specs and ADRs; they do not copy requirements. If a card and a
 | S1-13 | Transactions API: list (`GET /transactions`: month, category, uncategorized, cursor pagination), correction (`PATCH /transactions/{id}`, category only) that creates/replaces/removes the user rule | odelianakache | `server` | S1-11, S1-12 | Spec 03, 08, ADR-0012, ADR-0016 |
 | S1-14 | Dashboard API (`GET /dashboard?month=`): totals with refunds netted (credits as negative numbers), transfers total, by category, previous-month comparison, `firstMonth` (earliest month with data, nullable `YYYY-MM`) | odelianakache | `server` | S1-13 | Spec 04, ADR-0009, ADR-0012, ADR-0016 |
 | S1-15 | Cross-user authorization test suite (all slice-1 endpoints) | odelianakache | `server` | S1-14 | Spec 09 §5, ADR-0012 |
+| S1-24 | CI: pin the MongoDB test binary version and cache it | odelianakache | `infra` | S1-07 | ADR-0005 (Testing/CI) |
 
 **S1-07 files outside `server/` (owner decision 2026-12-11):** S1-07 may change only the root `package-lock.json`; `.env.example` lives in `server/`.
 
 **S1-07 split into two PRs on the same card (owner decision 2026-12-11):** PR 1 on branch `s1-07-fastify-app` (Node engines, app, config, logging, redaction); PR 2 on branch `s1-07b-errors-health` (errors, MongoDB, `/health`, contract tests), based on PR 1.
+
+**S1-24 (owner decision 2026-12-11, both partners):** CI installs and caches the same MongoDB binary version the tests pin, instead of downloading the default version in the `mongodb-memory-server` postinstall and the pinned one on every run. S1-24 may change only `.github/workflows/ci.yml` (shared file, called out in the PR) and, if needed, the place the memory-server version is set, so it is defined once. Test changes are out of scope.
 
 **Before S1-08 (owner decision 2026-12-11):** the cto proposes an ADR on runtime request validation from `api/openapi.yaml`.
 
