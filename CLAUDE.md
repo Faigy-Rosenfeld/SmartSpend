@@ -240,6 +240,7 @@ Process changes (agent files, CLAUDE.md, settings): branch chore/<slug>, commit 
 7. Order: Approved spec -> Accepted ADRs -> contract -> cards. No contract change and no cards while any ADR the spec relies on is Proposed.
 8. REPORT comments are checked before posting by .claude/hooks/report-guard.mjs: dev DONE and cto DONE are rejected without the required output blocks, qa PASS without the output blocks and the Dev REPORT check line, and cto APPROVED without the Dev REPORT check line.
 9. Only cards owned by the current Trello user are run, and nothing reaches main except through a pull request merged by a human (Project Config > Card ownership, Git).
+10. For technical questions where the cto or pm gives a recommendation, follow it, record it, and list it in the SUMMARY under 'Decided by recommendation'. Stop and ask the owners only for: product behavior the user sees, changes to an Accepted ADR or Approved spec, pushes/PRs, and questions with no recommendation.
 
 ## Card Template
 Every card description follows this template:
