@@ -1,5 +1,7 @@
+import { MongoClient } from "mongodb";
 import { buildApp } from "./app.js";
 import { ConfigError, loadConfig, type Config } from "./config.js";
+import { HEALTH_TIMEOUT_MS } from "./health.js";
 import { registerShutdown } from "./shutdown.js";
 
 function readConfig(): Config {
@@ -15,7 +17,14 @@ function readConfig(): Config {
 }
 
 const config = readConfig();
-const app = buildApp({ logLevel: config.logLevel });
+const mongoClient = new MongoClient(config.mongodbUri, {
+  serverSelectionTimeoutMS: HEALTH_TIMEOUT_MS,
+});
+const app = buildApp({
+  logLevel: config.logLevel,
+  mongoClient,
+  dbName: config.mongodbDbName,
+});
 registerShutdown(app);
 
 try {

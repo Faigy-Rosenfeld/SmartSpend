@@ -1,18 +1,15 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { buildApp } from "../src/app.js";
 import { REDACT_PATHS, REDACTED } from "../src/logging.js";
+import { appRegistry } from "./helpers/app.js";
 import { captureLogs } from "./helpers/log-capture.js";
 
-const apps: ReturnType<typeof buildApp>[] = [];
+const registry = appRegistry();
 
-afterEach(async () => {
-  await Promise.all(apps.splice(0).map((app) => app.close()));
-});
+afterEach(registry.closeAll);
 
 const logObject = async (payload: Record<string, unknown>) => {
   const logs = captureLogs();
-  const app = buildApp({ logLevel: "info", logStream: logs.stream });
-  apps.push(app);
+  const app = registry.create({ logLevel: "info", logStream: logs.stream });
   await app.ready();
   app.log.info(payload, "synthetic");
   return logs;

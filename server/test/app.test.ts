@@ -1,18 +1,13 @@
 import request from "supertest";
 import { afterEach, describe, expect, it } from "vitest";
-import { API_PREFIX, buildApp } from "../src/app.js";
+import { API_PREFIX } from "../src/app.js";
+import { appRegistry } from "./helpers/app.js";
 import { captureLogs } from "./helpers/log-capture.js";
 
-const apps: ReturnType<typeof buildApp>[] = [];
-const create = (...args: Parameters<typeof buildApp>) => {
-  const app = buildApp(...args);
-  apps.push(app);
-  return app;
-};
+const registry = appRegistry();
+const create = (options?: Parameters<typeof registry.create>[0]) => registry.create(options);
 
-afterEach(async () => {
-  await Promise.all(apps.splice(0).map((app) => app.close()));
-});
+afterEach(registry.closeAll);
 
 describe("AC-2 app factory", () => {
   it("buildApp does not call listen", async () => {
@@ -89,5 +84,17 @@ describe("AC-4 request logging", () => {
     });
     expect(logs.text()).not.toContain("SYNTHETIC_Q");
     expect(logs.text()).not.toContain("SYNTHETIC_T");
+  });
+
+  it("passes non-object req and res values through unchanged", async () => {
+    const logs = captureLogs();
+    const app = create({ logLevel: "info", logStream: logs.stream });
+    await app.ready();
+
+    app.log.info({ req: null, res: "SYNTHETIC_STRING" }, "non-objects");
+
+    const entry = logs.entries().find((item) => item.msg === "non-objects");
+    expect(entry?.req).toBeNull();
+    expect(entry?.res).toBe("SYNTHETIC_STRING");
   });
 });
