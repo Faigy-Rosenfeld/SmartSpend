@@ -21,6 +21,6 @@ Run as the ceo. Read **Project Config** in `CLAUDE.md`. Only you move the card; 
 3. **Implementation** — create the branch (and a worktree if another dev is running) per Project Config > Git, move to `In Progress`, delegate to the agent named in the card with the base commit and working directory. On `DONE`, move to `Code Review & Test`.
 4. **Verification** — delegate to `qa` and `cto` (review) in parallel.
    - `FAIL` or `CHANGES REQUESTED` → move to `In Progress`, send the findings back to the dev, repeat from step 3. After 2 failed rounds, stop and ask the owner.
-5. **Spec check** — on `PASS` + `APPROVED`, delegate to `pm` for the end-of-card check. On `SPEC OK`, move to `Done`. On `SPEC GAP`, stop and ask the owner.
+5. **Spec check** — on `PASS` + `APPROVED`, delegate to `pm` for the end-of-card check. On `SPEC OK`, the `pm` also ticks every Definition of Done item that is met and marks each remaining item "not applicable" with a one-line comment on the card; then move to `Done`. On `SPEC GAP`, stop and ask the owner.
 6. **Stop** — summarize in the ceo REPORT format, including the branch and commits, and ask the owner for approval to push and open the PR.
 7. **Push and PR** — only after the owner's approval: rebase if `main` moved, re-run tests and build, push the card branch, open the PR and record it on the card, all per Project Config > Git. Never merge. After a human merges the PR, pull `main` and delete the local branch.
