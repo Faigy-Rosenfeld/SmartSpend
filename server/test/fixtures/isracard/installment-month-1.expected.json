@@ -1,0 +1,16 @@
+{
+  "scenario": "installment-month-1",
+  "description": "Month 1 of 3 of an installment purchase (voucher 350250201, installment 1 of 3). The installment row is dated with the file's charge date (day and month from H6, year from C2); the purchase date (column A, 28.12.00) is kept as purchaseDate, one month before the charge date. The amount is column E (100.00), not column C (300.00).",
+  "result": "preview",
+  "assumed": false,
+  "chargeDate": "2001-01-15",
+  "importAfter": [],
+  "counts": { "totalRows": 2, "accepted": 2, "rejected": 0, "duplicates": 0 },
+  "dateRange": { "from": "2001-01-03", "to": "2001-01-15" },
+  "totalRowAgorot": 16490,
+  "rows": [
+    { "rowNumber": 11, "outcome": "accepted", "transactionDate": "2001-01-15", "purchaseDate": "2000-12-28", "description": "חנות תשלומים לדוגמה", "amountMinor": -10000, "currency": "ILS", "reference": "350250201", "installmentNumber": 1, "installmentCount": 3 },
+    { "rowNumber": 12, "outcome": "accepted", "transactionDate": "2001-01-03", "purchaseDate": "2001-01-03", "description": "סופר דוגמה", "amountMinor": -6490, "currency": "ILS", "reference": "350250202", "installmentNumber": null, "installmentCount": null }
+  ],
+  "rejectedRows": []
+}

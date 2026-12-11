@@ -1,0 +1,21 @@
+{
+  "scenario": "amount-precision",
+  "description": "Amount conversion to integer agorot (ADR-0018 §6, AC-02.28), values in the file before the sign flip: 12.3 -> 1230, 0.1 -> 10, 50 -> 5000, 0.125 -> 13, -0.125 -> -13, 12.345 -> 1235, and the plain-text cell '1,234.50' -> 123450. amountMinor is the flipped value (a charge is negative). The total row (1309.25) converts to the integer sum of the rows.",
+  "result": "preview",
+  "assumed": false,
+  "chargeDate": "2000-01-15",
+  "importAfter": [],
+  "counts": { "totalRows": 7, "accepted": 7, "rejected": 0, "duplicates": 0 },
+  "dateRange": { "from": "2000-01-02", "to": "2000-01-08" },
+  "totalRowAgorot": 130925,
+  "rows": [
+    { "rowNumber": 11, "outcome": "accepted", "transactionDate": "2000-01-02", "purchaseDate": "2000-01-02", "description": "פריט לדוגמה א", "amountMinor": -1230, "currency": "ILS", "reference": "410250111", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 12, "outcome": "accepted", "transactionDate": "2000-01-03", "purchaseDate": "2000-01-03", "description": "פריט לדוגמה ב", "amountMinor": -10, "currency": "ILS", "reference": "410250112", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 13, "outcome": "accepted", "transactionDate": "2000-01-04", "purchaseDate": "2000-01-04", "description": "פריט לדוגמה ג", "amountMinor": -5000, "currency": "ILS", "reference": "410250113", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 14, "outcome": "accepted", "transactionDate": "2000-01-05", "purchaseDate": "2000-01-05", "description": "פריט לדוגמה ד", "amountMinor": -13, "currency": "ILS", "reference": "410250114", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 15, "outcome": "accepted", "transactionDate": "2000-01-06", "purchaseDate": "2000-01-06", "description": "פריט לדוגמה ה", "amountMinor": 13, "currency": "ILS", "reference": "410250115", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 16, "outcome": "accepted", "transactionDate": "2000-01-07", "purchaseDate": "2000-01-07", "description": "פריט לדוגמה ו", "amountMinor": -1235, "currency": "ILS", "reference": "410250116", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 17, "outcome": "accepted", "transactionDate": "2000-01-08", "purchaseDate": "2000-01-08", "description": "פריט לדוגמה ז", "amountMinor": -123450, "currency": "ILS", "reference": "410250117", "installmentNumber": null, "installmentCount": null }
+  ],
+  "rejectedRows": []
+}

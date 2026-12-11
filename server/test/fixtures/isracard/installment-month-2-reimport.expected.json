@@ -1,0 +1,16 @@
+{
+  "scenario": "installment-month-2-reimport",
+  "description": "A re-import of installment-month-2 after it was imported into the same source: every row, including the installment row, is a duplicate and nothing is accepted.",
+  "result": "preview",
+  "assumed": false,
+  "chargeDate": "2001-02-15",
+  "importAfter": ["installment-month-2"],
+  "counts": { "totalRows": 2, "accepted": 0, "rejected": 0, "duplicates": 2 },
+  "dateRange": null,
+  "totalRowAgorot": 13100,
+  "rows": [
+    { "rowNumber": 11, "outcome": "duplicate", "transactionDate": "2001-02-15", "purchaseDate": "2000-12-28", "description": "חנות תשלומים לדוגמה", "amountMinor": -10000, "currency": "ILS", "reference": "350250201", "installmentNumber": 2, "installmentCount": 3 },
+    { "rowNumber": 12, "outcome": "duplicate", "transactionDate": "2001-02-05", "purchaseDate": "2001-02-05", "description": "קפה לדוגמה", "amountMinor": -3100, "currency": "ILS", "reference": "350250203", "installmentNumber": null, "installmentCount": null }
+  ],
+  "rejectedRows": []
+}

@@ -1,0 +1,17 @@
+{
+  "scenario": "identical-rows",
+  "description": "Two identical genuine purchases (same date, amount, description, no voucher) are both accepted; neither is a duplicate of the other. Re-importing this file adds nothing.",
+  "result": "preview",
+  "assumed": false,
+  "chargeDate": "2000-01-15",
+  "importAfter": [],
+  "counts": { "totalRows": 3, "accepted": 3, "rejected": 0, "duplicates": 0 },
+  "dateRange": { "from": "2000-01-04", "to": "2000-01-06" },
+  "totalRowAgorot": 9920,
+  "rows": [
+    { "rowNumber": 11, "outcome": "accepted", "transactionDate": "2000-01-04", "purchaseDate": "2000-01-04", "description": "קפה לדוגמה", "amountMinor": -1200, "currency": "ILS", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 12, "outcome": "accepted", "transactionDate": "2000-01-04", "purchaseDate": "2000-01-04", "description": "קפה לדוגמה", "amountMinor": -1200, "currency": "ILS", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 13, "outcome": "accepted", "transactionDate": "2000-01-06", "purchaseDate": "2000-01-06", "description": "סופר דוגמה", "amountMinor": -7520, "currency": "ILS", "reference": "340250113", "installmentNumber": null, "installmentCount": null }
+  ],
+  "rejectedRows": []
+}

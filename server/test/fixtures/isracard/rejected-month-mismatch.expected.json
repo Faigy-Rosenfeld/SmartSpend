@@ -1,0 +1,9 @@
+{
+  "scenario": "rejected-month-mismatch",
+  "description": "C2 says January 2000 but H6 says 15.02: the months differ, so the whole file is rejected (AC-02.26).",
+  "result": "rejected",
+  "assumed": false,
+  "error": { "code": "IMPORT_FILE_UNREADABLE", "httpStatus": 422 },
+  "importRecordCreated": false,
+  "rowsImported": 0
+}

@@ -1,0 +1,18 @@
+{
+  "scenario": "refund",
+  "description": "A refund: a negative amount in C and E, dated with its own date in column A. The refund row is stored as a positive amount (ADR-0006 sign flip).",
+  "result": "preview",
+  "assumed": true,
+  "assumedNote": "The refund row format is an assumption (TEMPLATE.md §6 item 2) until a real refund is seen (S1-23).",
+  "chargeDate": "2000-01-15",
+  "importAfter": [],
+  "counts": { "totalRows": 3, "accepted": 3, "rejected": 0, "duplicates": 0 },
+  "dateRange": { "from": "2000-01-03", "to": "2000-01-10" },
+  "totalRowAgorot": 9650,
+  "rows": [
+    { "rowNumber": 11, "outcome": "accepted", "transactionDate": "2000-01-03", "purchaseDate": "2000-01-03", "description": "חנות לדוגמה", "amountMinor": -12000, "currency": "ILS", "reference": "330250111", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 12, "outcome": "accepted", "transactionDate": "2000-01-07", "purchaseDate": "2000-01-07", "description": "קפה לדוגמה", "amountMinor": -2200, "currency": "ILS", "reference": "330250112", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 13, "outcome": "accepted", "transactionDate": "2000-01-10", "purchaseDate": "2000-01-10", "description": "חנות לדוגמה", "amountMinor": 4550, "currency": "ILS", "reference": "330250113", "installmentNumber": null, "installmentCount": null }
+  ],
+  "rejectedRows": []
+}
