@@ -9,7 +9,7 @@ SmartSpend is a personal-finance app: a **Kotlin Android app (the primary produc
 3. `docs/plan/slice-1-backlog.md` — the current task list (one task = one Trello card = one branch = one PR).
 4. The mini-spec(s) in `docs/specs/` linked from the task.
 
-If a needed decision is not in a spec or ADR: **stop and ask**, then record it as a new ADR.
+If a needed decision is not in a spec or ADR and has no cto/pm recommendation, **stop and ask**; either way, record it (a new ADR when it is material, Ground Rule 10).
 
 ## Hard rules
 
@@ -233,14 +233,14 @@ Process changes (agent files, CLAUDE.md, settings): branch chore/<slug>, commit 
    brief quotes the owner's explicit instruction verbatim. The agent then adds, directly under the status line and in
    that file's form: `Approved-by: owner, <YYYY-MM-DD>, relayed by ceo: "<verbatim quote>"` (spec) or
    `- **Accepted-by:** owner, <YYYY-MM-DD>, relayed by ceo: "<verbatim quote>"` (ADR).
-3. Every material decision (product, architecture, ADR change) stops the flow and goes to the owner.
+3. Every material decision (product behavior the user sees, a new or changed ADR, a change to an Approved spec) stops the flow and goes to the owner; other technical questions follow Ground Rule 10.
 4. All agent files, specs, ADRs and reports are written in English.
 5. **Only the ceo moves cards between lists.** Every other agent communicates through card comments (REPORT format); the ceo moves the card according to the comment.
 6. Nobody archives or deletes cards without the owner's approval (enforced by .claude/hooks/trello-guard.mjs).
 7. Order: Approved spec -> Accepted ADRs -> contract -> cards. No contract change and no cards while any ADR the spec relies on is Proposed.
 8. REPORT comments are checked before posting by .claude/hooks/report-guard.mjs: dev DONE and cto DONE are rejected without the required output blocks, qa PASS without the output blocks and the Dev REPORT check line, and cto APPROVED without the Dev REPORT check line.
 9. Only cards owned by the current Trello user are run, and nothing reaches main except through a pull request merged by a human (Project Config > Card ownership, Git).
-10. For technical questions where the cto or pm gives a recommendation, follow it, record it, and list it in the SUMMARY under 'Decided by recommendation'. Stop and ask the owners only for: product behavior the user sees, changes to an Accepted ADR or Approved spec, pushes/PRs, and questions with no recommendation.
+10. For technical questions where the cto or pm gives a recommendation, follow it, record it, and list it in the SUMMARY under 'Decided by recommendation'. Stop and ask the owners only for: product behavior the user sees, changes to an Accepted ADR or Approved spec, pushes/PRs, and questions with no recommendation. Accepting a new ADR always stays an owner decision (Ground Rules 2 and 7).
 
 ## Card Template
 Every card description follows this template:
@@ -260,7 +260,7 @@ Reviewer: the other partner (Trello username)
 |---------|--------------|-----------------|
 | /idea <description> | pm writes Draft spec -> ceo shows open questions -> (approval) -> cto proposes ADRs -> (approval) -> cto writes contract and Backlog cards -> ceo shows board | after Draft, after ADRs, at the end |
 | /adopt | pm + cto read existing specs, ADRs, board -> docs/reports/adoption-report.md. No existing document is changed | at the end |
-| /run-card <ID> | check Owner + pull main -> pm (criteria) -> dev -> qa -> cto review -> pm (spec check) -> Done -> (approval) push + PR | at any decision, at the end |
+| /run-card <ID> | check Owner + pull main -> pm (criteria) -> dev -> qa -> cto review -> pm (spec check) -> Done -> (approval) push + PR | at any owner decision (Ground Rule 10), at the end |
 | /standup | ceo reports Done / In Progress / Blocked / awaiting owner decision | at the end |
 
 ## Card Lifecycle
