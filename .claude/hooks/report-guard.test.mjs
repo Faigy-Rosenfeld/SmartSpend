@@ -299,6 +299,29 @@ test("qa PASS with docs-only build line and no build block is accepted", () =>
 test("dev DONE with docs-only build line is rejected", () =>
   assertRejected(syntheticDone({ build: DOCS_ONLY_BUILD }), 'Build: missing "(exit N)"'));
 
+const syntheticCtoDone = (options) => syntheticDone(options).replace("SBX-900 | web-dev | DONE", "SBX-900 | cto | DONE");
+
+test("cto DONE with real output is accepted", () => assertAccepted(syntheticCtoDone()));
+
+test("cto DONE without fenced output is rejected", () =>
+  assertRejected(
+    "REPORT SBX-900 | cto | DONE\nBranch: chore/x @ abc1234\nTests: node --test (exit 0)\nBuild: npm run build (exit 0)\nLint: not configured: npm run lint",
+    "Tests: output is not in a fenced block",
+  ));
+
+test("cto DONE with (exit 1) is rejected", () => assertRejected(syntheticCtoDone({ testsExit: 1 }), "Tests: exit 1 is not 0"));
+
+test("cto DONE with docs-only build line is rejected like a dev DONE", () =>
+  assertRejected(syntheticCtoDone({ build: DOCS_ONLY_BUILD }), 'Build: missing "(exit N)"'));
+
+test("cto DONE does not need a Dev REPORT check line", () =>
+  assert.equal(validateReport(syntheticCtoDone()).errors.includes(DEV_CHECK_ERROR), false));
+
+test("cto APPROVED is still checked only for the dev check line", () => {
+  assertRejected(syntheticCtoApproved({ devCheck: "" }), DEV_CHECK_ERROR);
+  assertAccepted(syntheticCtoApproved());
+});
+
 test("non-gated comments are not checked", () => {
   assertUnchecked("CHANGES REQUESTED\nREPORT SBX-007 | cto | CHANGES REQUESTED\nSummary: missing output");
   assertUnchecked("FAIL\nREPORT SBX-007 | qa | FAIL\nTests: npm test (exit 1)");

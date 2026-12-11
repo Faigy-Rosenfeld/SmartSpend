@@ -6,6 +6,7 @@ const MIN_LINT_LINES = 1;
 
 const HEADER_PATTERN = /^REPORT\s+\S+\s*\|\s*(backend-dev|web-dev|android-dev|qa|cto)\s*\|\s*([A-Z]+)/m;
 const DEV_AGENTS = new Set(["backend-dev", "web-dev", "android-dev"]);
+const DONE_AGENTS = new Set([...DEV_AGENTS, "cto"]);
 const COUNT_LINE_PATTERN = /\b\d+\s+(passed|failed)\b/i;
 const DEV_CHECK_PATTERNS = [
   /^Dev REPORT check:\s*ok\s*\(\s*[^)]*[0-9a-f]{24}[^)]*\)/im,
@@ -27,7 +28,7 @@ export const findHeader = (text) => {
 
 const reportKind = (header) => {
   if (!header) return null;
-  if (DEV_AGENTS.has(header.agent) && header.keyword === "DONE") return "dev";
+  if (DONE_AGENTS.has(header.agent) && header.keyword === "DONE") return "dev";
   if (header.agent === "qa" && header.keyword === "PASS") return "qa";
   if (header.agent === "cto" && header.keyword === "APPROVED") return "cto";
   return null;
