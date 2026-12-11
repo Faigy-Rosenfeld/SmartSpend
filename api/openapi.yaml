@@ -1744,12 +1744,15 @@ components:
         totalIncomeMinor:
           allOf:
             - $ref: "#/components/schemas/AmountMinor"
-          description: Income of income-type categories plus positive `uncategorized` amounts.
+          description: |
+            Sum of `incomeByCategory`: income of income-type categories plus the sum of the positive
+            `uncategorized` amounts.
         totalExpensesMinor:
           allOf:
             - $ref: "#/components/schemas/AmountMinor"
           description: |
-            Spending of expense-type categories plus the spending side of `uncategorized`, as a positive
+            Sum of `spendingByCategory`: spending of expense-type categories other than `transfers` and
+            `uncategorized`, plus −(sum of the negative and zero `uncategorized` amounts), as a positive
             number for money out. Can be negative when refunds exceed all spending (a credit).
         netCashFlowMinor:
           allOf:
@@ -1762,18 +1765,30 @@ components:
         spendingByCategory:
           type: array
           description: |
-            One entry per expense-type category (system or custom, archived included) with at least one
-            transaction in the month, plus `uncategorized` when it has a negative or zero amount in the
-            month. `amountMinor` = −(sum of the category's amounts): positive for money out, negative when
-            refunds exceed purchases (a credit), 0 when they cancel out.
+            Spending per category (ADR-0016 §3). `transfers` and `uncategorized` do not follow the
+            expense-type rule below.
+            - Expense-type category (system or custom, archived included), except `transfers` and
+              `uncategorized`: one entry when it has at least one transaction in the month;
+              `amountMinor` = −(sum of the category's amounts): positive for money out, negative when
+              refunds exceed purchases (a credit), 0 when they cancel out.
+            - `uncategorized` (split by sign): one entry when it has at least one negative or zero-amount
+              transaction in the month (a zero row counts on the spending side, ADR-0018 §4);
+              `amountMinor` = −(sum of its negative and zero amounts). Its positive amounts are in
+              `incomeByCategory`, never netted here.
+            - `transfers`: never listed; its signed total is `transfersTotalMinor`.
           items:
             $ref: "#/components/schemas/CategoryAmount"
         incomeByCategory:
           type: array
           description: |
-            One entry per income-type category (system or custom, archived included) with at least one
-            transaction in the month, plus `uncategorized` when it has a positive amount in the month.
-            `amountMinor` = sum of the category's amounts (a negative amount reduces income).
+            Income per category (ADR-0016 §3).
+            - Income-type category (system or custom, archived included): one entry when it has at least
+              one transaction in the month; `amountMinor` = sum of the category's amounts (a negative
+              amount reduces income).
+            - `uncategorized` (split by sign): one entry when it has at least one positive transaction in
+              the month; `amountMinor` = sum of its positive amounts. Its negative and zero amounts are in
+              `spendingByCategory`, never netted here.
+            - `transfers`: never listed; its signed total is `transfersTotalMinor`.
           items:
             $ref: "#/components/schemas/CategoryAmount"
     PercentageChange:
