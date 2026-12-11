@@ -13,9 +13,9 @@
 // so this file uses only erasable TypeScript syntax and no relative imports.
 
 import * as XLSX from "xlsx";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 export interface FixtureFile {
   /** File name, lowercase kebab-case scenario name + extension (ADR-0014). */
@@ -448,6 +448,18 @@ function main(): void {
   }
 }
 
-if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === process.argv[1]) {
+/** True when this file is the script node was started with (robust to drive-letter case and symlinks). */
+function isMain(): boolean {
+  const entry = process.argv[1];
+  if (entry === undefined) return false;
+  try {
+    const self = realpathSync(fileURLToPath(import.meta.url));
+    return pathToFileURL(realpathSync(entry)).href === pathToFileURL(self).href;
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
   main();
 }
