@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 Card: $ARGUMENTS
 
-Run as the ceo. Read **Project Config** in `CLAUDE.md`. Only you move the card; every move gets a `MOVED` comment. Any `BLOCKED` or decision → move to `Blocked`, present the question to the owner, stop.
+Run as the ceo. Read **Project Config** in `CLAUDE.md`. Only you move the card; every move gets a `MOVED` comment. Any `BLOCKED` or owner decision (Ground Rule 10) → move to `Blocked`, present the question to the owner, stop.
 
 0. **Ownership and sync** — identify the current partner from the GitHub login (`gh api user --jq .login`) per Project Config > Card ownership (not Trello `get_me`), and read the card's `**Owner:**` line:
    - Owner empty (`—`, blank, or no Owner line): write `**Owner:** <partner>` into the card description, changing nothing else, comment `CLAIMED by <partner>`, then continue.
