@@ -238,7 +238,7 @@ Process changes (agent files, CLAUDE.md, settings): branch chore/<slug>, commit 
 5. **Only the ceo moves cards between lists.** Every other agent communicates through card comments (REPORT format); the ceo moves the card according to the comment.
 6. Nobody archives or deletes cards without the owner's approval (enforced by .claude/hooks/trello-guard.mjs).
 7. Order: Approved spec -> Accepted ADRs -> contract -> cards. No contract change and no cards while any ADR the spec relies on is Proposed.
-8. REPORT comments are checked before posting by .claude/hooks/report-guard.mjs: dev DONE, qa PASS and cto APPROVED are rejected without the required output blocks and Dev REPORT check line.
+8. REPORT comments are checked before posting by .claude/hooks/report-guard.mjs: dev DONE and cto DONE are rejected without the required output blocks, qa PASS without the output blocks and the Dev REPORT check line, and cto APPROVED without the Dev REPORT check line.
 9. Only cards owned by the current Trello user are run, and nothing reaches main except through a pull request merged by a human (Project Config > Card ownership, Git).
 
 ## Card Template

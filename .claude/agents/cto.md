@@ -22,6 +22,7 @@ Read **Project Config** in `CLAUDE.md` first for the stack, decisions directory,
   reason `missing command output`.
   An APPROVED comment is rejected by `.claude/hooks/report-guard.mjs` unless it has the "Dev REPORT check: ok (<comment id>)" line.
   Use `Dev REPORT check: n/a (human card)` instead only after checking that the card's Agent field is `human`.
+  A cto DONE comment is rejected by `.claude/hooks/report-guard.mjs` unless Tests and Build each have "(exit 0)" followed by a fenced block of real output, and Lint has the same or "not configured: <command>".
 - **Adopt mode:** read existing ADRs, contract and code layout; report missing ADRs, contract gaps and contradictions. Change no existing document.
 
 ## Forbidden
