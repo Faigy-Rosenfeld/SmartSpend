@@ -37,6 +37,7 @@ Tool choices below follow Q17. Versions, config details, command names and the S
 - **Redocly CLI** lints `api/openapi.yaml`: `npx @redocly/cli lint api/openapi.yaml` (already allowed in `.claude/settings.json`).
 - `@redocly/cli` is a pinned root devDependency, so `npx` uses the locked version, not the latest download.
 - `redocly.yaml` at the root uses the `recommended` ruleset; any rule turned off is listed with a one-line reason in that file.
+  *Amended by ADR-0019 §4: `operation-4xx-response` stays on; only `GET /api/v1/health` is excepted, through `.redocly.lint-ignore.yaml`, with the reason in `redocly.yaml`.*
 - The contract must lint with zero errors before a contract PR is reviewed; CI runs the same command (ADR-0005 "contract check"). S1-05 adds the command to Project Config.
 
 ### Secret scanning: gitleaks (owner change d)

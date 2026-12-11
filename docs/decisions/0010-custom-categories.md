@@ -16,6 +16,7 @@
   - System category → its key, e.g. `groceries`.
   - Custom category → `c_<ObjectId>`, e.g. `c_665f1a…`.
 - `GET /api/v1/categories` returns system and the user's custom categories in one list, each with `id`, `kind` (`system` | `custom`), `type`, display data, and `archived`.
+  *Amended by ADR-0019 §3: system categories have no `name` field (translated by key); `color` accepts only the ADR-0017 names and cannot be cleared with `null`.*
 
 ### Rules
 - **Name:** 1–40 characters after trimming; unique among the user's non-archived custom categories (case-insensitive). Shown exactly as typed — **never translated** — and rendered with `dir="auto"`.
@@ -38,6 +39,8 @@
 | POST | `/api/v1/categories` | Create a custom category |
 | PATCH | `/api/v1/categories/:id` | Rename, change type or color, archive / restore |
 | DELETE | `/api/v1/categories/:id` | Delete an unused custom category |
+
+*Amended by ADR-0019 §1: POST returns 201 with the created category, PATCH returns 200 with the updated category, DELETE returns 204 with no body.*
 
 ## Consequences
 - Category display everywhere (list, correction picker, dashboard, later PDF) must handle both kinds: system → translation key, custom → raw name.
