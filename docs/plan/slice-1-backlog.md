@@ -18,7 +18,7 @@ Cards **link** to specs and ADRs; they do not copy requirements. If a card and a
 | S1-02 | Create synthetic Isracard fixtures + `*.expected.json` | faigyrosenfeld | `server` | S1-01, S1-05 | ADR-0007 §Consequences, ADR-0018 §Consequences, ADR-0003, ADR-0014, ADR-0020 (adds the vendored SheetJS CE 0.20.3 per ADR-0020) |
 | S1-03 | Monorepo skeleton: npm workspaces, TypeScript, ESLint + Prettier, Docker Compose Mongo 7, CI with gitleaks | odelianakache | `infra` | S1-04 | Spec 10 §6, ADR-0005, ADR-0014, ADR-0015 |
 | S1-04 | `CLAUDE.md` + agent definitions (`.claude/agents/`) | odelianakache | `docs` `infra` | — | AI_IMPLEMENTATION_GUIDE |
-| S1-23 | Verify the refund row, non-ILS charge row and multi-section export formats when real ones appear | faigyrosenfeld | `decision` `docs` | S1-01 | ADR-0016 §3, ADR-0007 (§Parsing: non-ILS charge rejected), ADR-0018 (Q3.2: second section with a different charge date, or with no charge-date line of its own, rejected), ADR-0003, Spec 02 (Sign rule B7, AC-02.12), `server/test/fixtures/isracard/TEMPLATE.md` §2, §6.2, §6.3 |
+| S1-23 | Verify the refund row, non-ILS charge row and multi-section export formats when real ones appear; check the total row against a real export with a rejected or non-ILS row and decide on a total-row check; check the D/F symbols of a real foreign-currency row (structure only, invented values) | faigyrosenfeld | `decision` `docs` | S1-01 | ADR-0016 §3, ADR-0007 (§Parsing: non-ILS charge rejected), ADR-0018 (Q3.2: second section with a different charge date, or with no charge-date line of its own, rejected), ADR-0021 §3 (total row: no check in slice 1, revisit), ADR-0022 §1 (D/F symbol table assumed), ADR-0003, Spec 02 (Sign rule B7, AC-02.12), `server/test/fixtures/isracard/TEMPLATE.md` §2, §6.2, §6.3 |
 
 ## 1. Contract
 
@@ -36,7 +36,7 @@ Cards **link** to specs and ADRs; they do not copy requirements. If a card and a
 | S1-07 | Fastify app: config, pino redaction, error format, `/health` | odelianakache | `server` | S1-03, S1-05 | ADR-0005, ADR-0012, Spec 09 |
 | S1-08 | Auth: register, login, logout, `/auth/me`; Argon2id; sessions with bearer token; rate limits | odelianakache | `server` | S1-05, S1-07 | Spec 01, ADR-0004 |
 | S1-09 | Categories API: system list + custom CRUD/archive | odelianakache | `server` | S1-08 | ADR-0010, ADR-0008, ADR-0017 |
-| S1-10 | Import adapter interface + Isracard Excel parser | faigyrosenfeld | `server` | S1-02, S1-07 | ADR-0007, ADR-0014, ADR-0018 |
+| S1-10 | Import adapter interface + Isracard Excel parser | faigyrosenfeld | `server` | S1-02, S1-07 | ADR-0007, ADR-0014, ADR-0018, ADR-0021, ADR-0022 |
 | S1-11 | Imports API: import sources (`GET`/`POST /import-sources`), upload → preview, commit, cancel, history (`GET /imports`, `GET /imports/{id}`), duplicates, lazy 24h expiry | faigyrosenfeld | `server` | S1-08, S1-10 | Spec 02, ADR-0007, ADR-0013, ADR-0018 |
 | S1-12 | Categorization pipeline (user rule → transfer keywords → merchant list → AI stub → uncategorized): shared normalization, whole-word longest-match merchant list, whole-description transfer keywords, user rules | odelianakache | `server` | S1-09, seed-file PR | Spec 03, ADR-0008, ADR-0016 |
 | S1-13 | Transactions API: list (`GET /transactions`: month, category, uncategorized, cursor pagination), correction (`PATCH /transactions/{id}`, category only) that creates/replaces/removes the user rule | odelianakache | `server` | S1-11, S1-12 | Spec 03, 08, ADR-0012, ADR-0016 |
