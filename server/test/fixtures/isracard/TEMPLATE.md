@@ -39,7 +39,7 @@ The parser must find blocks by their text, not by fixed row numbers.
 Parser rules:
 - Header row = the row whose cells equal the eight header texts in §3.
 - Transaction rows = every row after the header row until the row whose column B starts with `סה"כ`.
-- The total row is **not** a transaction. It can be used as a checksum: sum of column E of all transaction rows = total.
+- The total row is **not** a transaction. **Decided in ADR-0021 §2, §3:** its E cell is the sum of column E of every transaction row whose E is an ILS number (F = `₪` and E converts to agorot by ADR-0018 §6), rejected rows included; a row whose E is not an ILS number (non-`₪` F, non-decimal text, empty) is left out. This is an assumption until S1-23 sees a real export with a rejected or non-ILS row. The parser does **not** check it in slice 1 (ADR-0021 §3); it only recognizes the total row to end the transaction rows.
 - H5 is text with `₪` and a thousands comma; it is not needed for import.
 - Domestic and foreign transactions are **in the same section**; there is no separate foreign section. A foreign transaction is marked only by column H = `אתר חו"ל`.
 - Only one section (`עסקאות למועד חיוב`) appeared. **Open (to verify):** whether an export can contain more than one section (for example a second charge date), and whether a second section has its own charge-date line. Verified under follow-up card S1-23. Treat any second header row as a new section with the same columns. **Decided in ADR-0018 §2:** until a real multi-section export is seen, a file whose second section (a second header row) has a different charge date, or has no charge-date line of its own, is rejected as a whole with `IMPORT_FILE_UNREADABLE`.
@@ -59,7 +59,7 @@ Parser rules:
 
 Notes:
 - Amount cells are real numbers. Whole amounts are stored as integers (`50`), others as decimals (`12.3`). The `₪` sign is **not** in the amount cell; the currency is in columns D and F.
-- Currency is a symbol (`₪`), not an ISO code. Map `₪` → `ILS`. Other symbols were not observed (see §6, item 3).
+- Currency is a symbol (`₪`), not an ISO code. Map `₪` → `ILS`. Other symbols were not observed (see §6, item 3). **Decided in ADR-0022 §1** (D and F trimmed, direction marks stripped, matched exactly): `₪` → `ILS`, `$` → `USD`, `€` → `EUR`; any other value is an unknown symbol. `$` and `€` are still assumed until S1-23.
 
 ## 3a. Sign convention (mapping to ADR-0006)
 
@@ -101,7 +101,7 @@ Important: the `הנחה` row is a **waived fee** (the card fee was charged at f
 
 1. **Purchase date (column A):** displayed as `DD.MM.YY`: day and month with leading zeros, dot separators, two-digit year (invented example: `05.01.00`). The cell type is **text**, not an Excel date cell (checked in the original export). The parser reads the text `DD.MM.YY` as day, month and year 20YY.
 2. **Refunds:** not observed in any available export. **Assumption until a real refund is seen:** a refund is a row with a **negative** amount in C and E, in the same columns, dated with the refund's own date in **column A** (`תאריך רכישה`) (ADR-0016 §3). The parser treats a negative charged amount as a refund. Follow-up card S1-23 (PR #16): "Verify the refund row format when a real refund appears."
-3. **Foreign currency:** all sample rows are in `₪`. When a purchase is charged in another currency, D/F probably show another symbol (`$`, `€`). Not observed; the format of a non-ILS charge row is an assumption, verified under S1-23.
+3. **Foreign currency:** all sample rows are in `₪`. When a purchase is charged in another currency, D/F probably show another symbol (`$`, `€`). Not observed; the format of a non-ILS charge row is an assumption, verified under S1-23. **Symbol table decided in ADR-0022 §1, still assumed until S1-23:** `₪` → `ILS`, `$` → `USD`, `€` → `EUR`. F not `₪` → `ROW_NON_ILS_CHARGE` (ADR-0022 §2); D = `$` or `€` on a `₪` row fills the original amount and currency (ADR-0022 §3); an unknown or empty D on a `₪` row keeps the row without original fields (ADR-0022 §4).
 4. **Installments — decided in ADR-0018 §1–§3.** Import E (`סכום חיוב`, this month's charge), as in ADR-0007; each month's installment row is a separate transaction. Installment rows of one purchase share a voucher number, so the duplicate fingerprint is voucher **and** installment number (ADR-0018 §1). An installment row is dated with the file's charge date (H6 day and month, C2 year); the purchase date (column A) is stored as `purchaseDate` (ADR-0018 §2, §3).
 5. **Waived-fee rows (E = 0) — decided in ADR-0018 §4.** Imported as a zero-amount transaction, so the row count matches the file and the user sees the waived fee.
 6. **Amount precision — decided in ADR-0018 §6.** Amount cells are Excel decimal numbers (floating point); ADR-0006 forbids floating-point money math. Each amount cell is converted once, in the parser, to integer agorot by the rounding rule in ADR-0018 §6.
