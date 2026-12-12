@@ -1,5 +1,6 @@
 import { Ajv } from "ajv";
 import {
+  MongoClientClosedError,
   MongoNetworkError,
   MongoNotConnectedError,
   MongoOperationTimeoutError,
@@ -50,9 +51,6 @@ const appWithRoutes = async (logStream?: ReturnType<typeof captureLogs>["stream"
   });
   app.get(`${API_PREFIX}/test/rate-limited`, () => {
     throw new AppError({ status: 429, code: "RATE_LIMITED", retryAfter: 30 });
-  });
-  app.get(`${API_PREFIX}/test/mongo-down`, () => {
-    throw new MongoNetworkError(SECRET);
   });
   app.get(`${API_PREFIX}/test/throw-null`, () => {
     // eslint-disable-next-line @typescript-eslint/only-throw-error
@@ -165,6 +163,7 @@ describe("AC-7 error envelope mapping", () => {
     ["MongoNotConnectedError", () => new MongoNotConnectedError(SECRET)],
     ["MongoOperationTimeoutError", () => new MongoOperationTimeoutError(SECRET)],
     ["MongoTopologyClosedError", () => new MongoTopologyClosedError(SECRET)],
+    ["MongoClientClosedError", () => new MongoClientClosedError()],
   ])("maps %s from a handler to 503 SERVICE_UNAVAILABLE", async (_name, makeError) => {
     const app = registry.create();
     app.get(`${API_PREFIX}/test/db-down`, () => {

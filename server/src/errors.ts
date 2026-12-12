@@ -1,5 +1,6 @@
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
+  MongoClientClosedError,
   MongoNetworkError,
   MongoNotConnectedError,
   MongoOperationTimeoutError,
@@ -113,7 +114,8 @@ const isDatabaseUnavailable = (error: unknown): boolean =>
   error instanceof MongoNetworkError ||
   error instanceof MongoNotConnectedError ||
   error instanceof MongoOperationTimeoutError ||
-  error instanceof MongoTopologyClosedError;
+  error instanceof MongoTopologyClosedError ||
+  error instanceof MongoClientClosedError;
 
 interface Mapped {
   status: number;
