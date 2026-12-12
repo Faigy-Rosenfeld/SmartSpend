@@ -34,6 +34,7 @@ The exact layout must be confirmed from a **real export downloaded by a team mem
     *Amended by ADR-0018 §4, §6: each amount cell (columns C and E, and the total row's E cell) is converted once to integer agorot by the ADR-0018 §6 rounding rule before any math; a charged amount of 0 is accepted and stored as the integer `0`, never `-0`.*
   - `originalAmountMinor` / `originalCurrency` ← transaction amount and currency, when different from the charge (informational only).
     *Amended by ADR-0018 §5: filled only when the transaction currency (column D) differs from the charged currency (column F), with the same sign flip as `amountMinor`; not filled for installment rows or waived-fee rows.*
+    *See ADR-0022: the D and F symbols map to ISO 4217 codes by the ADR-0022 §1 table; an unknown or empty D on a `₪` row keeps the row and fills no original fields (ADR-0022 §4).*
   - `reference` ← voucher number, when present.
   - *Amended by ADR-0018 §1: `installmentNumber` and `installmentCount` (N and M of an installment row; null for regular rows) are stored on pending rows and transactions, not returned by the API in slice 1.*
 - *Amended by ADR-0018 §1: a row is an **installment row** when the first line of column H (trimmed, direction marks stripped) matches exactly `תשלום <digits> מתוך <digits>`; any other column H makes it a regular row. An installment row with N < 1, M < 1 or N > M is rejected with `ROW_INVALID_INSTALLMENT` (ADR-0012).*

@@ -65,6 +65,7 @@ No contract (`api/openapi.yaml`) and no server code exist yet (S1-05, S1-10 and 
 ### 5. Original amount fields (Q9)
 - `originalAmountMinor` / `originalCurrency` (ADR-0007) are filled **only when the transaction currency (column D) differs from the charged currency (column F)**. They are not filled for installment rows (C ≠ E in ILS) or waived-fee rows (C ≠ 0 in ILS).
 - `originalAmountMinor` uses the same sign flip as `amountMinor`.
+  *Amended by ADR-0022: the D/F comparison uses the ISO 4217 codes of the ADR-0022 §1 symbol table (`₪` → `ILS`, `$` → `USD`, `€` → `EUR`); a non-`₪` F rejects the row with `ROW_NON_ILS_CHARGE` (ADR-0022 §2); an unknown or empty D on a `₪` row fills no original fields (ADR-0022 §4).*
 
 ### 6. Amount precision (Isracard amount cells)
 - Isracard amount cells — column C (`סכום עסקה`), column E (`סכום חיוב`) and the total row's E cell (TEMPLATE.md §2) — are Excel numbers (floating point).
@@ -73,6 +74,7 @@ No contract (`api/openapi.yaml`) and no server code exist yet (S1-05, S1-10 and 
 - **More than 2 decimals (Q12 a).** A numeric cell whose shortest decimal text has more than 2 decimals (for example `12.345`) is rounded by the same rule, not rejected. Binary noise (for example `12.300000000000001`) is removed by the same rounding.
 - **Text cells (Q12 b).** A C or E cell that is text instead of a number (not observed) is accepted when it is plain decimal text (optional minus sign, optional thousands commas) and converted with the same rounding; any other text → `ROW_INVALID_AMOUNT` (ADR-0012).
 - **Total row (Q12 c).** The total row's E cell is converted with the same rule before it is compared with the integer sum of the transaction rows.
+  *Amended by ADR-0021 §2, §3: the total row holds the sum of column E of every transaction row whose E is an ILS number, rejected rows included (ADR-0021 §2); in slice 1 the parser does not compare it with the transaction rows and rejects nothing on a mismatch (ADR-0021 §3); if the cell is read at all, it is converted by this rule.*
 - The conversion happens once, in the parser (S1-10), on the raw cell value; every later step (sign flip, `-0` rule of §4, fingerprint, totals, checksum) works on the integer.
 
 ## Owner answers (record)
@@ -108,6 +110,7 @@ No contract (`api/openapi.yaml`) and no server code exist yet (S1-05, S1-10 and 
 - Installments count in the month they are charged; regular purchases, refunds and waived fees keep counting in the month of column A.
 - A file whose billing month cannot be established without guessing (C2/H6 missing, unreadable or disagreeing; a second section with another charge date or with no charge-date line of its own) is rejected as a whole with `IMPORT_FILE_UNREADABLE`.
 - Waived fees appear as transactions of 0 ₪; totals are unchanged; the row counts match the file (AC-02.19), and the total-row checksum of TEMPLATE.md §2 still holds.
+  *Amended by ADR-0021 §2, §3: a waived-fee row adds 0 to the total row's ADR-0021 §2 sum; the total row is not checked in slice 1.*
 - Amounts are exact: each C and E cell (and the total row's E cell) becomes integer agorot once, in the parser; no floating-point value reaches sums, fingerprints or the database (ADR-0006).
 - New fixtures (S1-02): a purchase in 3 installments across three consecutive monthly files with one voucher (installment 1, 2, 3 including the `תשלום אחרון` second line), each dated with its file's charge date; the re-import of one of those files; a malformed installment text (N > M) → `ROW_INVALID_INSTALLMENT`; a waived-fee row; files rejected with `IMPORT_FILE_UNREADABLE` for a missing H6, a missing C2 and a C2/H6 month mismatch, a two-section file with different charge dates and a two-section file whose second section has no charge-date line; amount cells whose float value is not exact in binary (`12.3`, `0.1`), a whole amount (`50`), a half (`0.125`, `-0.125`) and a 3-decimal value; a plain-text amount cell and an invalid text amount cell.
 - S1-10 (parser) recognizes installment rows, reads the file's charge date and validates C2/H6, fills `transactionDate` and `purchaseDate`, accepts a charged amount of 0, converts amount cells per §6 and fills the original-amount fields per §5. S1-11 (imports API) uses the new fingerprints in both the upload and the commit re-check (ADR-0013) and stores the new fields. S1-05 (contract) documents that `amountMinor` may be 0, the new row reason `ROW_INVALID_INSTALLMENT`, and the new `IMPORT_FILE_UNREADABLE` cases; it does not expose `purchaseDate`, `installmentNumber` or `installmentCount`.

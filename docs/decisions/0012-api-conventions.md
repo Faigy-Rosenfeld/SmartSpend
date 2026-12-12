@@ -74,7 +74,7 @@ Every error response (4xx and 5xx) has this body:
 | 409 | `IMPORT_SOURCE_LIMIT_REACHED` | Creating more sources than the limit | ADR-0013 |
 | 413 | `IMPORT_FILE_TOO_LARGE` | Upload over 5 MB | ADR-0007 |
 | 422 | `IMPORT_TOO_MANY_ROWS` | File has more than 10,000 transaction rows | ADR-0007 |
-| 422 | `IMPORT_UNSUPPORTED_TEMPLATE` | Not an unedited Isracard export | ADR-0007 |
+| 422 | `IMPORT_UNSUPPORTED_TEMPLATE` | Not an unedited Isracard export. *Amended by ADR-0021 §1: also a readable workbook without the `פירוט עסקאות` worksheet or without the Isracard header row; this check runs before the file-level `IMPORT_FILE_UNREADABLE` checks of ADR-0018 §2.* | ADR-0007, ADR-0021 |
 | 422 | `IMPORT_MACRO_ENABLED_FILE` | Macro-enabled workbook (`.xlsm`) detected by content | ADR-0007 |
 | 422 | `IMPORT_FILE_UNREADABLE` | Corrupted or unreadable file. *Amended by ADR-0018 §2: also an Isracard file whose C2 or H6 is missing or unreadable, whose H6 month differs from the C2 month, or that has a second section with a different charge date or with no charge-date line of its own.* | ADR-0007 fixture list, ADR-0018 |
 | 409 | `IMPORT_EXPIRED` | Commit or cancel of an import whose 24-hour preview window has passed | ADR-0013 |
