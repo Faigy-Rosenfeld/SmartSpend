@@ -340,6 +340,7 @@ describe("expected.json files", () => {
         "domestic-and-foreign",
         "refund",
         "non-ils-charge",
+        "foreign-currency",
         "identical-rows",
         "normal-month-reimport",
         "installment-month-1",
@@ -365,12 +366,14 @@ describe("expected.json files", () => {
     );
   });
 
-  it("name their own scenario and mark the assumed refund and non-ILS formats", () => {
+  it("name their own scenario and mark the assumed refund, non-ILS and foreign-currency formats", () => {
     for (const s of scenarios) expect(expectedOf(s).scenario).toBe(s);
     expect(expectedOf("refund").assumed).toBe(true);
     expect(expectedOf("non-ils-charge").assumed).toBe(true);
     expect(expectedOf("refund").assumedNote).toMatch(/S1-23/);
     expect(expectedOf("non-ils-charge").assumedNote).toMatch(/S1-23/);
+    expect(expectedOf("foreign-currency").assumed).toBe(true);
+    expect(expectedOf("foreign-currency").assumedNote).toMatch(/S1-23/);
   });
 
   it("hold card digits and the cardholder name nowhere", () => {
@@ -435,7 +438,10 @@ describe("expected.json files", () => {
         expect(r.currency).toBe("ILS");
         expect(r.transactionDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(r.purchaseDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-        expect(r.originalAmountMinor).toBeUndefined(); // no row has column D different from F
+        // original fields only where ADR-0022 §3 fills them (foreign-currency); checked below
+        expect(r.originalAmountMinor === undefined).toBe(r.originalCurrency === undefined);
+        if (r.originalCurrency !== undefined) expect(r.originalCurrency).toMatch(/^[A-Z]{3}$/);
+        if (scenario !== "foreign-currency") expect(r.originalAmountMinor).toBeUndefined();
         expect(typeof r.reference === "string" ? r.reference : "").toMatch(/^(\d{9})?$/);
       }
 
@@ -458,6 +464,15 @@ describe("expected.json files", () => {
         const [dd, mm, yy] = text(ws, r.rowNumber, 0).split(".");
         expect(r.purchaseDate).toBe(`20${yy}-${mm}-${dd}`);
         expect(r.amountMinor).toBe(-agorot(cellAt(ws, r.rowNumber, 4) as XLSX.CellObject) + 0);
+        if (scenario === "foreign-currency") {
+          // ADR-0022 §3/§4: F = ₪; D = $ or € fills the original fields from column C, any other D none
+          expect(text(ws, r.rowNumber, 5)).toBe("₪");
+          const code = { "₪": undefined, $: "USD", "€": "EUR" }[text(ws, r.rowNumber, 3)];
+          expect(r.originalCurrency).toBe(code);
+          expect(r.originalAmountMinor).toBe(
+            code === undefined ? undefined : -agorot(cellAt(ws, r.rowNumber, 2) as XLSX.CellObject) + 0,
+          );
+        }
         const installment = /^תשלום (\d+) מתוך (\d+)(\n|$)/.exec(text(ws, r.rowNumber, 7));
         if (installment === null) {
           expect(r.installmentNumber).toBeNull();

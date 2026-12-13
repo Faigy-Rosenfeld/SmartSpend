@@ -1,0 +1,19 @@
+{
+  "scenario": "foreign-currency",
+  "description": "Three rows charged in ILS (F = ₪) whose transaction currency D is $, € or an invented unknown symbol (¤). ADR-0022 §3: D = $ and D = € fill originalCurrency (USD, EUR) and originalAmountMinor (column C, sign flipped); §4: an unknown D keeps the row on its ILS charge and omits the original fields. All four rows are accepted. The total row is the sum of column E of every row (all four are ILS numbers): 45 + 72.50 + 60.25 + 36 = 213.75 (ADR-0021 §2).",
+  "result": "preview",
+  "assumed": true,
+  "assumedNote": "The format of a foreign-currency row (symbols $ and € in D with F = ₪) is an assumption (TEMPLATE.md §6 item 3, ADR-0022 §1) until a real one is seen (S1-23). The symbol ¤ is invented and is not in the symbol table.",
+  "chargeDate": "2000-01-15",
+  "importAfter": [],
+  "counts": { "totalRows": 4, "accepted": 4, "rejected": 0, "duplicates": 0 },
+  "dateRange": { "from": "2000-01-02", "to": "2000-01-08" },
+  "totalRowAgorot": 21375,
+  "rows": [
+    { "rowNumber": 11, "outcome": "accepted", "transactionDate": "2000-01-02", "purchaseDate": "2000-01-02", "description": "סופר דוגמה", "amountMinor": -4500, "currency": "ILS", "reference": "430250111", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 12, "outcome": "accepted", "transactionDate": "2000-01-04", "purchaseDate": "2000-01-04", "description": "EXAMPLE ABROAD SHOP", "amountMinor": -7250, "currency": "ILS", "reference": "430250112", "originalAmountMinor": -2000, "originalCurrency": "USD", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 13, "outcome": "accepted", "transactionDate": "2000-01-06", "purchaseDate": "2000-01-06", "description": "EXAMPLE EURO SHOP", "amountMinor": -6025, "currency": "ILS", "reference": "430250113", "originalAmountMinor": -1550, "originalCurrency": "EUR", "installmentNumber": null, "installmentCount": null },
+    { "rowNumber": 14, "outcome": "accepted", "transactionDate": "2000-01-08", "purchaseDate": "2000-01-08", "description": "EXAMPLE OTHER SHOP", "amountMinor": -3600, "currency": "ILS", "reference": "430250114", "installmentNumber": null, "installmentCount": null }
+  ],
+  "rejectedRows": []
+}

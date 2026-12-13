@@ -318,6 +318,21 @@ export function buildFixtures(): FixtureFile[] {
         total: 74.5,
       }),
     ),
+    // Assumed format until S1-23 verifies it (ADR-0022): charged in ILS (F = ₪) while D holds $, € or
+    // an invented unknown symbol (¤, not in the ADR-0022 table).
+    x(
+      "foreign-currency",
+      month({
+        ...JAN_2000,
+        txs: [
+          tx("02.01.00", "סופר דוגמה", 45, "430250111"),
+          tx("04.01.00", "EXAMPLE ABROAD SHOP", 20, "430250112", { d: "$", e: 72.5, h: FOREIGN_SITE }),
+          tx("06.01.00", "EXAMPLE EURO SHOP", 15.5, "430250113", { d: "€", e: 60.25, h: FOREIGN_SITE }),
+          tx("08.01.00", "EXAMPLE OTHER SHOP", 10, "430250114", { d: "¤", e: 36, h: FOREIGN_SITE }),
+        ],
+        total: 213.75,
+      }),
+    ),
     x(
       "identical-rows",
       month({
