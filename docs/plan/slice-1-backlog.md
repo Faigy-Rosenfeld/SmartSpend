@@ -61,6 +61,8 @@ Cards **link** to specs and ADRs; they do not copy requirements. If a card and a
 
 Every Android card: every UI element has a content description (TalkBack label); no text summaries in slice 1 (ADR-0016 §Consequences).
 
+S1-16 to S1-21 are Hebrew only until S1-26: ADR-0023 §5 lists which English parts of their acceptance criteria are deferred.
+
 | Card | Title | Owner | Labels | Depends on | Links |
 |---|---|---|---|---|---|
 | S1-16 | Android shell: Gradle project (min SDK 26), Compose + Material 3, Hilt, navigation, Hebrew strings + RTL (Hebrew only until after the demo), debug/release base URL, CI build | faigyrosenfeld | `android` | S1-03 | ADR-0011, ADR-0002, ADR-0015, ADR-0023 |
@@ -69,7 +71,7 @@ Every Android card: every UI element has a content description (TalkBack label);
 | S1-19 | Import flow: choose/create source → pick file (system picker) → upload → preview (counts, rejected rows, sample) → confirm or cancel; import history screen | faigyrosenfeld | `android` | S1-11, S1-17 | Spec 02, ADR-0007, ADR-0013 |
 | S1-20 | Transactions list (filters, paging) + correct category (system and custom), with "future imports from this merchant will use this category" note | odelianakache | `android` | S1-13, S1-18 | Spec 03, 08, ADR-0012, ADR-0016 |
 | S1-21 | Dashboard: totals, transfers total line, one chart of the month's category totals (Vico) + category list, credit display (label per language: "Credit" in English, "זיכוי" in Hebrew), month picker (from `firstMonth`), comparison (RTL-safe) | faigyrosenfeld | `android` | S1-14, S1-17 | Spec 04, ADR-0009, ADR-0016 |
-| S1-26 | After the demo: English strings, language switch and saved choice | — (to be agreed) | `android` | S1-16, S1-17, S1-22 | ADR-0002, ADR-0012, ADR-0023 |
+| S1-26 | After the demo: English strings, language switch and saved choice | — | `android` | S1-16, S1-17, S1-22 | ADR-0002, ADR-0012, ADR-0023 |
 
 **S1-16 split into three PRs on the same card (owner decisions 2026-12-17, faigyrosenfeld: "Split approved."; later the same day the language PR was dropped, Hebrew only until after the demo, ADR-0023 §5):** they come after PR 0 (docs only, branch `docs/s1-16-adr-0023`), run in order, and each depends on the one before. PR 1 starts only after ADR-0023 is Accepted.
 
@@ -77,7 +79,7 @@ Every Android card: every UI element has a content description (TalkBack label);
 2. PR 2 on branch `s1-16b-hilt-navigation`: Hilt, navigation, app scaffold with top bar, theme, placeholder home screen.
 3. PR 3 on branch `s1-16c-network-base-url`: base URL per build variant, debug-only cleartext and local-network permission, `X-App-Version` header, health call from the debug build.
 
-**S1-26 (after the demo, owner decision 2026-12-17):** English strings for every Android screen built by then, the language switch, and the saved choice (ADR-0002, ADR-0023 §5). It also covers the language rules of ADR-0012 that need a switch: apply the account's language at sign-in and send `PATCH /auth/me` on a change. It is not part of the demo, so S1-22 does not wait for it. The owner is agreed by both partners before it starts.
+**S1-26 (after the demo, owner decision 2026-12-17):** English strings for every Android screen built by then, the language switch, the saved choice, and every other item that ADR-0023 §5 defers (ADR-0002). It also covers the language rules of ADR-0012 that need a switch: apply the account's language at sign-in and send `PATCH /auth/me` on a change. It is not part of the demo, so S1-22 does not wait for it. Its owner is decided after the demo.
 
 ## 4. Finish
 
