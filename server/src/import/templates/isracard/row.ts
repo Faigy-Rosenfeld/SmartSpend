@@ -6,7 +6,12 @@ import type { ImportRow, RowReason } from "../../adapter.js";
 import { convertAmount, flipSign } from "./amount.js";
 import { clean, COL, isRealDate, iso, textAt, type Sheet, cellAt } from "./layout.js";
 
-const SYMBOLS: Record<string, string> = { "₪": "ILS", $: "USD", "€": "EUR" }; // ADR-0022 §1
+// ADR-0022 §1; a Map, so inherited names such as "constructor" are never symbols
+const SYMBOLS = new Map([
+  ["₪", "ILS"],
+  ["$", "USD"],
+  ["€", "EUR"],
+]);
 const INSTALLMENT = /^תשלום (\d+) מתוך (\d+)$/;
 const DATE = /^(\d{2})\.(\d{2})\.(\d{2})$/;
 
@@ -32,7 +37,7 @@ export function parseRow(sheet: Sheet, rowNumber: number, chargeDate: string): R
   }
   const purchaseDate = iso(2000 + Number(date[3]), Number(date[2]), Number(date[1]));
 
-  if (SYMBOLS[text(COL.f)] !== "ILS") return reject("ROW_NON_ILS_CHARGE");
+  if (SYMBOLS.get(text(COL.f)) !== "ILS") return reject("ROW_NON_ILS_CHARGE");
 
   const cell = (col: number): number | null => {
     const c = cellAt(sheet, rowNumber, col);
@@ -63,7 +68,7 @@ export function parseRow(sheet: Sheet, rowNumber: number, chargeDate: string): R
   const reference = text(COL.voucher);
   if (reference !== "") row.reference = reference;
   // ADR-0022 §3/§4: D = $ or € fills the original fields; D = ₪, unknown or empty fills none
-  const original = SYMBOLS[text(COL.d)];
+  const original = SYMBOLS.get(text(COL.d));
   if (original !== undefined && original !== "ILS") {
     row.originalAmountMinor = flipSign(transacted);
     row.originalCurrency = original;

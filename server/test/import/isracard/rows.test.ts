@@ -241,6 +241,24 @@ describe("currency symbols (AC-S1-10.15, ADR-0022)", () => {
     },
   );
 
+  it.each(["toString", "constructor", "__proto__", "hasOwnProperty"])(
+    "an inherited object name as D (%s) is unknown, not a symbol",
+    (d) => {
+      const { rows, rejected } = sym(d, "₪");
+      expect(rejected).toEqual([]);
+      expect(rows[0]).toMatchObject({ amountMinor: -7250 });
+      expect(rows[0]).not.toHaveProperty("originalCurrency");
+      expect(rows[0]).not.toHaveProperty("originalAmountMinor");
+    },
+  );
+
+  it.each(["toString", "constructor", "__proto__"])(
+    "an inherited object name as F (%s) -> ROW_NON_ILS_CHARGE",
+    (f) => {
+      expect(sym("₪", f).rejected).toEqual([{ rowNumber: 11, reason: "ROW_NON_ILS_CHARGE" }]);
+    },
+  );
+
   it("D = $ with a refund keeps the sign flip on the original amount", () => {
     const { rows } = only(tx("02.01.00", "חנות", -20, { d: "$", e: -72.5 }));
     expect(rows[0]).toMatchObject({
