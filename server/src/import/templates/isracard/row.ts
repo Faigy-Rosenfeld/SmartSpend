@@ -51,7 +51,16 @@ export function parseRow(sheet: Sheet, rowNumber: number, chargeDate: string): R
   const installment = INSTALLMENT.exec(firstLine);
   const number = Number(installment?.[1]);
   const count = Number(installment?.[2]);
-  if (installment !== null && !(number >= 1 && count >= 1 && number <= count)) {
+  if (
+    installment !== null &&
+    !(
+      Number.isSafeInteger(number) &&
+      Number.isSafeInteger(count) &&
+      number >= 1 &&
+      count >= 1 &&
+      number <= count
+    )
+  ) {
     return reject("ROW_INVALID_INSTALLMENT");
   }
 
