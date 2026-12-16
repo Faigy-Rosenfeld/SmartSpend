@@ -17,7 +17,8 @@ They do support both, so this ADR uses them.
 
 ### 1. JDK and bytecode
 - **JDK 25** runs Gradle and compiles the code, on both partners' computers and in CI.
-- The Gradle Java toolchain is set to 25. No toolchain resolver plugin is added, so Gradle does not download a JDK.
+- **Fallback: JDK 21.** Owner decision (faigyrosenfeld, 2026-12-17, verbatim): "if JDK 25 fails in CI or on Odelia's machine, the fallback is JDK 21 (not 17, because of the AGP 9.3 lint crash)." Both computers, CI and the toolchain setting then move to 21 together, in one PR. The versions in §3 and the bytecode target of 17 do not change. The switch needs no new ADR; the error that caused it is recorded on the card.
+- The Gradle Java toolchain is set to 25 (21 after the fallback). No toolchain resolver plugin is added, so Gradle does not download a JDK.
 - **Java and Kotlin bytecode target: 17.** The JDK that builds the app and the bytecode inside it are separate settings. Google's table of Java versions supported by Android stops at 17.
 
 ### 2. SDK
@@ -59,11 +60,16 @@ On one computer (Windows 11, JDK 25.0.4.1) on 2026-12-17, with a throwaway proje
 - With the phone set to French, the layout was left to right. After the app set its locale to Hebrew, it was right to left (Robolectric, SDK 32).
 - With Compose BOM 2026.12.00 the build failed, because Compose 1.13.1 needs compile SDK 37.1. With BOM 2026.09.00 and no explicit Espresso version, the build passed and the test failed (`InputManager.getInstance()` not found).
 
-**Not verified:** the build in GitHub Actions (the Ubuntu 24.04 image lists JDK 25, platform 37.0 and Build-Tools 37.0.0), the build on the other partner's computer, the app on a device or emulator, and libraries that later PRs add. AGP documents JDK 17 as its minimum and states no maximum, so JDK 25 with AGP 9.3.1 rests on Gradle's documented support and the local test.
+**JDK 21 fallback, from the sources only (no build was run with it):**
+- Gradle 9.7.0 runs on JDK 21 (source 4), and AGP 9.3 needs JDK 17 or later (source 3).
+- The AGP 9.3 lint crash should not affect JDK 21. The release note names JDK 17 and the missing method `List.removeLast()`, which Java has had since version 21 (source 8).
+- Robolectric 4.18.1 needs Java 21 or later for SDK 37 tests (source 9), so 21 is the lowest JDK that fits this set.
+
+**Not verified:** any build with JDK 21, the build in GitHub Actions (the Ubuntu 24.04 image lists JDK 25, platform 37.0 and Build-Tools 37.0.0), the build on the other partner's computer, the app on a device or emulator, and libraries that later PRs add. AGP documents JDK 17 as its minimum and states no maximum, so JDK 25 with AGP 9.3.1 rests on Gradle's documented support and the local test.
 
 ## Consequences
-- Both computers need JDK 25, platform 37.0 and Build-Tools 37.0.0.
-- The build must not be moved to JDK 17: AGP 9.3 lint crashes there, and the fix is in AGP 9.3.2, which is above Kotlin 2.4.21's documented range.
+- Both computers need JDK 25 (21 after the fallback), platform 37.0 and Build-Tools 37.0.0.
+- The build must not be moved to JDK 17: AGP 9.3 lint crashes there, and the fix is in AGP 9.3.2, which is above Kotlin 2.4.21's documented range. Robolectric tests on SDK 37 would not run there either.
 - ADR-0015 needs no amendment note: `compileSdk = 37` is used as written.
 - The app uses Compose 1.12.1 although 1.13.1 exists.
 - §5 ends when S1-26 is done; ADR-0002 then applies in full again.
@@ -82,3 +88,5 @@ On one computer (Windows 11, JDK 25.0.4.1) on 2026-12-17, with a throwaway proje
 5. Java versions on Android: https://developer.android.com/build/jdks
 6. KSP, Hilt, ktlint plugin and Robolectric: the GitHub releases of `google/ksp`, `google/dagger`, `JLLeitschuh/ktlint-gradle` and `robolectric/robolectric`
 7. GitHub image: https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md
+8. `List.removeLast()`, "Since: 21": https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html
+9. Java version per SDK in Robolectric 4.18.1: https://github.com/robolectric/robolectric/blob/robolectric-4.18.1/robolectric/src/main/java/org/robolectric/plugins/DefaultSdkProvider.java
