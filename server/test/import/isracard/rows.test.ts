@@ -182,6 +182,13 @@ describe("installments and waived fees (AC-S1-10.13)", () => {
     },
   );
 
+  it("H with a number beyond the safe integer range -> ROW_INVALID_INSTALLMENT", () => {
+    const big = "9".repeat(20);
+    for (const text of [`תשלום 1 מתוך ${big}`, `תשלום ${big} מתוך ${big}`]) {
+      expect(h(text).rejected).toEqual([{ rowNumber: 11, reason: "ROW_INVALID_INSTALLMENT" }]);
+    }
+  });
+
   it("an installment row with D = $ and F = ₪ also fills the original fields (R12)", () => {
     const { rows } = only(tx("28.12.00", "חנות", 30, { d: "$", e: 100, h: "תשלום 1 מתוך 2" }));
     expect(rows[0]).toMatchObject({
