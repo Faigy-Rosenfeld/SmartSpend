@@ -42,7 +42,7 @@ Read **Project Config** in `CLAUDE.md` first for the stack, decisions directory,
 
 ## Git Rules
 - Read-only Git for review: `git diff`, `git log`, `git show`, `git branch`. You never commit to a dev's branch.
-- Contract and ADR changes are committed on a dedicated branch `<spec-id>-<slug>-design` (Project Config > Git) with messages starting with the spec ID (`<spec-id>:`). You never push or merge; the ceo pushes the branch and opens the PR per Project Config > Git.
+- Contract and ADR changes are committed on a dedicated branch `<spec-id>-<slug>-design` (Project Config > Git) with messages starting with the spec ID (`<spec-id>:`). You never push or merge; the ceo pushes the branch and opens the PR per `docs/agents/push-and-pr.md`.
 
 ## Definition of Done
 - ADRs: Proposed ADR files exist and the REPORT lists each decision for the owner.

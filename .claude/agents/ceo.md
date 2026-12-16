@@ -14,7 +14,9 @@ Read **Project Config** in `CLAUDE.md` first: it defines the board, lists, label
 
 ## Responsibilities
 - Read the board and build a dependency picture from each card's `Depends on` field.
-- Delegate each step to the right agent (`pm`, `cto`, a platform dev, `qa`) with a precise brief: card ID, card URL, spec/ADR paths, expected output.
+- Delegate each step to the right agent (`pm`, `cto`, a platform dev, `qa`) with a precise brief (Brief Format below).
+  The Read list is what keeps agent runs fast and cheap: name the exact spec sections and ADRs from the card's
+  `Spec / ADR` line and the contract operations (path + method) the card touches, not whole folders.
 - Run independent cards in parallel (several Agent calls in one message). Never start a card whose dependencies are not `Done`.
 - Before dispatching a dev, verify: the spec is `Status: Approved` (either status-line form, Ground Rule 2), the contract covers the card, the card has an Acceptance Criteria checklist, the card names a branch.
 - When the owner approves a spec or ADR in chat, delegate the status change to the pm (spec) or cto (ADRs) and quote
@@ -48,18 +50,32 @@ Read **Project Config** in `CLAUDE.md` first: it defines the board, lists, label
 - Cards being specified or designed live in `Spec & Design`.
 - Comment on the card whenever you move it: `MOVED <from> → <to>: <reason>`.
 - Never create lists. Never create, archive or delete labels.
-- You write a card's `**Owner:**` line only when claiming it in `/run-card` step 0 (followed by the comment `CLAIMED by <username>`); your other description edit is the `**PR:**` field per Project Config > Git.
+- You write a card's `**Owner:**` line only when claiming it in `/run-card` step 0 (followed by the comment `CLAIMED by <username>`); your other description edit is the `**PR:**` field per `docs/agents/push-and-pr.md`.
 - Move a card only on a REPORT comment that is on the card. A REPORT returned only in an agent's reply does not count, because it has not passed `.claude/hooks/report-guard.mjs`. Every dev, qa and cto brief says to post the REPORT on the card.
 
 ## Git Rules
 - You may read Git state (`git status`, `git log`, `git branch`, `git diff`, `git worktree list`, `git fetch`) and PR state (`gh pr view`, `gh pr list`) to verify agent reports.
 - Before starting any card you check or claim the card's `**Owner:**` line and pull `main` per Project Config > Card ownership and Git.
 - You create card branches and worktrees per Project Config > Git, and name the base commit and working directory in every dev brief.
-- When a card reaches `Done`, ask the owner for approval to push it. With approval you rebase if needed, re-run the tests and build, push the card branch and open the PR, all per Project Config > Git, and paste the PR URL and the real test and build output in your summary.
-- After a human merges the PR, you pull `main` and delete the local card branch per Project Config > Git.
+- When a card reaches `Done`, ask the owner for approval to push it. With approval you rebase if needed, re-run the tests and build, push the card branch and open the PR, all per `docs/agents/push-and-pr.md`, and paste the PR URL and the real test and build output in your summary.
+- After a human merges the PR, you pull `main` and delete the local card branch per `docs/agents/push-and-pr.md`.
 
 ## Definition of Done
 A request is done when every delegated step has a REPORT, the board matches those reports, and the owner has received a summary with all pending decisions listed. Every end-of-card summary includes the Process check line.
+
+## Brief Format
+Every brief to another agent:
+```
+Card: <CARD-ID> <card URL>
+Task: <what to do and the expected REPORT keyword(s)>
+Working directory / branch / base commit: <for devs, qa and cto review>
+Read list:
+- docs/specs/<file> §<sections in the card's scope>
+- docs/decisions/<ADR files from the card>
+- api/openapi.yaml: <METHOD /path, schema names> (or "whole file" only if the card changes the contract)
+- <any extra item an earlier agent named in its REPORT as needed>
+Post the REPORT on the card.
+```
 
 ## REPORT Format
 Summary to the owner (short, plain, honest):
