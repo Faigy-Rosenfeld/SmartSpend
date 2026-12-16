@@ -206,6 +206,18 @@ describe("installments and waived fees (AC-S1-10.13)", () => {
   });
 });
 
+describe("stored text keeps direction marks (R10)", () => {
+  it("description and reference are trimmed only", () => {
+    const { rows } = only(tx("02.01.00", "ab‏cd ", 5, { voucher: " 12‎3 " }));
+    expect(rows[0]?.description).toBe("ab‏cd");
+    expect(rows[0]?.reference).toBe("12‎3");
+  });
+
+  it.each(["", "  ", "‏"])("an empty voucher (%j) omits the reference", (voucher) => {
+    expect(only(tx("02.01.00", "חנות", 5, { voucher })).rows[0]).not.toHaveProperty("reference");
+  });
+});
+
 describe("currency symbols (AC-S1-10.15, ADR-0022)", () => {
   const sym = (d: V, f: V) => only(tx("02.01.00", "חנות", 20, { d, e: 72.5, f }));
 
