@@ -67,6 +67,12 @@ export function textAt(sheet: Sheet, row: number, col: number): string {
   return cell?.v === undefined || cell.v === null ? "" : clean(String(cell.v));
 }
 
+/** Stored text of a cell: trimmed only, direction marks kept (Spec 02 R10). */
+export function trimmedAt(sheet: Sheet, row: number, col: number): string {
+  const cell = cellAt(sheet, row, col);
+  return cell?.v === undefined || cell.v === null ? "" : String(cell.v).trim();
+}
+
 export function isRealDate(year: number, month: number, day: number): boolean {
   const date = new Date(Date.UTC(year, month - 1, day));
   return (

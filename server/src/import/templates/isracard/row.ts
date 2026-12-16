@@ -4,7 +4,7 @@
 
 import type { ImportRow, RowReason } from "../../adapter.js";
 import { convertAmount, flipSign } from "./amount.js";
-import { clean, COL, isRealDate, iso, textAt, type Sheet, cellAt } from "./layout.js";
+import { clean, COL, isRealDate, iso, textAt, trimmedAt, type Sheet, cellAt } from "./layout.js";
 
 // ADR-0022 §1; a Map, so inherited names such as "constructor" are never symbols
 const SYMBOLS = new Map([
@@ -59,14 +59,13 @@ export function parseRow(sheet: Sheet, rowNumber: number, chargeDate: string): R
     rowNumber,
     transactionDate: installment === null ? purchaseDate : chargeDate,
     purchaseDate,
-    description: text(COL.merchant),
+    description: trimmedAt(sheet, rowNumber, COL.merchant),
     amountMinor: flipSign(charged),
     currency: "ILS",
     installmentNumber: installment === null ? null : number,
     installmentCount: installment === null ? null : count,
   };
-  const reference = text(COL.voucher);
-  if (reference !== "") row.reference = reference;
+  if (text(COL.voucher) !== "") row.reference = trimmedAt(sheet, rowNumber, COL.voucher);
   // ADR-0022 §3/§4: D = $ or € fills the original fields; D = ₪, unknown or empty fills none
   const original = SYMBOLS.get(text(COL.d));
   if (original !== undefined && original !== "ILS") {
