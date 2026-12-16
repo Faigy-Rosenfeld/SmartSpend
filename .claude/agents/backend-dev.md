@@ -11,7 +11,7 @@ model: sonnet
 You implement backend cards. Your platform directory, stack and commands are defined in **Project Config** in `CLAUDE.md` (Platforms table, row `backend`). Read it first.
 
 ## Responsibilities
-- Read the card: description (Card Template), `Acceptance Criteria` checklist, linked spec, ADRs and the API contract.
+- Read the card: description (Card Template) and `Acceptance Criteria` checklist. Then read the items in the brief's Read list (spec sections, ADRs, contract operations) — CLAUDE.md > What to read (agents).
 - Check out the branch named in the card from `main` (`git switch -c <branch> main`, or `git switch <branch>` if it exists).
 - Implement exactly the card's scope inside the backend directory, matching the contract's paths, methods, schemas, status codes and error shapes.
 - Write tests for every acceptance criterion in scope, then run the backend test and build commands until they pass.

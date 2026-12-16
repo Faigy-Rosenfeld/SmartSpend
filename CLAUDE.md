@@ -2,14 +2,25 @@
 
 SmartSpend is a personal-finance app: a **Kotlin Android app (the primary product)** and a secondary **React + TypeScript web client**, sharing one **Node.js (TypeScript, Fastify) + MongoDB** backend. Slice 1 = server + Android only (ADR-0011). Built with Spec-Driven Development by a two-person team working on separate computers, with AI agents doing most implementation.
 
-## Read before any task
+Humans: the full read-first list, the team Git workflow and the Trello token helper are in `docs/CONTRIBUTING.md`.
 
-1. `docs/AI_IMPLEMENTATION_GUIDE.md` — rules for implementing anything. Follow it.
-2. `docs/decisions/README.md` — ADRs. An **Accepted ADR is binding**; never re-decide it silently.
-3. `docs/plan/slice-1-backlog.md` — the current task list (one task = one Trello card = one branch = one PR).
-4. The mini-spec(s) in `docs/specs/` linked from the task.
+## What to read (agents)
 
-If a needed decision is not in a spec or ADR and has no cto/pm recommendation, **stop and ask**; either way, record it (a new ADR when it is material, Ground Rule 10).
+Read what your task needs, not every document. Most of each large file is unrelated to a single card.
+
+1. This file (loaded automatically).
+2. The **Read list** in the ceo's brief: the spec sections (§), ADRs and contract operations for this card.
+3. Dev and cto agents, for implementation and code review: `docs/AI_IMPLEMENTATION_GUIDE.md` §3–§4 (architecture and AI rules).
+   Its §1 read-first list is for a human-driven assistant; for agent-run cards the Read list replaces it.
+4. `api/openapi.yaml` (large): read only the paths and schemas the card uses (Grep for the path or schema name,
+   then Read that range). Read the whole file only for a card that changes the contract.
+5. Planning work only (/idea, /adopt, breakdown, /standup): `docs/decisions/README.md` and `docs/plan/slice-1-backlog.md`.
+
+If you need context that is not on your list (another spec section, an ADR, `docs/PROJECT_BOOK.md`), read it rather
+than guess, and name it in your REPORT summary so the ceo can add it to future briefs.
+
+An **Accepted ADR is binding**; never re-decide it silently. If a needed decision is not in a spec or ADR and has no
+cto/pm recommendation, **stop and ask**; either way, record it (a new ADR when it is material, Ground Rule 10).
 
 ## Hard rules
 
@@ -17,87 +28,23 @@ If a needed decision is not in a spec or ADR and has no cto/pm recommendation, *
 - **Never print, log, or commit secrets** (Trello token, API keys, passwords, session tokens).
 - Contract first: change `api/openapi.yaml` before server or client code.
 - Do not commit to `main`. Do not merge PRs — the other partner reviews and merges.
-
-## Team Git workflow (both partners and all agents)
-
-Project Config > Git gives the exact commands; this section sets the rules they follow.
-
-### 1. Each partner commits and pushes as herself
-- Every commit is made by the partner who did the work, on her own machine, with her own Git identity
-  and her own `gh` login. Never commit, push or open a PR for the other partner, and never batch her work
-  into your commits.
-- One-time setup per machine: `git config --global user.name "<Full Name>"`,
-  `git config --global user.email "<an email verified on your GitHub account>"`, `gh auth login`.
-  Names are unified in `.mailmap`; add a line there if you commit under a new name or email.
-- Before the first commit of a session, agents check identity and report BLOCKED on any mismatch:
-  `gh api user --jq .login` must equal the card owner's GitHub login (Project Config > Team and GitHub).
-- Work done together: the partner who commits adds `Co-authored-by: <Name> <email>` for the other.
-- Never rewrite authorship (`--author`, `--reset-author` on someone else's commit, history rewrites).
-
-### 2. One card → one branch → one PR → reviewed and merged by the other partner
-1. Take a card you own from `Ready`; `git switch main && git pull --ff-only origin main`.
-2. Branch name = the card's Branch field (`s1-NN-short-name`); process changes `chore/<slug>`, docs `docs/<slug>`,
-   fixes `fix/<slug>`.
-3. Commit in small logical steps, Conventional Commits with the card ID first
-   (`S1-NN: <type>(<scope>): <summary>`), each one building and passing tests. Push only your own branch.
-4. Open the PR from your own account (`gh pr create`): link the Trello card and spec/ADRs, list the acceptance
-   criteria and how each was tested, request the other partner as reviewer, put the PR link on the card.
-5. The reviewer responds within one working day: Approve or Request changes, with concrete comments.
-6. The author makes every fix herself in new commits. Reviewers propose changes in comments; they do not
-   push to the author's branch or click "Commit suggestion".
-7. After approval and green CI, the **reviewer** merges on GitHub with "Rebase and merge" (keeps every
-   commit and its author) and deletes the branch. Nobody merges her own PR.
-
-### 3. Keeping contributions balanced naturally
-- Split by feature, not by layer: each partner owns whole features (server + Android). The card's
-  **Owner:** line is the allocation; change it only by agreement, in `docs/plan/slice-1-backlog.md` first.
-- Review before you start something new: finish reviewing the other partner's open PR before starting
-  your next card.
-- Small PRs: aim for under ~400 changed lines (not counting generated code and lockfiles). Split a big card
-  into several PRs rather than one large drop. Don't squash.
-- Shared files (`api/openapi.yaml`, `CLAUDE.md`, CI workflows, root `package.json`, Gradle/NavHost):
-  change them only in the card that needs it, keep the change minimal, and call it out in the PR description.
-- At /standup, run `git shortlog -sn --no-merges origin/main`. If one partner is clearly ahead,
-  the next unowned or shared card goes to the other.
-- Never pad the count: no artificial commit splitting, cosmetic commits, or re-committing the other's work.
-
-## Trello
-
-- Board: https://trello.com/b/L1VKJguv/smartspend
-- Each partner has a **personal** token in `%USERPROFILE%\trello-smartspend.env` (`TRELLO_KEY=…`, `TRELLO_TOKEN=…`) on her own computer. Changes appear in Trello under that partner's name. If the file is missing, ask your partner for the shared app key and the authorize link, and keep them only in that file. Never write the key or the link in the repo.
-- Use the helper, never ad-hoc requests that could echo the token:
-  ```
-  python tools/trello/trello.py board
-  python tools/trello/trello.py card S1-03
-  python tools/trello/trello.py move S1-03 "In Progress"
-  python tools/trello/trello.py assign S1-03 <username>
-  python tools/trello/trello.py comment S1-03 "PR: <url>"
-  python tools/trello/trello.py check S1-03 "Automated tests"
-  ```
-- Lists: `Backlog (Mini-Specs)` → `Spec & Design` → `Ready` → `In Progress` → `Code Review & Test` → `Done`; later work = EPIC cards in `Future / Out of Scope`.
-- `docs/plan/slice-1-backlog.md` is the source of truth. If you change the plan, change the file (in a PR) and then sync the board — not the other way round.
-- Each partner moves only her own cards. Ask before archiving or rewriting cards.
-- Board members: `faigyrosenfeld`, `odelianakache`.
-
-## Agents
-
-Agent definitions (`.claude/agents/`) are added by task S1-04.
-
+- Never rewrite authorship (`--author`, `--reset-author` on someone else's commit, rewriting pushed history).
+- Shared files (`api/openapi.yaml`, `CLAUDE.md`, CI workflows, root `package.json`, Gradle/NavHost): change them only
+  in the card that needs it, keep the change minimal, and call it out in the PR description.
+- Small PRs: aim for under ~400 changed lines (not counting generated code and lockfiles). If a card will clearly
+  exceed that, report it to the ceo so the owner can split it. No squashing, no artificial commit splitting.
 
 ---
 
 # Agent Team
 
-The agent team is defined in `.claude/agents/` (added by S1-04) and works by Spec-Driven Development.
+The agent team is defined in `.claude/agents/` and works by Spec-Driven Development.
 The main session runs as the ceo agent (set by "agent": "ceo" in .claude/settings.json, or claude --agent ceo).
 If the session is not running as ceo, read .claude/agents/ceo.md and act by it.
 
 Agent files are generic. Everything project-specific lives in **Project Config** below. Agents must read it before acting.
-Everything in the guide above (read-first documents, hard rules, Trello list flow) also applies to agents.
-Where this section is more specific for agent-run cards, this section wins:
-- Trello: agents use the Trello connector in Claude (the shared Claude account; see Card ownership), not the token helper.
-- Commits: the card ID comes first, then the Conventional Commit type (see Project Config > Git).
-- A Blocked list exists; the ceo moves cards there when an agent reports BLOCKED.
+Agents use the Trello connector in Claude (the shared Claude account; see Card ownership), never the token helper.
+A Blocked list exists; the ceo moves cards there when an agent reports BLOCKED.
 
 ## Project Config
 
@@ -143,6 +90,15 @@ Backend commands run from the repository root; S1-16 adds the Android commands.
 | Build | npm run build |
 | Contract check | npm run contract:lint |
 
+Running commands without wasting time or context:
+- While iterating, run only what you are changing: `npx vitest run --root server test/<file>.test.ts`,
+  `npx tsc --noEmit -p server`. Run the full Lint, Type-check, Test and Build commands once, on the final commit,
+  for the REPORT. Don't re-run a full command that already passed on the same commit.
+- Read long output from its end: the failures and the summary/count line are what matter. The REPORT still needs
+  the last 15+ lines of real output with the exit status.
+- When Android commands are added (S1-16), they run Gradle with `--console=plain` and only the module's own tasks;
+  keep the Gradle daemon and build cache on.
+
 Android commands need JAVA_HOME and ANDROID_HOME. Each partner sets both on her own machine
 (.claude/settings.local.json, which is git-ignored); no machine-specific path belongs in this file.
 If either is unset in the agent shell, stop and report BLOCKED; never guess a path.
@@ -154,6 +110,7 @@ Board: "SmartSpend" - https://trello.com/b/L1VKJguv/smartspend
 Lists (fixed, never create others): Backlog (Mini-Specs), Spec & Design, Ready, In Progress, Code Review & Test, Blocked, Done, Future / Out of Scope
 Cards in Future / Out of Scope are epics for later slices; never run or move them without the owner.
 Labels (managed by the owners): Server, Android, Web, Contract, Core / Must Have, Tech / Chore, Decision, AI & Data
+`docs/plan/slice-1-backlog.md` is the source of truth for cards: change the file (in a PR), then sync the board.
 
 ### Team and GitHub
 Two partners share this repository, each on her own machine with her own Claude Code session, Trello login and GitHub login:
@@ -191,38 +148,7 @@ Card branch base: the updated main. If a dependency card is Done but its PR is n
   description says which PR must be merged first.
 Parallel devs: the first dev works in the repo root; each additional parallel dev works in a worktree the ceo creates:
   git worktree add .claude/worktrees/<CARD-ID> -b <branch> <base> (.claude/worktrees/ is git-ignored).
-Push and PR (only after the card is Done and the owner approves in chat):
-  1. git fetch origin. If origin/main is not an ancestor of the branch (git merge-base --is-ancestor origin/main <branch>),
-     rebase: git rebase origin/main. If every conflict is in package-lock.json and/or the "dependencies" or
-     "devDependencies" lists of a package.json, the ceo resolves it without asking (see package-lock.json below).
-     On any other conflict (scripts, engines or any other package.json field, or any other file), run
-     git rebase --abort and stop for the owner. After a rebase, re-run the test and build commands (plus the Android commands for an Android card)
-     and keep the real output.
-  2. Push the card branch only: git push -u origin <branch>; after a rebase git push --force-with-lease origin <branch>.
-     Never push or force-push to main.
-  3. gh pr create --base main --head <branch> --title "<CARD-ID> <card title>" --body-file <file> with the PR
-     description below. Write the PR URL in the card's PR field and comment it on the card.
-PR description:
-
-  Trello card: <card URL>
-  Spec/ADRs: <paths from the card>
-  Depends on: <PR URLs that must be merged first | none>
-  Summary: <what the card delivers, 1-3 lines>
-  Acceptance criteria: <items from the card's Acceptance Criteria checklist>
-  ## Test and build output (<commit SHA>)
-  <real output of the test and build commands (and the Android commands for an Android card): at least the last 15 lines of each, with exit status>
-
-After the PR is merged by a human (confirm with gh pr view <branch> --json state, state MERGED):
-  git switch main, git pull --ff-only origin main, remove the card's worktree if one exists
-  (git worktree remove .claude/worktrees/<CARD-ID> from the repo root, never from a shell inside it), then
-  git branch -d <branch>. If Git refuses because the PR was rebase-merged, ask the owner before git branch -D.
-package-lock.json: only a card that adds or removes a dependency changes it. On a rebase conflict only in it
-  and/or a package.json "dependencies"/"devDependencies" list: in each conflicting package.json list keep both
-  sides (union, keys in alphabetical order); then git checkout --ours package-lock.json (during a rebase this is
-  origin/main's version), npm install, git add the resolved files, git rebase --continue, then re-run the test
-  and build commands. If the same package appears on both sides with different versions, that is not keeping
-  both sides: run git rebase --abort and stop for the owner. The ceo names the resolved files and the re-run
-  output in its summary and on the card.
+Push, PR and post-merge cleanup (ceo only): follow `docs/agents/push-and-pr.md`. Read it only at that step.
 Process changes (agent files, CLAUDE.md, settings): branch chore/<slug>, commit type chore(agents). They follow
   the same push and PR flow; the PR contains the output of the test, build and Test hooks commands.
 

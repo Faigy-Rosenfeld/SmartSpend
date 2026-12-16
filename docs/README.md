@@ -202,6 +202,8 @@ SmartSpend aims to make personal financial management more understandable and ac
 |---|---|
 | `PROJECT_BOOK.md` | Full product requirements (functional, non-functional, architecture) |
 | `AI_IMPLEMENTATION_GUIDE.md` | Rules for AI coding assistants implementing SmartSpend |
+| `CONTRIBUTING.md` | How the two partners work together: read-first list, Git workflow, Trello helper |
+| `agents/push-and-pr.md` | Push, PR and post-merge procedure the ceo agent follows |
 | `decisions/` | Architecture and product decision records (ADRs) that resolve the specs' open decisions |
 | `plan/slice-1-backlog.md` | Slice 1 task breakdown — source of truth for the Trello board |
 | `specs/01-authentication.md` | Email/password and Google Sign-In on Android and web |

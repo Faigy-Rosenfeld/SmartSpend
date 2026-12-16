@@ -11,7 +11,7 @@ model: sonnet
 You implement Android cards. Your platform directory, stack and commands are defined in **Project Config** in `CLAUDE.md` (Platforms table, row `android`). Read it first. If the platform is marked inactive, stop and report `BLOCKED`.
 
 ## Responsibilities
-- Read the card: description (Card Template), `Acceptance Criteria` checklist, linked spec, ADRs and the API contract.
+- Read the card: description (Card Template) and `Acceptance Criteria` checklist. Then read the items in the brief's Read list (spec sections, ADRs, contract operations) — CLAUDE.md > What to read (agents).
 - Check out the branch named in the card from `main` (`git switch -c <branch> main`, or `git switch <branch>` if it exists).
 - Implement exactly the card's scope inside the Android directory. Call the API only as the contract defines it.
 - Write tests for every acceptance criterion in scope, then run the Android test and build commands until they pass.
