@@ -35,6 +35,7 @@ Specs say **what** the product does; ADRs record **which option we chose and why
 | [0020](0020-excel-library.md) | Excel library: SheetJS CE 0.20.3, official tarball vendored at `vendor/xlsx-0.20.3.tgz` with recorded SHA-256 (server `dependencies` via `file:`), read options for cell values only, committed fixture generator checked by a cell-comparison test | Accepted | ADR-0007 §Parsing "Excel library"; S1-02 fixtures; refines 0007 |
 | [0021](0021-isracard-template-detection-and-total-row.md) | Isracard parser: template detection (`IMPORT_UNSUPPORTED_TEMPLATE`) before the unreadable-file checks; total row = sum of column E of all ILS rows, rejected rows included; no total-row check in slice 1 | Accepted | ADR-0020 §2 vs ADR-0007 / AC-02.9; TEMPLATE.md §2 total row; amends 0012, 0018, 0020 |
 | [0022](0022-isracard-currency-symbols.md) | Isracard currency symbols: `₪`→ILS, `$`→USD, `€`→EUR (assumed until S1-23); unknown or empty column D with `₪` in F → row kept without original fields (option A) | Accepted | TEMPLATE.md §3, §6 item 3; refines 0018 §5 |
+| [0023](0023-android-build-toolchain.md) | Android build toolchain: JDK 25, Java 17 bytecode, `compileSdk = 37` (platform 37.0), Build-Tools 37.0.0, pinned versions inside Kotlin's documented range (Kotlin 2.4.21, AGP 9.3.1, Gradle 9.7.0); temporary demo scope: S1-16 in Hebrew only | Proposed | Gap in 0011, 0015 (S1-16); temporary exception to 0002 |
 
 ## Template
 
