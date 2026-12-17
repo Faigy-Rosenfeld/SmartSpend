@@ -7,6 +7,7 @@ import {
   MongoServerSelectionError,
   MongoTopologyClosedError,
 } from "mongodb";
+import net from "node:net";
 import request from "supertest";
 import { afterEach, describe, expect, it } from "vitest";
 import { API_PREFIX } from "../src/app.js";
@@ -62,6 +63,16 @@ const appWithRoutes = async (logStream?: ReturnType<typeof captureLogs>["stream"
   await app.ready();
   return app;
 };
+
+const sendHeadersOnly = (port: number, head: string) =>
+  new Promise<string>((resolve, reject) => {
+    let received = "";
+    const socket = net.connect(port, "127.0.0.1", () => socket.write(head));
+    socket.setEncoding("utf8");
+    socket.on("data", (chunk: string) => (received += chunk));
+    socket.on("error", reject);
+    socket.on("close", () => resolve(received));
+  });
 
 const expectEnvelope = (
   response: request.Response,
@@ -144,10 +155,18 @@ describe("AC-7 error envelope mapping", () => {
 
   it("maps a body over 1 MiB to 400 VALIDATION_FAILED with no details", async () => {
     const app = await appWithRoutes();
-    const response = await request(app.server)
-      .post(`${API_PREFIX}/test/validate`)
-      .send({ name: "x".repeat(1024 * 1024 + 1) });
-    expectEnvelope(response, 400, "VALIDATION_FAILED");
+    const port = Number(new URL(await app.listen({ port: 0, host: "127.0.0.1" })).port);
+    const raw = await sendHeadersOnly(
+      port,
+      `POST ${API_PREFIX}/test/validate HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: ${1024 * 1024 + 2}\r\n\r\n{"`,
+    );
+    const [head = "", payload = ""] = raw.split("\r\n\r\n");
+    expect(head.split("\r\n")[0]).toBe("HTTP/1.1 400 Bad Request");
+    expect(head.toLowerCase()).toContain("\r\nconnection: close");
+    const body: unknown = JSON.parse(payload);
+    expect(Object.keys(body as object).sort()).toEqual(["code", "details", "message"]);
+    expect(body).toMatchObject({ code: "VALIDATION_FAILED", details: [] });
+    expect(validatesAgainst("Error", body)).toBe(true);
   });
 
   it("maps a malformed URL to 400 VALIDATION_FAILED without echoing the path", async () => {
