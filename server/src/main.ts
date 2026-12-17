@@ -1,9 +1,10 @@
 import { buildApp } from "./app.js";
 import { ConfigError, formatConfigError, loadConfig, type Config } from "./config.js";
+import { ContractError, formatContractError } from "./contract.js";
 import { createMongoClient } from "./db.js";
 import { registerShutdown } from "./shutdown.js";
 
-function orExitOnConfigError<T>(build: () => T): T {
+function orExitOnStartupError<T>(build: () => T): T {
   try {
     return build();
   } catch (error) {
@@ -11,17 +12,23 @@ function orExitOnConfigError<T>(build: () => T): T {
       console.error(formatConfigError(error));
       process.exit(1);
     }
+    if (error instanceof ContractError) {
+      console.error(formatContractError(error));
+      process.exit(1);
+    }
     throw error;
   }
 }
 
-const config: Config = orExitOnConfigError(loadConfig);
-const mongoClient = orExitOnConfigError(() => createMongoClient(config.mongodbUri));
-const app = buildApp({
-  logLevel: config.logLevel,
-  mongoClient,
-  dbName: config.mongodbDbName,
-});
+const config: Config = orExitOnStartupError(loadConfig);
+const mongoClient = orExitOnStartupError(() => createMongoClient(config.mongodbUri));
+const app = orExitOnStartupError(() =>
+  buildApp({
+    logLevel: config.logLevel,
+    mongoClient,
+    dbName: config.mongodbDbName,
+  }),
+);
 registerShutdown(app);
 
 try {
