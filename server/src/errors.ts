@@ -8,17 +8,31 @@ import {
   MongoTopologyClosedError,
 } from "mongodb";
 
-export type ErrorCode =
-  "VALIDATION_FAILED" | "NOT_FOUND" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE";
+export const ERROR_CODES = [
+  "VALIDATION_FAILED",
+  "AUTH_UNAUTHENTICATED",
+  "AUTH_INVALID_CREDENTIALS",
+  "EMAIL_ALREADY_REGISTERED",
+  "NOT_FOUND",
+  "RATE_LIMITED",
+  "INTERNAL_ERROR",
+  "SERVICE_UNAVAILABLE",
+] as const;
 
-export type ErrorDetailCode =
-  | "REQUIRED"
-  | "INVALID_FORMAT"
-  | "TOO_SHORT"
-  | "TOO_LONG"
-  | "OUT_OF_RANGE"
-  | "INVALID_VALUE"
-  | "UNKNOWN_FIELD";
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+export const ERROR_DETAIL_CODES = [
+  "REQUIRED",
+  "INVALID_FORMAT",
+  "TOO_SHORT",
+  "TOO_LONG",
+  "OUT_OF_RANGE",
+  "INVALID_VALUE",
+  "UNKNOWN_FIELD",
+  "PASSWORD_TOO_COMMON",
+] as const;
+
+export type ErrorDetailCode = (typeof ERROR_DETAIL_CODES)[number];
 
 export interface ErrorDetail {
   field: string;
@@ -34,6 +48,9 @@ export interface ErrorEnvelope {
 
 const MESSAGES: Record<ErrorCode, string> = {
   VALIDATION_FAILED: "The request is not valid.",
+  AUTH_UNAUTHENTICATED: "Authentication required.",
+  AUTH_INVALID_CREDENTIALS: "Invalid email or password.",
+  EMAIL_ALREADY_REGISTERED: "email already registered",
   NOT_FOUND: "Resource not found.",
   RATE_LIMITED: "Too many requests.",
   INTERNAL_ERROR: "Internal server error.",
@@ -88,13 +105,23 @@ const KEYWORD_DETAIL_CODES: Record<string, ErrorDetailCode> = {
   const: "INVALID_VALUE",
 };
 
-const toDetail = (issue: AjvIssue): ErrorDetail => {
+const WHOLE_BODY_KEYWORDS = new Set(["minProperties"]);
+
+const toDetail = (issue: AjvIssue): ErrorDetail | undefined => {
+  if (WHOLE_BODY_KEYWORDS.has(issue.keyword)) return undefined;
   const path = issue.instancePath.split("/").filter(Boolean);
   const leaf = issue.params.missingProperty ?? issue.params.additionalProperty;
-  return {
-    field: (leaf === undefined ? path : [...path, leaf]).join("."),
-    code: KEYWORD_DETAIL_CODES[issue.keyword] ?? "INVALID_FORMAT",
-  };
+  const field = (leaf === undefined ? path : [...path, leaf]).join(".");
+  if (field === "") return undefined;
+  return { field, code: KEYWORD_DETAIL_CODES[issue.keyword] ?? "INVALID_FORMAT" };
+};
+
+const toDetails = (issues: AjvIssue[]): ErrorDetail[] => {
+  const unique = new Map<string, ErrorDetail>();
+  for (const detail of issues.map(toDetail)) {
+    if (detail) unique.set(`${detail.field}\u0000${detail.code}`, detail);
+  }
+  return [...unique.values()];
 };
 
 const CONTENT_TYPE_DETAIL: ErrorDetail = { field: "Content-Type", code: "INVALID_VALUE" };
@@ -140,7 +167,7 @@ const mapError = (error: unknown): Mapped => {
   if (validationIssues) {
     return {
       status: 400,
-      envelope: buildEnvelope("VALIDATION_FAILED", validationIssues.map(toDetail)),
+      envelope: buildEnvelope("VALIDATION_FAILED", toDetails(validationIssues)),
     };
   }
   const badRequest = BAD_REQUEST_DETAILS[(error as FastifyError).code];
