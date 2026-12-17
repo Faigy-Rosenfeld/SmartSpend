@@ -10,6 +10,39 @@ Cards **link** to specs and ADRs; they do not copy requirements. If a card and a
 
 ---
 
+## Demo path (live demo on Wednesday 2026-12-23)
+
+**Goal:** one solid end-to-end flow on Android, shown live to our lecturer and recruiters: register / log in → import a real Isracard Excel file → see the dashboard. Owner decision 2026-12-17, both partners.
+
+Until the demo, the ceo plans and runs only the cards below, in dependency order. Every card still goes through the full flow (pm criteria, dev, qa, cto review, pm spec check, partner review); nothing is skipped to save time.
+
+| Order | Card | Owner | Depends on |
+|---|---|---|---|
+| 1 | S1-08 Auth (PRs #43 → PR 2 → PR 3) | odelianakache | — (Done, PRs in review) |
+| 2 | Seed-file PR (merchant map, transfer keywords) | odelianakache | — |
+| 3 | S1-09 Categories API | odelianakache | S1-08 |
+| 4 | S1-12 Categorization pipeline | odelianakache | S1-09, seed-file PR |
+| 5 | S1-11 Imports API | faigyrosenfeld | S1-08, S1-10 |
+| 6 | S1-13 Transactions API | odelianakache | S1-11, S1-12 |
+| 7 | S1-14 Dashboard API | odelianakache | S1-13 |
+| 8 | S1-16 Android shell (code PRs 1–3) | faigyrosenfeld | ADR-0023 Accepted |
+| 9 | S1-06 Kotlin models | faigyrosenfeld | S1-05, S1-16 |
+| 10 | S1-17 Login screens | faigyrosenfeld | S1-06, S1-08, S1-16 |
+| 11 | S1-19 Import flow | faigyrosenfeld | S1-11, S1-17 |
+| 12 | S1-21 Dashboard screen | faigyrosenfeld | S1-14, S1-17 |
+| 13 | S1-22, demo part only: demo script and one full rehearsal on the demo machine | both | the cards above |
+
+The server cards (Odelia) and the Android cards (Faigy) run in parallel. If one partner finishes her part first, she may take a card from the other's remaining list by agreement (the Owner line changes here first).
+
+**After the demo** (not started before 2026-12-23 unless both owners decide otherwise): S1-15, S1-18, S1-20, S1-23, S1-24, S1-25, S1-26, the rest of S1-22 (docs update and retrospective), and the web epics. S1-15 is deferred as a suite only: every card above still enforces and tests its own ownership checks (Spec 09 §5, ADR-0012).
+
+**Before the demo, outside the cards:**
+- Real file check: as soon as S1-10's parser can be run locally, an owner runs it on a real Isracard export on her own computer and checks the counts and errors. The real file, its rows and the output never go into the repo, a fixture, a prompt or a card (ADR-0003).
+- Demo machine: the owners decide by 2026-12-19 where the demo runs (server and MongoDB via Docker Compose on a laptop; the app on a phone over USB or an emulator) and rehearse that setup once before S1-22.
+- Open decisions that block demo cards are settled together, before the card starts: the Excel size limit (before S1-11) and the invisible direction marks in merchant names (before S1-12).
+
+---
+
 ## 0. Decisions and setup
 
 | Card | Title | Owner | Labels | Depends on | Links |
