@@ -1,27 +1,18 @@
 import { MongoClient } from "mongodb";
-import type { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { API_PREFIX } from "../src/app.js";
 import { appRegistry, lazyClient, TEST_DB_NAME } from "./helpers/app.js";
 import { validatesAgainst } from "./helpers/contract.js";
 import { captureLogs } from "./helpers/log-capture.js";
-import { freePort, startMemoryMongo } from "./helpers/mongo.js";
+import { freePort, sharedMongo, startMemoryMongo } from "./helpers/mongo.js";
 
 const registry = appRegistry();
-let mongo: MongoMemoryServer;
-
-beforeAll(async () => {
-  mongo = await startMemoryMongo();
-}, 120_000);
+const mongo = sharedMongo();
 
 afterEach(registry.closeAll);
 
-afterAll(async () => {
-  await mongo.stop();
-});
-
-const healthyClient = () => new MongoClient(mongo.getUri(), { serverSelectionTimeoutMS: 2000 });
+const healthyClient = () => new MongoClient(mongo.uri, { serverSelectionTimeoutMS: 2000 });
 
 describe("AC-11 health OK", () => {
   it("returns 200 {status: ok} valid against the contract, with no token", async () => {
