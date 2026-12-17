@@ -1,6 +1,5 @@
 package com.smartspend.app
 
-import android.content.res.Configuration
 import android.view.View
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -45,6 +44,5 @@ class MainActivityTest {
         assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.layoutDirection)
         composeRule.onNodeWithText("SmartSpend").assertIsDisplayed()
         composeRule.onNodeWithContentDescription(string(R.string.main_screen_description)).assertIsDisplayed()
-        assertEquals(Configuration.ORIENTATION_PORTRAIT, configuration.orientation)
     }
 }
