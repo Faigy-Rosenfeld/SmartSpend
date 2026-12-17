@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Hebrew only until S1-26 (ADR-0023 §5); S1-26 moves these to values-iw/. -->
+  <string name="app_name">SmartSpend</string>
+  <string name="main_screen_description">מסך הפתיחה של SmartSpend</string>
+</resources>
