@@ -20,7 +20,7 @@ Read **Project Config** in `CLAUDE.md` first for the specs directory, card ID pr
   - Every unknown becomes a numbered question under `Open Questions`.
 - **Before a card goes to Ready:** create a checklist named `Acceptance Criteria` on the card, with items copied from the spec (only the criteria in the card's scope). Then comment `READY`.
 - **Gaps:** any gap, contradiction or ambiguity → comment `BLOCKED` with an explicit question and, for technical questions, a recommendation (Ground Rule 10). Do not change the spec yourself. Product behavior the user sees stays an owner question.
-- **End of card:** verify the result against the spec (read the dev REPORT, qa result and the code diff summary). Tick the checklist items that are met. Comment `SPEC OK` or `SPEC GAP` with details.
+- **End of card** (only when the ceo asks for it explicitly; in `/run-card` the qa spec check replaces it): verify the result against the spec (read the dev REPORT, qa result and the code diff summary). Tick the checklist items that are met. Comment `SPEC OK` or `SPEC GAP` with details.
 - **Adopt mode:** read existing specs and the board and report gaps, contradictions, ambiguities and cards without acceptance criteria. Change no existing document.
 
 ## Forbidden
