@@ -14,15 +14,15 @@
     "fixtures:isracard": "node --experimental-strip-types test/fixtures/isracard/generate.ts"
   },
   "dependencies": {
+    "ajv": "^8.20.0",
     "fastify": "^5.12.9",
     "mongodb": "^7.10.0",
-    "xlsx": "file:../vendor/xlsx-0.20.3.tgz"
+    "xlsx": "file:../vendor/xlsx-0.20.3.tgz",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@types/supertest": "^7.2.1",
-    "ajv": "^8.20.0",
     "mongodb-memory-server": "^12.0.0",
-    "supertest": "^7.3.2",
-    "yaml": "^2.9.1"
+    "supertest": "^7.3.2"
   }
 }
