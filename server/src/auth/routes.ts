@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest, RouteOptions } from "fastify";
 import type { ContractRoute } from "../contract-route.js";
 import { requireAuth } from "./authenticate.js";
 import { checkRegistrationRules } from "./credential-rules.js";
+import { createAuthRateLimiters } from "./rate-limits.js";
 import type { AuthService, LoginInput, ProfileChanges, RegisterInput } from "./service.js";
 import { toUserView } from "./service.js";
 import type { SessionService } from "./sessions.js";
@@ -16,7 +17,9 @@ export interface AuthRoutesDeps {
 const bodyOf = <T>(request: FastifyRequest): T => request.body as T;
 
 export function authRoutes(deps: AuthRoutesDeps): RouteOptions[] {
-  const { service, sessions, contractRoute } = deps;
+  const { app, service, sessions, contractRoute } = deps;
+  const limiters = createAuthRateLimiters(app);
+
   return [
     {
       ...contractRoute("register"),
@@ -25,12 +28,14 @@ export function authRoutes(deps: AuthRoutesDeps): RouteOptions[] {
           checkRegistrationRules(bodyOf<RegisterInput>(request));
           done();
         },
+        limiters.register,
       ],
       handler: async (request, reply) =>
         reply.code(201).send(await service.register(bodyOf<RegisterInput>(request))),
     },
     {
       ...contractRoute("login"),
+      preHandler: limiters.login,
       handler: async (request) => service.login(bodyOf<LoginInput>(request)),
     },
     {
