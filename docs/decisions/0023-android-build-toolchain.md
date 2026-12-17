@@ -1,6 +1,7 @@
 # ADR-0023 — Android Build Toolchain: JDK 25, Java 17 Bytecode, API 37.0, Pinned Versions; Hebrew-Only Demo Scope
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Accepted-by:** owners (both partners), 2026-12-17, relayed by ceo: odelianakache on PR #42 (https://github.com/Faigy-Rosenfeld/SmartSpend/pull/42#issuecomment-7800513114): "I accept ADR-0023, including §5 (Hebrew-only demo scope)"; faigyrosenfeld in chat: "I accept ADR-0023 as owner, pending Odelia, after one addition: if JDK 25 fails in CI or on Odelia's machine, the fallback is JDK 21 (not 17, because of the AGP 9.3 lint crash). Write that in the ADR."
 - **Date:** 2026-12-17
 - **Resolves:** JDK, bytecode target and build tool versions for the Android project (no ADR so far; S1-16). Applies ADR-0015 §Android SDK level and ADR-0011 without changing their tool and SDK choices. §5 is a temporary exception for S1-16 to S1-21 to the English and language-switch rules of ADR-0002, ADR-0011, ADR-0012 and ADR-0016, and to the acceptance criteria listed there.
 
