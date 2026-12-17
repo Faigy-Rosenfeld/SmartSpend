@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.tgz binary
 *.xlsx binary
+*.jar binary
+*.bat text eol=crlf
