@@ -17,6 +17,7 @@ import { createDbAccess } from "./db.js";
 import { frameworkErrorHandler, registerErrorHandlers } from "./errors.js";
 import { healthRoutes } from "./health.js";
 import { buildLoggerOptions } from "./logging.js";
+import { registerRateLimit } from "./rate-limit.js";
 import { createRequestValidation } from "./request-validation.js";
 
 export { API_PREFIX };
@@ -62,6 +63,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   app.setValidatorCompiler(validation.validatorCompiler);
   app.decorateRequest("auth", null);
   registerErrorHandlers(app);
+  registerRateLimit(app);
   app.addHook("onClose", () => database.close());
   app.register(
     (api, _options, done) => {
