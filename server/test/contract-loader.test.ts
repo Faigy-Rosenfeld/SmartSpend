@@ -66,7 +66,7 @@ describe("ADR-0024 §1 loading", () => {
     expect(build.compilerOptions).toMatchObject({ rootDir: "src", outDir: "dist" });
   });
 
-  it("lists ajv, yaml and argon2 as server dependencies", () => {
+  it("lists ajv, yaml, argon2 and @fastify/rate-limit as server dependencies", () => {
     const manifest = JSON.parse(
       readFileSync(new URL("../package.json", import.meta.url), "utf8"),
     ) as {
@@ -75,9 +75,10 @@ describe("ADR-0024 §1 loading", () => {
     };
 
     expect(Object.keys(manifest.dependencies)).toEqual(
-      expect.arrayContaining(["ajv", "yaml", "argon2"]),
+      expect.arrayContaining(["ajv", "yaml", "argon2", "@fastify/rate-limit"]),
     );
-    for (const name of ["ajv", "yaml", "argon2"]) {
+    expect(manifest.dependencies["@fastify/rate-limit"]).toBe("^11.3.0");
+    for (const name of ["ajv", "yaml", "argon2", "@fastify/rate-limit"]) {
       expect(manifest.devDependencies).not.toHaveProperty(name);
     }
   });
