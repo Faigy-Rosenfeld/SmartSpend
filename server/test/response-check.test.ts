@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { API_PREFIX } from "../src/app.js";
 import { appRegistry } from "./helpers/app.js";
+import { AUTH, credentials, useAuthApp } from "./helpers/auth-app.js";
 
+const authApp = useAuthApp();
 const registry = appRegistry();
 afterEach(registry.closeAll);
 
@@ -45,6 +47,18 @@ describe("ADR-0024 §3 responses are checked in tests only", () => {
 
     expect(app.responseMismatches).toEqual(["logout 204 must have no body"]);
     app.responseMismatches.length = 0;
+  });
+
+  it("finds no mismatch across register, login, me, update and logout", async () => {
+    const { client, register, login } = await authApp();
+    const { body } = await register();
+    await login();
+    await login({ password: "synthetic-wrong-password" });
+    await client.call("PATCH", `${AUTH}/me`, { token: body.token, body: { language: "en" } });
+    await client.call("PATCH", `${AUTH}/me`, { token: body.token, body: {} });
+    await register(credentials(1));
+    await client.call("POST", `${AUTH}/logout`, { token: body.token });
+    await client.call("GET", `${AUTH}/me`);
   });
 
   it("has no response schema on any route", async () => {

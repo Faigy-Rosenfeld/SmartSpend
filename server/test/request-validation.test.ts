@@ -3,31 +3,12 @@ import { describe, expect, it } from "vitest";
 import { normalizationHook, NORMALIZERS } from "../src/normalization.js";
 import { createContractAjv, buildRequestSchema } from "../src/request-validation.js";
 import { getOperation } from "../src/contract.js";
-import { API_PREFIX } from "../src/api-prefix.js";
+import { AUTH, credentials, useAuthApp } from "./helpers/auth-app.js";
 import { buildContractApp } from "./helpers/contract-app.js";
 import { at, useContractFiles } from "./helpers/contract-file.js";
 import { contract } from "./helpers/contract.js";
-import { createClient } from "./helpers/http.js";
 
-const AUTH = `${API_PREFIX}/auth`;
-
-const credentials = (index: number, overrides: Record<string, unknown> = {}) => ({
-  email: `user${index}@example.test`,
-  password: "SYNTHETIC_PASSWORD",
-  client: "android",
-  ...overrides,
-});
-
-const authApp = async () => {
-  const app = buildContractApp({
-    register: (request, reply) =>
-      reply.code(201).send({ user: { email: (request.body as { email: string }).email } }),
-    login: () => ({}),
-  });
-  await app.ready();
-  return { client: createClient(app) };
-};
-
+const authApp = useAuthApp();
 const files = useContractFiles();
 
 const details = (body: unknown) => (body as { details: { field: string; code: string }[] }).details;
