@@ -38,3 +38,9 @@ __pycache__/
 
 .claude/settings.local.json
 .claude/worktrees/
+
+# Android (S1-16): machine-local settings, Kotlin session data, signing keys
+local.properties
+.kotlin/
+*.jks
+*.keystore
