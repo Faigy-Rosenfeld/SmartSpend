@@ -1,21 +1,14 @@
-import { Ajv2020 } from "ajv/dist/2020.js";
-import { readFileSync } from "node:fs";
-import { parse } from "yaml";
+import { createContractAjv, rewriteRefs } from "../../src/request-validation.js";
+import { loadContract, type JsonObject } from "../../src/contract.js";
 
-interface Contract {
-  components: unknown;
-}
+export const contract = loadContract();
 
-const contract = parse(
-  readFileSync(new URL("../../../api/openapi.yaml", import.meta.url), "utf8"),
-) as Contract;
-
-const ajv = new Ajv2020({ strict: false, validateFormats: false });
+const ajv = createContractAjv(contract, false);
 
 export function validatesAgainst(schemaName: string, body: unknown): boolean {
-  const validate = ajv.compile({
-    components: contract.components,
-    $ref: `#/components/schemas/${schemaName}`,
-  });
-  return validate(body);
+  return ajv.validate(`contract#/components/schemas/${schemaName}`, body);
+}
+
+export function validatesSchema(schema: JsonObject, body: unknown): boolean {
+  return ajv.validate(rewriteRefs(schema) as JsonObject, body);
 }
