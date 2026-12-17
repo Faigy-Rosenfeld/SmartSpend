@@ -192,10 +192,10 @@ Reviewer: the other partner (Trello username)
 |---------|--------------|-----------------|
 | /idea <description> | pm writes Draft spec -> ceo shows open questions -> (approval) -> cto proposes ADRs -> (approval) -> cto writes contract and Backlog cards -> ceo shows board | after Draft, after ADRs, at the end |
 | /adopt | pm + cto read existing specs, ADRs, board -> docs/reports/adoption-report.md. No existing document is changed | at the end |
-| /run-card <ID> | check Owner + pull main -> pm (criteria) -> dev -> qa -> cto review -> pm (spec check) -> Done -> (approval) push + PR | at any owner decision (Ground Rule 10), at the end |
+| /run-card <ID> | check Owner + pull main -> pm (criteria) -> dev -> qa (incl. spec check) + cto review -> Done -> (approval) push + PR | at any owner decision (Ground Rule 10), at the end |
 | /standup | ceo reports Done / In Progress / Blocked / awaiting owner decision | at the end |
 
 ## Card Lifecycle
-Backlog -> (pm fills AC checklist, comments READY) -> Ready -> (ceo dispatches dev) -> In Progress -> (dev REPORT DONE) -> Code Review & Test -> (qa PASS + cto APPROVED + pm SPEC OK) -> Done.
+Backlog -> (pm fills AC checklist, comments READY) -> Ready -> (ceo dispatches dev) -> In Progress -> (dev REPORT DONE) -> Code Review & Test -> (qa PASS incl. spec check + cto APPROVED) -> Done.
 Any BLOCKED comment -> ceo moves the card to Blocked and asks the owner. qa FAIL or cto CHANGES REQUESTED -> back to In Progress.
 Done -> (owner approves) -> ceo pushes the branch and opens a PR -> the other partner approves and merges on GitHub ("Rebase and merge") -> ceo pulls main and deletes the local branch.
