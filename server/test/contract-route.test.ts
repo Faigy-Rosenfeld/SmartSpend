@@ -5,14 +5,12 @@ import { createContractRoute } from "../src/contract-route.js";
 import { ContractError } from "../src/contract.js";
 import { createRequestValidation } from "../src/request-validation.js";
 import { buildTestApp, lazyClient, TEST_DB_NAME } from "./helpers/app.js";
+import { AUTH, useAuthApp } from "./helpers/auth-app.js";
 import { contract } from "./helpers/contract.js";
 
+const authApp = useAuthApp();
+
 const NOT_YET_IMPLEMENTED = [
-  "register",
-  "login",
-  "logout",
-  "getMe",
-  "updateMe",
   "listCategories",
   "createCategory",
   "updateCategory",
@@ -54,7 +52,7 @@ describe("ADR-0024 §5 coverage of the contract", () => {
   it("binds every /api/v1 route to an operationId with the same method and path", async () => {
     const routes = await collectRoutes();
 
-    expect(routes.length).toBeGreaterThanOrEqual(1);
+    expect(routes.length).toBeGreaterThanOrEqual(6);
     for (const route of routes) {
       const operation = route.operationId ? contract.operations.get(route.operationId) : undefined;
       expect(
@@ -79,7 +77,7 @@ describe("ADR-0024 §5 coverage of the contract", () => {
       .sort();
 
     expect(bound).toEqual(expected);
-    expect(bound).toEqual(["getHealth"]);
+    expect(bound).toEqual(["getHealth", "getMe", "login", "logout", "register", "updateMe"]);
     for (const operationId of NOT_YET_IMPLEMENTED) {
       expect(contract.operations.has(operationId)).toBe(true);
     }
@@ -135,5 +133,33 @@ describe("ADR-0024 §5 contractRoute", () => {
     expect(() =>
       buildApp({ logLevel: "silent", mongoClient: lazyClient(), dbName: TEST_DB_NAME }),
     ).not.toThrow();
+  });
+});
+
+describe("ADR-0024 §5 authentication runs before the body is parsed or validated", () => {
+  it("answers 401 for an invalid JSON body and for an invalid body without a token", async () => {
+    const { client } = await authApp();
+
+    const brokenJson = await client.call("PATCH", `${AUTH}/me`, { rawBody: "{not json" });
+    const invalid = await client.call("PATCH", `${AUTH}/me`, { body: { email: "x@y.zz" } });
+    const empty = await client.call("PATCH", `${AUTH}/me`, { body: {} });
+
+    for (const response of [brokenJson, invalid, empty]) {
+      expect(response.status).toBe(401);
+      expect(response.body["code"]).toBe("AUTH_UNAUTHENTICATED");
+    }
+  });
+
+  it("answers 400 for the same invalid body once the token is valid", async () => {
+    const { client, register } = await authApp();
+    const { body } = await register();
+
+    const broken = await client.call("PATCH", `${AUTH}/me`, {
+      token: body.token,
+      rawBody: "{not json",
+    });
+
+    expect(broken.status).toBe(400);
+    expect(broken.body["code"]).toBe("VALIDATION_FAILED");
   });
 });

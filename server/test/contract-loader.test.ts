@@ -66,7 +66,7 @@ describe("ADR-0024 §1 loading", () => {
     expect(build.compilerOptions).toMatchObject({ rootDir: "src", outDir: "dist" });
   });
 
-  it("lists ajv and yaml as server dependencies", () => {
+  it("lists ajv, yaml and argon2 as server dependencies", () => {
     const manifest = JSON.parse(
       readFileSync(new URL("../package.json", import.meta.url), "utf8"),
     ) as {
@@ -74,8 +74,10 @@ describe("ADR-0024 §1 loading", () => {
       devDependencies: Record<string, string>;
     };
 
-    expect(Object.keys(manifest.dependencies)).toEqual(expect.arrayContaining(["ajv", "yaml"]));
-    for (const name of ["ajv", "yaml"]) {
+    expect(Object.keys(manifest.dependencies)).toEqual(
+      expect.arrayContaining(["ajv", "yaml", "argon2"]),
+    );
+    for (const name of ["ajv", "yaml", "argon2"]) {
       expect(manifest.devDependencies).not.toHaveProperty(name);
     }
   });
@@ -110,18 +112,18 @@ describe("ADR-0024 §2 fail fast with a ContractError", () => {
 
   it("rejects a contract that lacks an operationId the server binds", () => {
     const url = files.write((document) => {
-      delete at(document, "paths", "/api/v1/health")["get"];
+      delete at(document, "paths", "/api/v1/auth/register")["post"];
     });
 
-    expectContractError(build(url), /operationId getHealth is not in the contract/);
+    expectContractError(build(url), /operationId register is not in the contract/);
   });
 
   it("rejects a bound schema that AJV cannot compile", () => {
     const url = files.write((document) => {
-      at(document, "components", "parameters", "XAppVersion", "schema")["type"] = "not-a-type";
+      at(document, "components", "schemas", "RegisterRequest")["type"] = "not-a-type";
     });
 
-    expectContractError(build(url), /headers schema of getHealth cannot be compiled/);
+    expectContractError(build(url), /body schema of register cannot be compiled/);
   });
 
   it("rejects an operationId that is used twice", () => {
