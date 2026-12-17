@@ -63,7 +63,7 @@ Real user data is not allowed in the repository or in fixtures (ADR-0003).
 | Path | Purpose | Owner agent |
 |------|---------|-------------|
 | server | API server | backend-dev |
-| TBD (S1-16) | Android client (Gradle project, not an npm workspace) | android-dev |
+| android | Android client (Gradle project, not an npm workspace) | android-dev |
 | TBD (web epic) | Web client | web-dev |
 | api/openapi.yaml | API contract | cto |
 | docs/specs/ | Feature specs | pm |
@@ -75,7 +75,7 @@ Real user data is not allowed in the repository or in fixtures (ADR-0003).
 | Platform | Directory | Agent | Active |
 |----------|-----------|-------|--------|
 | backend | server | backend-dev | yes |
-| android | TBD (S1-16) | android-dev | yes |
+| android | android | android-dev | yes |
 | web | TBD | web-dev | no |
 
 ### Commands
@@ -89,6 +89,10 @@ Backend commands run from the repository root; S1-16 adds the Android commands.
 | Test | npm test |
 | Build | npm run build |
 | Contract check | npm run contract:lint |
+| Android format check (from android/) | ./gradlew --console=plain ktlintCheck |
+| Android lint (from android/) | ./gradlew --console=plain lint |
+| Android test (from android/) | ./gradlew --console=plain testDebugUnitTest |
+| Android build (from android/) | ./gradlew --console=plain assembleDebug |
 
 Running commands without wasting time or context:
 - While iterating, run only what you are changing: `npx vitest run --root server test/<file>.test.ts`,
