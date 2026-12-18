@@ -20,9 +20,15 @@ export interface TransactionReference {
   categoryId: string;
 }
 
+export interface RuleReference {
+  userId: ObjectId;
+  categoryId: string;
+}
+
 export interface CategoryCollections {
   categories: Collection<CategoryDocument>;
   transactions: Collection<TransactionReference>;
+  rules: Collection<RuleReference>;
 }
 
 export interface CategoriesStore {
@@ -33,7 +39,11 @@ async function openCollections(database: DbAccess): Promise<CategoryCollections>
   const db = await database.connect();
   const categories = db.collection<CategoryDocument>("categories");
   await categories.createIndex({ userId: 1 });
-  return { categories, transactions: db.collection<TransactionReference>("transactions") };
+  return {
+    categories,
+    transactions: db.collection<TransactionReference>("transactions"),
+    rules: db.collection<RuleReference>("categorization_rules"),
+  };
 }
 
 export function createCategoriesStore(database: DbAccess): CategoriesStore {
