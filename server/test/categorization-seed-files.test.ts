@@ -1,39 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { isSystemCategoryId } from "../src/categories/system.js";
+import { normalizeForCategorization } from "../src/categorization/normalize.js";
 
-const SYSTEM_CATEGORIES = [
-  "housing_utilities",
-  "groceries",
-  "restaurants",
-  "shopping",
-  "transportation",
-  "health",
-  "education",
-  "insurance",
-  "entertainment",
-  "travel",
-  "income",
-  "transfers",
-  "fees",
-  "savings",
-  "other",
-  "uncategorized",
-];
 const MATCH_TYPES = ["contains", "startsWith", "equals"];
 const INVISIBLE_BIDI = /[؜‎‏‪-‮⁦-⁩]/u;
-
-function normalizeForCheck(value: string): string {
-  return value
-    .replace(INVISIBLE_BIDI, "")
-    .trim()
-    .toLowerCase()
-    .replace(/[֑-ׇ]/gu, "")
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .replace(/\s+/gu, " ")
-    .replace(/(^|\s)סניף \d+$/u, "")
-    .replace(/(\s\d+)+$/u, "")
-    .trim();
-}
 
 function loadJson(name: string): Record<string, unknown>[] {
   const url = new URL(`../src/categorization/${name}`, import.meta.url);
@@ -49,7 +20,7 @@ function expectNormalizedUnique(entries: Record<string, unknown>[], typed: boole
     expect(typeof match).toBe("string");
     expect(match).not.toBe("");
     expect(INVISIBLE_BIDI.test(match as string)).toBe(false);
-    expect(match).toBe(normalizeForCheck(match as string));
+    expect(match).toBe(normalizeForCategorization(match as string));
     const key = typed ? `${match as string}|${entry.matchType as string}` : (match as string);
     expect(seen.has(key)).toBe(false);
     seen.add(key);
@@ -65,7 +36,7 @@ describe("S1-12 seed data files", () => {
     for (const entry of merchants) {
       expect(Object.keys(entry).sort()).toEqual(["category", "match", "matchType"]);
       expect(MATCH_TYPES).toContain(entry.matchType);
-      expect(SYSTEM_CATEGORIES).toContain(entry.category);
+      expect(isSystemCategoryId(entry.category as string)).toBe(true);
     }
     expectNormalizedUnique(merchants, true);
   });
