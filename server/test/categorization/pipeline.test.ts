@@ -277,11 +277,9 @@ describe("AC14 cascade on custom category delete", () => {
     expect((await remove(first, doomed.id)).status).toBe(204);
 
     const left = await rulesCollection.find().toArray();
-    expect(left.map((rule) => [rule["userId"].toString(), rule["match"]]).sort()).toEqual(
-      [
-        [userA.toString(), "three"],
-        [userB.toString(), "one"],
-      ].sort(),
+    const remaining = left.map((rule) => `${String(rule["userId"])}:${String(rule["match"])}`);
+    expect(remaining.sort()).toEqual(
+      [`${userA.toString()}:three`, `${userB.toString()}:one`].sort(),
     );
     expect(second.user.id).toBe(userB.toString());
   });
