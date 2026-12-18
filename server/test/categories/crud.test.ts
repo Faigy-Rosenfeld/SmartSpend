@@ -216,7 +216,7 @@ describe("AC15 archive keeps transactions", () => {
 
     expect(archived.body.archived).toBe(true);
     const stored = await mongoClient.db(dbName).collection("transactions").find().toArray();
-    expect(stored.map((transaction) => transaction["categoryId"])).toEqual([created.id]);
+    expect(stored.map((transaction) => transaction["categoryId"] as string)).toEqual([created.id]);
     const listed = (await list(first)).body.items.find((item) => item.id === created.id);
     expect(listed?.archived).toBe(true);
 
