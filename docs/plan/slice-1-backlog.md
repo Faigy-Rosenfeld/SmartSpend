@@ -34,7 +34,7 @@ Until the demo, the ceo plans and runs only the cards below, in dependency order
 
 The server cards (Odelia) and the Android cards (Faigy) run in parallel. If one partner finishes her part first, she may take a card from the other's remaining list by agreement (the Owner line changes here first).
 
-**After the demo** (not started before 2026-12-23 unless both owners decide otherwise): S1-15, S1-18, S1-20, S1-23, S1-24, S1-25, S1-26, the rest of S1-22 (docs update and retrospective), and the web epics. S1-15 is deferred as a suite only: every card above still enforces and tests its own ownership checks (Spec 09 §5, ADR-0012).
+**After the demo** (not started before 2026-12-23 unless both owners decide otherwise): S1-15, S1-18, S1-20, S1-23, S1-24, S1-25, S1-26, S1-27, S1-28, S1-29, S1-30, the rest of S1-22 (docs update and retrospective), and the web epics. S1-15 is deferred as a suite only: every card above still enforces and tests its own ownership checks (Spec 09 §5, ADR-0012).
 
 **Before the demo, outside the cards:**
 - Real file check: as soon as S1-10's parser can be run locally, an owner runs it on a real Isracard export on her own computer and checks the counts and errors. The real file, its rows and the output never go into the repo, a fixture, a prompt or a card (ADR-0003).
@@ -52,6 +52,9 @@ The server cards (Odelia) and the Android cards (Faigy) run in parallel. If one 
 | S1-03 | Monorepo skeleton: npm workspaces, TypeScript, ESLint + Prettier, Docker Compose Mongo 7, CI with gitleaks | odelianakache | `infra` | S1-04 | Spec 10 §6, ADR-0005, ADR-0014, ADR-0015 |
 | S1-04 | `CLAUDE.md` + agent definitions (`.claude/agents/`) | odelianakache | `docs` `infra` | — | AI_IMPLEMENTATION_GUIDE |
 | S1-23 | Verify the refund row, non-ILS charge row and multi-section export formats when real ones appear; check the total row against a real export with a rejected or non-ILS row and decide on a total-row check; check the D/F symbols of a real foreign-currency row (structure only, invented values) | faigyrosenfeld | `decision` `docs` | S1-01 | ADR-0016 §3, ADR-0007 (§Parsing: non-ILS charge rejected), ADR-0018 (Q3.2: second section with a different charge date, or with no charge-date line of its own, rejected), ADR-0021 §3 (total row: no check in slice 1, revisit), ADR-0022 §1 (D/F symbol table assumed), ADR-0003, Spec 02 (Sign rule B7, AC-02.12), `server/test/fixtures/isracard/TEMPLATE.md` §2, §6.2, §6.3 |
+| S1-30 | Follow-up ADR: decompressed-size (zip-bomb) limit for `.xlsx` uploads and SheetJS read options (parser memory) | — | `decision` `docs` | ADR-0026 Accepted | ADR-0026 (Known gaps), ADR-0007, ADR-0018, ADR-0020 |
+
+**S1-30 (after the demo, owner decision 2026-12-18: "the zip-bomb follow-up ADR (decompressed size and SheetJS read options)"):** ADR-0026 records the decompressed size of an `.xlsx` upload, the SheetJS read options and the parser's memory use as a known gap; S1-11 does not cover it before the demo. Agent: cto. The cto writes a Proposed ADR on the decompressed-size limit, the SheetJS read options and parser memory; the owners decide the limits when they accept it. Code changes follow in a separate card after the ADR is Accepted.
 
 ## 1. Contract
 
@@ -77,6 +80,8 @@ The server cards (Odelia) and the Android cards (Faigy) run in parallel. If one 
 | S1-15 | Cross-user authorization test suite (all slice-1 endpoints) | odelianakache | `server` | S1-14 | Spec 09 §5, ADR-0012 |
 | S1-24 | CI: pin the MongoDB test binary version and cache it; also run the fixture generator on Node 22.13 | odelianakache | `infra` | S1-07 | ADR-0005 (Testing/CI) |
 | S1-25 | Server: bound graceful shutdown with keep-alive connections | odelianakache | `infra` | S1-07 | ADR-0005, `server/src/app.ts`, `server/src/shutdown.ts`, `server/src/main.ts` |
+| S1-28 | Server tests: set the Vitest worker count in `server/vitest.config.ts` | — | `infra` | — | ADR-0005 (Testing/CI) |
+| S1-29 | Categories: optional partial unique index on custom category names; duplicate key → 409 `CATEGORY_NAME_TAKEN` | — | `server` | S1-09 | ADR-0010, S1-09 review notes |
 
 **S1-07 files outside `server/` (owner decision 2026-12-11):** S1-07 may change only the root `package-lock.json`; `.env.example` lives in `server/`.
 
@@ -85,6 +90,10 @@ The server cards (Odelia) and the Android cards (Faigy) run in parallel. If one 
 **S1-24 (owner decision 2026-12-11, both partners):** CI installs and caches the same MongoDB binary version the tests pin, instead of downloading the default version in the `mongodb-memory-server` postinstall and the pinned one on every run. S1-24 may change only `.github/workflows/ci.yml` (shared file, called out in the PR) and, if needed, the place the memory-server version is set, so it is defined once. Test changes are out of scope. Owner decision 2026-12-12, both partners: "4. The cto adds to the S1-24 backlog row (in PR #36): CI also runs the fixture generator on Node 22.13." (PR #36 was already merged, so this note came in a later docs PR.) A CI job on Node 22.13, the lowest version `engines` allows, runs `npm run fixtures:isracard -w server` and then fails if `git status --porcelain` is not empty; this job is also only a change to `.github/workflows/ci.yml`.
 
 **S1-25 (owner decision 2026-12-12):** `app.close()` on SIGINT/SIGTERM can wait up to Fastify's `keepAliveTimeout` (72 s) when a keep-alive client has a request in flight at close. S1-25 bounds shutdown (for example Fastify `forceCloseConnections: "idle"` and/or a shorter `keepAliveTimeout`; the exact option is settled in the card's spec check) and adds a test that close finishes within a bound while a keep-alive request is in flight. Server shutdown only; hosting and deploy configuration are out of scope. No ADR covers shutdown; S1-25 changes no ADR.
+
+**S1-28 (after the demo, owner decision 2026-12-18: "set the worker count in vitest.config.ts, noting that the working command is npm test --workspace server -- --maxWorkers=4"):** plain `npm test` with all workers (about 30, one per test file) timed out at 5000 ms on the first test of a file on Odelia's machine. `npm test -- --maxWorkers=4` does not work: the root script forwards the flag to npm, which ignores it ("Unknown cli config"); the working command is `npm test --workspace server -- --maxWorkers=4`. Until S1-28 is done (the week of the demo), the owners' rule is that command, and CI is the final gate. S1-28 sets the worker count in the config so plain `npm test` is stable on the team's machines; whether to also raise `testTimeout` is settled in the card's spec check. Agent: backend-dev. S1-28 may change only `server/vitest.config.ts` and, if needed, the Test row in Project Config (`CLAUDE.md`, shared file, called out in the PR).
+
+**S1-29 (after the demo, owner decision 2026-12-18: "the optional unique index for category names"):** S1-09 checks name uniqueness in the service, so parallel requests from one user could create a duplicate (cto recommendation, accepted for slice 1). S1-29 adds a partial unique index on `categories` `{ userId: 1, nameKey: 1 }` with `partialFilterExpression: { archived: false }`, and maps a duplicate-key error (E11000) on insert or update to 409 `CATEGORY_NAME_TAKEN`. The 50-category limit stays a service check. Behavior does not change, so no ADR. Agent: backend-dev. S1-09 is merged.
 
 **Before S1-08 (owner decision 2026-12-11):** the cto proposes an ADR on runtime request validation from `api/openapi.yaml`.
 
