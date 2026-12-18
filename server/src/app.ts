@@ -61,6 +61,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   });
   const categories = createCategoryService(
     createCategoriesRepository(createCategoriesStore(database)),
+    clock,
   );
   const routes = [
     ...healthRoutes(database, contractRoute),

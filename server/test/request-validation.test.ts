@@ -155,7 +155,13 @@ describe("ADR-0024 §3 query, path and header values", () => {
 
 describe("ADR-0024 §3 normalization before validation", () => {
   it("has one table keyed by operationId", () => {
-    expect(Object.keys(NORMALIZERS).sort()).toEqual(["login", "register", "updateMe"]);
+    expect(Object.keys(NORMALIZERS).sort()).toEqual([
+      "createCategory",
+      "login",
+      "register",
+      "updateCategory",
+      "updateMe",
+    ]);
     expect(Object.keys(NORMALIZERS["register"] ?? {}).sort()).toEqual(["displayName", "email"]);
     expect(Object.keys(NORMALIZERS["login"] ?? {})).toEqual(["email"]);
     expect(Object.keys(NORMALIZERS["updateMe"] ?? {})).toEqual(["displayName"]);
