@@ -37,7 +37,6 @@
   { "match": "ksp", "matchType": "contains", "category": "shopping" },
   { "match": "מחסני חשמל", "matchType": "contains", "category": "shopping" },
   { "match": "מכבי שירותי בריאות", "matchType": "contains", "category": "health" },
-  { "match": "כללית", "matchType": "contains", "category": "health" },
   { "match": "סופר פארם", "matchType": "contains", "category": "health" },
   { "match": "super pharm", "matchType": "contains", "category": "health" },
   { "match": "הפניקס", "matchType": "contains", "category": "insurance" },
