@@ -1,5 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
+export type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
+
 export interface ApiResponse<T = Record<string, unknown>> {
   status: number;
   body: T;
@@ -16,7 +18,7 @@ export interface CallOptions {
 
 export interface ApiClient {
   call: <T = Record<string, unknown>>(
-    method: "GET" | "POST" | "PATCH",
+    method: HttpMethod,
     url: string,
     options?: CallOptions,
   ) => Promise<ApiResponse<T>>;
@@ -28,7 +30,7 @@ const uniqueIp = (sequence: number): string =>
 export function createClient(app: FastifyInstance): ApiClient {
   let sequence = 0;
   return {
-    async call<T>(method: "GET" | "POST" | "PATCH", url: string, options: CallOptions = {}) {
+    async call<T>(method: HttpMethod, url: string, options: CallOptions = {}) {
       sequence += 1;
       const headers: Record<string, string> = { ...options.headers };
       if (options.token !== undefined) headers["authorization"] = `Bearer ${options.token}`;
