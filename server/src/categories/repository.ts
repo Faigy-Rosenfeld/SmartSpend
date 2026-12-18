@@ -23,6 +23,7 @@ export interface CategoriesRepository {
   ): Promise<CategoryDocument | null>;
   remove(userId: ObjectId, categoryId: ObjectId): Promise<void>;
   isUsedByTransactions(userId: ObjectId, categoryId: string): Promise<boolean>;
+  removeRulesTargeting(userId: ObjectId, categoryId: string): Promise<void>;
 }
 
 export function createCategoriesRepository(store: CategoriesStore): CategoriesRepository {
@@ -75,6 +76,11 @@ export function createCategoriesRepository(store: CategoriesStore): CategoriesRe
     async isUsedByTransactions(userId, categoryId) {
       const { transactions } = await store.collections();
       return (await transactions.findOne({ userId, categoryId })) !== null;
+    },
+
+    async removeRulesTargeting(userId, categoryId) {
+      const { rules } = await store.collections();
+      await rules.deleteMany({ userId, categoryId });
     },
   };
 }

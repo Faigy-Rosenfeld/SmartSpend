@@ -142,6 +142,7 @@ export function createCategoryService(
       const current = await requireOwned(userId, id);
       if (await repository.isUsedByTransactions(userId, id)) throw conflict("CATEGORY_IN_USE");
       await repository.remove(userId, current._id);
+      await repository.removeRulesTargeting(userId, id);
     },
 
     async findVisible(userId, id) {
