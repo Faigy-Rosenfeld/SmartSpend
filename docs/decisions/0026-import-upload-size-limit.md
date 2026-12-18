@@ -1,6 +1,7 @@
 # ADR-0026 — Import Upload Size Limit: 5 MB on POST /api/v1/imports Only
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Accepted-by:** owners odelianakache and faigyrosenfeld, 2026-12-18, relayed by ceo: "I accept ADR-0026" (Odelia, in chat); "I accept ADR-0026" (Faigy, comment on the S1-11 card)
 - **Date:** 2026-12-18
 - **Resolves:** ADR-0025 §"Not decided here" (questions 1 to 3) for the upload route; spec 02 AC-02.11 (5 MB). **Refines** ADR-0007 (5 MB limit), ADR-0012 (413 `IMPORT_FILE_TOO_LARGE`) and ADR-0024 §3 (1 MiB `bodyLimit`), without changing them.
 
@@ -37,7 +38,7 @@ For `POST /api/v1/imports` only, an oversized upload gets **413 `IMPORT_FILE_TOO
 In `api/openapi.yaml`, `uploadImport`'s size text (description lines about 505-506, 413 description line 542) is to read "5 MB (5,000,000 bytes)". This ADR does not edit the contract: under Ground Rule 7 the contract changes only after this ADR is Accepted, and S1-11 owns that change.
 
 ## Open questions
-Questions 2 to 5 of the earlier draft are answered above. Only the acceptance of this ADR by the owners remains.
+None. Questions 2 to 5 of the earlier draft are answered above, and both owners accepted this ADR on 2026-12-18.
 
 ## Consequences
 - Isracard exports up to 5 MB can be uploaded; other routes are unchanged.
