@@ -26,6 +26,21 @@ describe("AC1 normalization steps 1-8", () => {
   });
 });
 
+describe("Hebrew punctuation versus combining marks", () => {
+  it("treats the maqaf like a hyphen", () => {
+    expect(normalizeForCategorization("תל\u05BEאביב")).toBe("תל אביב");
+    expect(normalizeForCategorization("תל\u05BEאביב")).toBe(normalizeForCategorization("תל-אביב"));
+  });
+
+  it.each([
+    ["paseq", "\u05C0"],
+    ["sof pasuq", "\u05C3"],
+    ["nun hafukha", "\u05C6"],
+  ])("turns the %s into a space", (_name, mark) => {
+    expect(normalizeForCategorization(`א${mark}ב`)).toBe("א ב");
+  });
+});
+
 describe("AC2 invisible bidi characters are stripped first", () => {
   it("normalizes equal with and without direction marks", () => {
     const marks = "؜‎‏‪‫‬‭‮⁦⁧⁨⁩";

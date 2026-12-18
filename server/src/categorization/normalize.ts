@@ -1,5 +1,5 @@
 const INVISIBLE_BIDI = /[؜‎‏‪-‮⁦-⁩]/gu;
-const NIQQUD = /[֑-ׇ]/gu;
+const NIQQUD = /[֑-ׇֽֿׁׂׅׄ]/gu;
 const PUNCTUATION = /[^\p{L}\p{N}\s]/gu;
 const WHITESPACE_RUN = /\s+/gu;
 const BRANCH_SUFFIX = /(^|\s)סניף \d+$/u;
