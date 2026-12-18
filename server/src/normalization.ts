@@ -10,6 +10,8 @@ export const NORMALIZERS: Readonly<Record<string, Readonly<Record<string, Normal
   register: { email: trimAndLowercase, displayName: trim },
   login: { email: trimAndLowercase },
   updateMe: { displayName: trim },
+  createCategory: { name: trim },
+  updateCategory: { name: trim },
 };
 
 export function normalizationHook(operationId: string): preValidationHookHandler | undefined {
