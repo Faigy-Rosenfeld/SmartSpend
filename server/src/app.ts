@@ -10,6 +10,10 @@ import { createSessionService, type Clock } from "./auth/sessions.js";
 import { createSessionsRepository } from "./auth/sessions-repository.js";
 import { createAuthStore } from "./auth/store.js";
 import { createUsersRepository } from "./auth/users-repository.js";
+import { createCategoriesRepository } from "./categories/repository.js";
+import { categoryRoutes } from "./categories/routes.js";
+import { createCategoryService } from "./categories/service.js";
+import { createCategoriesStore } from "./categories/store.js";
 import type { LogLevel } from "./config.js";
 import { loadContract } from "./contract.js";
 import { createContractRoute } from "./contract-route.js";
@@ -55,9 +59,13 @@ export function buildApp(options: AppOptions): FastifyInstance {
     passwords: options.passwords ?? createPasswordService(),
     clock,
   });
+  const categories = createCategoryService(
+    createCategoriesRepository(createCategoriesStore(database)),
+  );
   const routes = [
     ...healthRoutes(database, contractRoute),
     ...authRoutes({ app, service, sessions, contractRoute }),
+    ...categoryRoutes({ service: categories, contractRoute }),
   ];
 
   app.setValidatorCompiler(validation.validatorCompiler);
