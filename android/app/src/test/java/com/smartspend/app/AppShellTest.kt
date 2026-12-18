@@ -56,7 +56,7 @@ class AppShellTest {
         composeRule.onNodeWithContentDescription(topBarDescription).assertIsDisplayed()
         composeRule.appNameUnder(topBarDescription).assertIsDisplayed()
         composeRule.appNameUnder(homeDescription).assertIsDisplayed()
-        assertEquals(string(R.string.app_name), "SmartSpend")
+        assertEquals("SmartSpend", string(R.string.app_name))
     }
 
     @Test
@@ -103,7 +103,7 @@ class AppShellTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun scaffoldBackgroundIsStandardLightInDay() = assertEquals(lightColorScheme().background, scaffoldBackground())
 
-    /** A pixel in the bottom start corner: no text and no top bar there, only the scaffold's own background. */
+    /** A pixel in the bottom end corner: no text and no top bar there, only the scaffold's own background. */
     private fun scaffoldBackground(): Color {
         val image = composeRule.onRoot().captureToImage().toPixelMap()
         return image[2, image.height - 2]
