@@ -4,7 +4,6 @@ import android.view.View
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -21,7 +20,7 @@ class MainActivityTest {
 
     @Test
     fun showsAppNameFromStringResource() {
-        composeRule.onNodeWithText(string(R.string.app_name)).assertIsDisplayed()
+        composeRule.appNameUnder(string(R.string.main_screen_description)).assertIsDisplayed()
         assertEquals("SmartSpend", string(R.string.app_name))
     }
 
@@ -42,7 +41,7 @@ class MainActivityTest {
         val configuration = composeRule.activity.resources.configuration
         assertEquals("he", configuration.locales[0].language)
         assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.layoutDirection)
-        composeRule.onNodeWithText("SmartSpend").assertIsDisplayed()
+        composeRule.appNameUnder(string(R.string.main_screen_description)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(string(R.string.main_screen_description)).assertIsDisplayed()
     }
 }
