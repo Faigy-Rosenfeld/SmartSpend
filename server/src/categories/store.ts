@@ -1,5 +1,6 @@
 import type { Collection, ObjectId } from "mongodb";
 import type { DbAccess } from "../db.js";
+import { RULES_COLLECTION } from "../categorization/rules-store.js";
 import { memoizeAsync } from "../memoize-async.js";
 import type { CategoryColor, CategoryType } from "./system.js";
 
@@ -42,7 +43,7 @@ async function openCollections(database: DbAccess): Promise<CategoryCollections>
   return {
     categories,
     transactions: db.collection<TransactionReference>("transactions"),
-    rules: db.collection<RuleReference>("categorization_rules"),
+    rules: db.collection<RuleReference>(RULES_COLLECTION),
   };
 }
 
