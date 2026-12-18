@@ -11,10 +11,6 @@ import { contract } from "./helpers/contract.js";
 const authApp = useAuthApp();
 
 const NOT_YET_IMPLEMENTED = [
-  "listCategories",
-  "createCategory",
-  "updateCategory",
-  "deleteCategory",
   "listImportSources",
   "createImportSource",
   "uploadImport",
@@ -77,7 +73,18 @@ describe("ADR-0024 §5 coverage of the contract", () => {
       .sort();
 
     expect(bound).toEqual(expected);
-    expect(bound).toEqual(["getHealth", "getMe", "login", "logout", "register", "updateMe"]);
+    expect(bound).toEqual([
+      "createCategory",
+      "deleteCategory",
+      "getHealth",
+      "getMe",
+      "listCategories",
+      "login",
+      "logout",
+      "register",
+      "updateCategory",
+      "updateMe",
+    ]);
     for (const operationId of NOT_YET_IMPLEMENTED) {
       expect(contract.operations.has(operationId)).toBe(true);
     }
