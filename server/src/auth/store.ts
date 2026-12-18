@@ -1,5 +1,6 @@
 import type { Collection, ObjectId } from "mongodb";
 import type { DbAccess } from "../db.js";
+import { memoizeAsync } from "../memoize-async.js";
 
 export type Language = "he" | "en";
 
@@ -52,14 +53,5 @@ async function openCollections(database: DbAccess): Promise<AuthCollections> {
 }
 
 export function createAuthStore(database: DbAccess): AuthStore {
-  let opened: Promise<AuthCollections> | undefined;
-  return {
-    collections() {
-      opened ??= openCollections(database).catch((error: unknown) => {
-        opened = undefined;
-        throw error;
-      });
-      return opened;
-    },
-  };
+  return { collections: memoizeAsync(() => openCollections(database)) };
 }
