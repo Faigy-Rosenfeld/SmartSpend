@@ -1537,7 +1537,9 @@ components:
           description: Present only when the transaction currency differs from the charged currency.
         isDuplicate:
           type: boolean
-          const: false
+          description: |
+            Always `false`: the sample holds only non-duplicate rows (ADR-0013). Stated here instead of
+            `const: false` because the Kotlin generator emits an uncompilable enum for a boolean const.
     ImportSummary:
       type: object
       description: An import in the history list.
