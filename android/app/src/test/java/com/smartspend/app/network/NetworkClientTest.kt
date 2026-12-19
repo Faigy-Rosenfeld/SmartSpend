@@ -50,7 +50,8 @@ class NetworkClientTest {
 
     @Test
     fun retrofitBaseUrlAlwaysEndsWithASlash() {
-        listOf("http://10.0.2.2:3000", "https://smartspend.invalid/").forEach {
+        val withoutSlash = BuildConfig.BASE_URL.trimEnd('/')
+        listOf(withoutSlash, "$withoutSlash/").forEach {
             assertTrue(ApiClientFactory.retrofit(it, client).baseUrl().toString().endsWith("/"))
         }
     }
