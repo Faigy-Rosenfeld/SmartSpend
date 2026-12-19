@@ -3,6 +3,14 @@
 
   <!-- Generated at build time by :app:generateDebugNetworkSecurityConfig: cleartext only for 10.0.2.2 and the
        optional smartspend.debugBaseUrl host (ADR-0011). -->
+  <!-- Android 17 (API 37) blocks traffic to local-network addresses (the emulator host alias 10.0.2.2, a LAN IP on a
+       real phone) unless the runtime permission android.permission.ACCESS_LOCAL_NETWORK is granted. Debug only: the
+       release build talks to a public HTTPS host and must not declare it. Evidence: AC-S1-16.45 runs (a) and (b).
+       Official pages: https://developer.android.com/privacy-and-security/local-network-permission and
+       https://developer.android.com/about/versions/17/behavior-changes-17 (could not be opened from this machine;
+       the permission name was confirmed from the API 37.2 system image itself, see the PR description). -->
+  <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
   <application android:networkSecurityConfig="@xml/network_security_config" />
 
 </manifest>
