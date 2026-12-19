@@ -157,6 +157,7 @@ describe("ADR-0024 §3 normalization before validation", () => {
   it("has one table keyed by operationId", () => {
     expect(Object.keys(NORMALIZERS).sort()).toEqual([
       "createCategory",
+      "createImportSource",
       "login",
       "register",
       "updateCategory",

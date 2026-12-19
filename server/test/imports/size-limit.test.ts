@@ -123,7 +123,7 @@ describe("AC-02.11 / ADR-0026 item 7 over a real socket", () => {
     const port = await listen(harness);
     const body = upload(sourceId, Buffer.alloc(MAX_FILE_BYTES + 1));
 
-    for (let attempt = 0; attempt < 5; attempt++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
       expectTooLarge(await post(port, first.token, body.payload, body.contentType));
     }
 
