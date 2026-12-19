@@ -14,6 +14,7 @@
     "fixtures:isracard": "node --experimental-strip-types test/fixtures/isracard/generate.ts"
   },
   "dependencies": {
+    "@fastify/multipart": "^10.1.10",
     "@fastify/rate-limit": "^11.3.0",
     "ajv": "^8.20.0",
     "argon2": "^0.45.3",
