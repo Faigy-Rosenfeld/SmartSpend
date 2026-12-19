@@ -31,7 +31,6 @@ export const MAX_ROWS = 10_000;
 export const PENDING_TTL_MS = 24 * 60 * 60 * 1000;
 export const SAMPLE_SIZE = 20;
 export const MAX_REJECTED_ROWS = 100;
-export const PAGE_SIZE = 50;
 
 export interface SampleRowView {
   transactionDate: string;
@@ -217,7 +216,11 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
       createdAt: now,
       updatedAt: now,
     }));
-    const imported = await repository.insertTransactions(transactions);
+    await repository.insertTransactions(transactions);
+    // Rows stored for this import by an earlier attempt or a concurrent commit are its own rows, not
+    // duplicates: the counts come from what is stored under this importId.
+    const own = await repository.importTransactions(userId, record._id);
+    const imported = own.length;
     // Rows that became duplicates since the upload move from accepted to duplicates (AC-02.19 holds).
     const moved = pending.length - imported;
     const completed = await repository.complete(userId, record._id, {
@@ -228,10 +231,17 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
         duplicates: record.counts.duplicates + moved,
         imported,
       },
-      dateRange: rangeOf(fresh),
+      dateRange: rangeOf(own),
     });
     // A concurrent cancel, expiry or commit changed the import first: answer from its current state.
     if (!completed) return commit(userId, rawId);
+    return detailOf((await repository.findImport(userId, record._id)) ?? record);
+  }
+
+  async function cancel(userId: ObjectId, rawId: string): Promise<ImportDetailView> {
+    const record = await load(userId, rawId);
+    if (record.status !== "previewed") throw notPending(record);
+    if (!(await repository.cancel(userId, record._id, clock()))) return cancel(userId, rawId);
     return detailOf((await repository.findImport(userId, record._id)) ?? record);
   }
 
@@ -316,13 +326,7 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
       };
     },
 
-    async cancel(userId, rawId) {
-      const record = await load(userId, rawId);
-      if (record.status !== "previewed") throw notPending(record);
-      if (!(await repository.cancel(userId, record._id, clock())))
-        return this.cancel(userId, rawId);
-      return detailOf((await repository.findImport(userId, record._id)) ?? record);
-    },
+    cancel,
 
     commit,
   };
