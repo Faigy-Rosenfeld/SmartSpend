@@ -30,6 +30,9 @@ import { createImportService } from "./import/service.js";
 import { createSourceService } from "./import/sources.js";
 import { createImportStore } from "./import/store.js";
 import { MAX_FILE_BYTES } from "./import/upload.js";
+import { createTransactionsRepository } from "./transactions/repository.js";
+import { transactionRoutes } from "./transactions/routes.js";
+import { createTransactionService } from "./transactions/service.js";
 import { registerRateLimit } from "./rate-limit.js";
 import { createRequestValidation } from "./request-validation.js";
 
@@ -74,20 +77,28 @@ export function buildApp(options: AppOptions): FastifyInstance {
     createCategoriesRepository(createCategoriesStore(database)),
     clock,
   );
-  const importsRepository = createImportsRepository(createImportStore(database));
+  const categorization = createCategorization(database, categories, clock);
+  const importStore = createImportStore(database);
+  const importsRepository = createImportsRepository(importStore);
   const importSources = createSourceService(importsRepository, clock);
   const imports = createImportService({
     repository: importsRepository,
     sources: importSources,
     adapter: isracardAdapter,
-    categorizer:
-      options.categorizer ?? createCategorization(database, categories, clock).categorizer,
+    categorizer: options.categorizer ?? categorization.categorizer,
+    clock,
+  });
+  const transactions = createTransactionService({
+    repository: createTransactionsRepository(importStore),
+    categories,
+    rules: categorization.rules,
     clock,
   });
   const routes = [
     ...healthRoutes(database, contractRoute),
     ...authRoutes({ app, service, sessions, contractRoute }),
     ...categoryRoutes({ service: categories, contractRoute }),
+    ...transactionRoutes({ service: transactions, contractRoute }),
     ...importRoutes({
       app,
       sources: importSources,
