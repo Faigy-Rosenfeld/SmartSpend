@@ -1,0 +1,150 @@
+import type { ObjectId } from "mongodb";
+import { AppError } from "../errors.js";
+import type { Clock } from "../auth/sessions.js";
+import type { CategoryService } from "../categories/service.js";
+import type { RulesRepository } from "../categorization/index.js";
+import { parseObjectId } from "../import/ids.js";
+import type { ImportedTransactionDocument } from "../import/store.js";
+import {
+  decodeTransactionCursor,
+  encodeTransactionCursor,
+  type TransactionCursor,
+} from "./cursor.js";
+import type { CategoryState, TransactionsRepository } from "./repository.js";
+
+export interface TransactionQuery {
+  month?: string;
+  categoryId?: string;
+  cursor?: string;
+  limit: number;
+}
+
+export interface TransactionView {
+  id: string;
+  transactionDate: string;
+  description: string;
+  amountMinor: number;
+  currency: string;
+  originalAmountMinor?: number;
+  originalCurrency?: string;
+  categoryId: string;
+  categorySource: string;
+  needsReview: boolean;
+  sourceId: string;
+  importId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TransactionPage {
+  items: TransactionView[];
+  nextCursor: string | null;
+}
+
+export interface TransactionService {
+  list(userId: ObjectId, query: TransactionQuery): Promise<TransactionPage>;
+  correct(userId: ObjectId, id: string, categoryId: string): Promise<TransactionView>;
+}
+
+export interface TransactionServiceDependencies {
+  repository: TransactionsRepository;
+  categories: Pick<CategoryService, "findVisible">;
+  rules: Pick<RulesRepository, "saveRule" | "deleteRule">;
+  clock: Clock;
+}
+
+const UNCATEGORIZED = "uncategorized";
+
+export const toTransactionView = (doc: ImportedTransactionDocument): TransactionView => ({
+  id: doc._id.toHexString(),
+  transactionDate: doc.transactionDate,
+  description: doc.description,
+  amountMinor: doc.amountMinor,
+  currency: doc.currency,
+  ...(doc.originalAmountMinor === undefined
+    ? {}
+    : { originalAmountMinor: doc.originalAmountMinor }),
+  ...(doc.originalCurrency === undefined ? {} : { originalCurrency: doc.originalCurrency }),
+  categoryId: doc.categoryId,
+  categorySource: doc.categorySource,
+  needsReview: doc.needsReview,
+  sourceId: doc.sourceId.toHexString(),
+  importId: doc.importId.toHexString(),
+  createdAt: doc.createdAt.toISOString(),
+  updatedAt: doc.updatedAt.toISOString(),
+});
+
+const categoryNotFound = (): AppError => new AppError({ status: 404, code: "CATEGORY_NOT_FOUND" });
+
+const transactionNotFound = (): AppError =>
+  new AppError({ status: 404, code: "TRANSACTION_NOT_FOUND" });
+
+const stateOf = (doc: ImportedTransactionDocument): CategoryState => ({
+  categoryId: doc.categoryId,
+  categorySource: doc.categorySource,
+  needsReview: doc.needsReview,
+  updatedAt: doc.updatedAt,
+});
+
+export function createTransactionService(deps: TransactionServiceDependencies): TransactionService {
+  const { repository, categories, rules, clock } = deps;
+
+  const requireVisible = async (userId: ObjectId, categoryId: string) => {
+    const category = await categories.findVisible(userId, categoryId);
+    if (!category) throw categoryNotFound();
+    return category;
+  };
+
+  const syncRule = (userId: ObjectId, description: string, categoryId: string) =>
+    categoryId === UNCATEGORIZED
+      ? rules.deleteRule(userId, description)
+      : rules.saveRule(userId, description, categoryId);
+
+  return {
+    async list(userId, query) {
+      if (query.categoryId !== undefined) await requireVisible(userId, query.categoryId);
+      const after: TransactionCursor | undefined = query.cursor
+        ? decodeTransactionCursor(query.cursor)
+        : undefined;
+      const found = await repository.list(userId, {
+        ...(query.month === undefined ? {} : { month: query.month }),
+        ...(query.categoryId === undefined ? {} : { categoryId: query.categoryId }),
+        ...(after ? { after } : {}),
+        limit: query.limit + 1,
+      });
+      const page = found.slice(0, query.limit);
+      const last = page[page.length - 1];
+      return {
+        items: page.map(toTransactionView),
+        nextCursor:
+          found.length > query.limit && last
+            ? encodeTransactionCursor({ transactionDate: last.transactionDate, id: last._id })
+            : null,
+      };
+    },
+
+    async correct(userId, rawId, categoryId) {
+      const id = parseObjectId(rawId);
+      const current = id && (await repository.findOne(userId, id));
+      if (!id || !current) throw transactionNotFound();
+      const category = await requireVisible(userId, categoryId);
+      if (category.archived) throw new AppError({ status: 409, code: "CATEGORY_ARCHIVED" });
+
+      const updated = await repository.setCategory(userId, id, {
+        categoryId,
+        categorySource: "user",
+        needsReview: false,
+        updatedAt: clock(),
+      });
+      if (!updated) throw transactionNotFound();
+      try {
+        await syncRule(userId, current.description, categoryId);
+      } catch (error) {
+        // The rule is the second write; put the transaction back so neither change stays alone.
+        await repository.setCategory(userId, id, stateOf(current)).catch(() => undefined);
+        throw error;
+      }
+      return toTransactionView(updated);
+    },
+  };
+}

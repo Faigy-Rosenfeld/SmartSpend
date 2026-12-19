@@ -116,6 +116,7 @@ async function openCollections(database: DbAccess): Promise<ImportCollections> {
       { userId: 1, fingerprint: 1 },
       { unique: true, partialFilterExpression: { fingerprint: { $exists: true } } },
     ),
+    collections.transactions.createIndex({ userId: 1, transactionDate: -1, _id: -1 }),
   ]);
   return collections;
 }
