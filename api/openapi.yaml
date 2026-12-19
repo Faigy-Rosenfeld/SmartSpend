@@ -502,8 +502,8 @@ paths:
       description: |
         Validates, parses and checks duplicates synchronously, then stores a pending import with status
         `previewed` for 24 hours. The raw file and its file name are never stored. A rejected file
-        returns an error and creates no import record. Limits (ADR-0007): 5 MB per file, 10,000
-        transaction rows per file, 20 uploads per user per hour.
+        returns an error and creates no import record. Limits (ADR-0007, ADR-0026): 5 MB (5,000,000 bytes)
+        per file, 10,000 transaction rows per file, 20 uploads per user per hour.
       security:
         - bearerAuth: []
       parameters:
@@ -539,14 +539,14 @@ paths:
                 message: Import source not found
                 details: []
         "413":
-          description: "`IMPORT_FILE_TOO_LARGE` — the file is over 5 MB."
+          description: "`IMPORT_FILE_TOO_LARGE` — the file is over 5 MB (5,000,000 bytes)."
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
               example:
                 code: IMPORT_FILE_TOO_LARGE
-                message: File is larger than 5 MB
+                message: File is larger than 5 MB (5,000,000 bytes)
                 details: []
         "422":
           description: |
@@ -1443,7 +1443,7 @@ components:
         file:
           type: string
           contentMediaType: application/octet-stream
-          description: The Isracard Excel export exactly as downloaded. Type detected from content. At most 5 MB.
+          description: The Isracard Excel export exactly as downloaded. Type detected from content. At most 5 MB (5,000,000 bytes).
         sourceId:
           type: string
           description: The caller's import source id. Malformed, unknown or another user's → 404 `IMPORT_SOURCE_NOT_FOUND`.
