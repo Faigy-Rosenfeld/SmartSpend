@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S1-06: generated API models (src/generated) are not hand-written and are excluded from lint. -->
+<lint>
+    <issue id="all">
+        <ignore path="src/generated/**" />
+        <ignore path="**/src/generated/**" />
+    </issue>
+</lint>
