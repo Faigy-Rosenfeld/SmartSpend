@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <!-- Generated at build time by :app:generateDebugNetworkSecurityConfig: cleartext only for 10.0.2.2 and the
+       optional smartspend.debugBaseUrl host (ADR-0011). -->
+  <application android:networkSecurityConfig="@xml/network_security_config" />
+
+</manifest>
