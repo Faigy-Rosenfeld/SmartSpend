@@ -10,7 +10,7 @@ import { contract } from "./helpers/contract.js";
 
 const authApp = useAuthApp();
 
-const NOT_YET_IMPLEMENTED = ["listTransactions", "correctTransactionCategory", "getDashboard"];
+const NOT_YET_IMPLEMENTED = ["getDashboard"];
 
 interface BoundRoute {
   method: string | string[];
@@ -65,6 +65,7 @@ describe("ADR-0024 §5 coverage of the contract", () => {
     expect(bound).toEqual([
       "cancelImport",
       "commitImport",
+      "correctTransactionCategory",
       "createCategory",
       "createImportSource",
       "deleteCategory",
@@ -74,6 +75,7 @@ describe("ADR-0024 §5 coverage of the contract", () => {
       "listCategories",
       "listImportSources",
       "listImports",
+      "listTransactions",
       "login",
       "logout",
       "register",
