@@ -134,14 +134,10 @@ describe("AC-02.4 commit is idempotent", () => {
     const now = new Date();
     await transactions.insertMany(
       stored.map((row) => {
-        const {
-          rowNumber: _rowNumber,
-          isDuplicate: _isDuplicate,
-          expiresAt: _expiresAt,
-          ...rest
-        } = row;
+        const copy: Record<string, unknown> = { ...row };
+        for (const field of ["rowNumber", "isDuplicate", "expiresAt"]) delete copy[field];
         return {
-          ...rest,
+          ...copy,
           _id: new ObjectId(),
           userId: owner(first),
           sourceId: new ObjectId(sourceId),
