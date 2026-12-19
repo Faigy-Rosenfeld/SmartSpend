@@ -71,4 +71,14 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
+      - name: API models are up to date with api/openapi.yaml
+        run: |
+          rm -rf app/src/generated/kotlin
+          ./gradlew --console=plain openApiGenerate
+          if [ -n "$(git status --porcelain -- app/src/generated)" ]; then
+            git status --short -- app/src/generated
+            git --no-pager diff -- app/src/generated
+            echo "::error::Generated API models are stale. Run ./gradlew openApiGenerate from android/ and commit the result."
+            exit 1
+          fi
       - run: ./gradlew --console=plain ktlintCheck lint testDebugUnitTest assembleDebug
