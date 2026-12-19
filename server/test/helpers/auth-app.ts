@@ -1,3 +1,4 @@
+import type { FastifyInstance } from "fastify";
 import { MongoClient } from "mongodb";
 import { afterEach } from "vitest";
 import type { UserView } from "../../src/auth/service.js";
@@ -31,6 +32,7 @@ export const credentials = (index: number, overrides: Record<string, unknown> = 
 });
 
 export interface AuthHarness {
+  app: FastifyInstance;
   client: ApiClient;
   mongoClient: MongoClient;
   dbName: string;
@@ -64,6 +66,7 @@ export function useAuthApp() {
     const client = createClient(app);
     const defaults = credentials(1);
     return {
+      app,
       client,
       mongoClient,
       dbName,
