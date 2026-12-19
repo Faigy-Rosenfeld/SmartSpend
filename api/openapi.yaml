@@ -1776,9 +1776,11 @@ components:
             $ref: "#/components/schemas/CategoryAmount"
     PercentageChange:
       type: [number, "null"]
+      format: double
       description: |
         (current − previous) / previous as a ratio (e.g. `0.5` = +50 %). `null` when the previous month's
-        value is zero or negative (shown as "not available").
+        value is zero or negative (shown as "not available"). A display-only ratio, not money (money is
+        always integer minor units, ADR-0006).
     DashboardChange:
       type: object
       description: Percentage change only for these three totals (not per category, not for transfers).
@@ -1805,12 +1807,14 @@ components:
         change:
           $ref: "#/components/schemas/DashboardChange"
         firstMonth:
-          oneOf:
-            - $ref: "#/components/schemas/Month"
-            - type: "null"
+          type: [string, "null"]
+          pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$"
           description: |
-            The earliest month (`Asia/Jerusalem`) holding at least one of the user's transactions; `null`
-            when the user has none. Does not depend on `month`.
+            The earliest month (`Asia/Jerusalem`) holding at least one of the user's transactions, as a
+            calendar month `YYYY-MM` (same format as `Month`); `null` when the user has none. Does not
+            depend on `month`. Written inline instead of `oneOf: [Month, null]` because the Kotlin
+            generator drops the `null` branch of that form (S1-06).
+          example: "2026-01"
 
     # ---------- Health (ADR-0012 §Health check) ----------
     Health:
