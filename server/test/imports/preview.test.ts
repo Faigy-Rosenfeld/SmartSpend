@@ -1,6 +1,6 @@
 // Upload -> preview (AC-02.1, .9, .10, .12, .13, .19, .20, .21, .23, .24) with the synthetic fixtures.
 import { readdirSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { validatesAgainst } from "../helpers/contract.js";
 import { captureLogs } from "../helpers/log-capture.js";
 import { HEADERS, tx, workbookBuffer, zip } from "../import/isracard/helpers.js";
@@ -320,5 +320,44 @@ describe("upload validation", () => {
     });
     const json = await client.call("POST", "/api/v1/imports", { token: first.token, body: {} });
     expect(json.status).toBe(400);
+  });
+
+  it("rejects a multipart body on a JSON route: the multipart parser is only on POST /imports", async () => {
+    const { first, send, sources } = await setup();
+    const { multipartBody } = await import("./helpers.js");
+    const response = await send(
+      "POST",
+      "/api/v1/import-sources",
+      first,
+      multipartBody([{ name: "name", value: "Sample Card" }]),
+    );
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(response.status).toBeLessThan(500);
+    expect(await sources.countDocuments()).toBe(0);
+  });
+});
+
+describe("a failed preview leaves no history record", () => {
+  it("inserts the pending rows before the import record, so a failed row insert stores no record", async () => {
+    const { createImportsRepository } = await import("../../src/import/repository.js");
+    const { ObjectId } = await import("mongodb");
+    const insertOne = vi.fn(() => Promise.resolve({}));
+    const insertMany = vi.fn(() => Promise.reject(new Error("row chunk failed")));
+    const repository = createImportsRepository({
+      collections: () =>
+        Promise.resolve({
+          imports: { insertOne },
+          rows: { insertMany },
+        } as unknown as Awaited<
+          ReturnType<Parameters<typeof createImportsRepository>[0]["collections"]>
+        >),
+    });
+    const record = { _id: new ObjectId() } as never;
+    const rows = [{ _id: new ObjectId() }] as never[];
+
+    await expect(repository.insertImport(record, rows)).rejects.toThrow("row chunk failed");
+
+    expect(insertMany).toHaveBeenCalledTimes(1);
+    expect(insertOne).not.toHaveBeenCalled();
   });
 });

@@ -43,6 +43,8 @@ export interface ImportsRepository {
   existingFingerprints(userId: ObjectId, fingerprints: string[]): Promise<Set<string>>;
   /** Inserts the transactions; returns how many were new (a clash with a unique fingerprint is skipped). */
   insertTransactions(transactions: ImportedTransactionDocument[]): Promise<number>;
+  /** The transactions stored under this import (its own rows), with their dates. */
+  importTransactions(userId: ObjectId, importId: ObjectId): Promise<{ transactionDate: string }[]>;
   deleteRows(userId: ObjectId, importId: ObjectId): Promise<void>;
 }
 
@@ -98,8 +100,9 @@ export function createImportsRepository(store: ImportStore): ImportsRepository {
 
     async insertImport(record, rows) {
       const { imports, rows: pending } = await store.collections();
-      await imports.insertOne(record);
+      // Rows first: a record exists only if all its rows do. Orphan rows expire by their TTL index.
       for (const chunk of chunks(rows)) await pending.insertMany(chunk);
+      await imports.insertOne(record);
     },
 
     async findImport(userId, id) {
@@ -197,6 +200,13 @@ export function createImportsRepository(store: ImportStore): ImportsRepository {
         }
       }
       return inserted;
+    },
+
+    async importTransactions(userId, importId) {
+      const { transactions } = await store.collections();
+      return transactions
+        .find({ userId, importId }, { projection: { _id: 0, transactionDate: 1 } })
+        .toArray();
     },
 
     async deleteRows(userId, importId) {

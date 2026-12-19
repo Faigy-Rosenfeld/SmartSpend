@@ -103,12 +103,18 @@ export function buildApp(options: AppOptions): FastifyInstance {
   app.decorateRequest("auth", null);
   registerErrorHandlers(app);
   registerRateLimit(app);
-  // Only POST /imports reads multipart; its file part is limited to 5,000,000 bytes (ADR-0026).
-  app.register(multipart, { limits: { fileSize: MAX_FILE_BYTES } });
   app.addHook("onClose", () => database.close());
   app.register(
     (api, _options, done) => {
-      for (const route of routes) api.route(route);
+      const isUpload = (route: (typeof routes)[number]): boolean =>
+        route.method === "POST" && route.url === "/imports";
+      for (const route of routes.filter((candidate) => !isUpload(candidate))) api.route(route);
+      // Only POST /imports reads multipart, so the parser lives in its own context; its file part
+      // is limited to 5,000,000 bytes (ADR-0026). Other routes keep rejecting multipart bodies.
+      api.register(async (upload) => {
+        await upload.register(multipart, { limits: { fileSize: MAX_FILE_BYTES } });
+        for (const route of routes.filter(isUpload)) upload.route(route);
+      });
       done();
     },
     { prefix: API_PREFIX },

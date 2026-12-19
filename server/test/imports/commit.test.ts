@@ -1,4 +1,5 @@
 // Commit, cancel, duplicates and lazy expiry (AC-02.2, .4-.8, .21, .22, .24, .25).
+import { ObjectId } from "mongodb";
 import { describe, expect, it, vi } from "vitest";
 import type { Categorizer } from "../../src/categorization/index.js";
 import { validatesAgainst } from "../helpers/contract.js";
@@ -119,7 +120,55 @@ describe("AC-02.4 commit is idempotent", () => {
     expect([a.status, b.status]).toEqual([200, 200]);
     expect(a.body.status).toBe("completed");
     expect(b.body.status).toBe("completed");
+    expect(a.body).toEqual(b.body);
+    expect(a.body.counts.imported).toBe(5);
     expect(await transactions.countDocuments()).toBe(5);
+  });
+
+  it("a retry after a commit stored its transactions but did not complete counts them as imported", async () => {
+    const { first, createSource, upload, commit, transactions, rows, owner } = await setup();
+    const sourceId = await createSource(first);
+    const preview = await upload(first, sourceId, fixtureBytes("normal-month"));
+    // The state a failed commit leaves behind: transactions stored, the import still previewed.
+    const stored = await rows.find({}).toArray();
+    const now = new Date();
+    await transactions.insertMany(
+      stored.map((row) => {
+        const {
+          rowNumber: _rowNumber,
+          isDuplicate: _isDuplicate,
+          expiresAt: _expiresAt,
+          ...rest
+        } = row;
+        return {
+          ...rest,
+          _id: new ObjectId(),
+          userId: owner(first),
+          sourceId: new ObjectId(sourceId),
+          categoryId: "uncategorized",
+          categorySource: "none",
+          needsReview: true,
+          createdAt: now,
+          updatedAt: now,
+        };
+      }),
+    );
+
+    const response = await commit(first, preview.body.id);
+
+    expect(response.status).toBe(200);
+    expect(response.body.status).toBe("completed");
+    expect(response.body.counts).toEqual({
+      totalRows: 5,
+      accepted: 5,
+      rejected: 0,
+      duplicates: 0,
+      imported: 5,
+    });
+    expect(response.body.dateRange).not.toBeNull();
+    expect(response.body.dateRange).toEqual(preview.body.dateRange);
+    expect(await transactions.countDocuments()).toBe(5);
+    expect(await rows.countDocuments()).toBe(0);
   });
 });
 
