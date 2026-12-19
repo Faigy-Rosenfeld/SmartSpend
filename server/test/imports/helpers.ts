@@ -1,10 +1,14 @@
 // Shared harness of the imports API tests (S1-11). Every file, name and value is synthetic (ADR-0003).
 
 import { ObjectId } from "mongodb";
+import { vi } from "vitest";
 import { API_PREFIX } from "../../src/app.js";
 import { credentials, useAuthApp, type AuthResponseBody } from "../helpers/auth-app.js";
 import type { TestAppOptions } from "../helpers/app.js";
 import { fixtureBytes, expectedOf } from "../import/isracard/helpers.js";
+
+// Parsing workbooks and 5 MB bodies is slow when the whole suite runs in parallel.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 export const IMPORTS = `${API_PREFIX}/imports`;
 export const SOURCES = `${API_PREFIX}/import-sources`;
@@ -103,7 +107,8 @@ export const sampleOf = (row: ExpectedRow) => ({
   isDuplicate: false,
 });
 
-export const START = new Date("2026-03-01T10:00:00.000Z");
+// Real time at load, not a fixed date: sessions and pending rows have TTL indexes that Mongo applies in real time.
+export const START = new Date();
 
 export const useImportsApp = (defaults: TestAppOptions = {}) => {
   const authApp = useAuthApp();
