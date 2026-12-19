@@ -1,3 +1,4 @@
+import multipart from "@fastify/multipart";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { MongoClient } from "mongodb";
 import type { Writable } from "node:stream";
@@ -14,6 +15,7 @@ import { createCategoriesRepository } from "./categories/repository.js";
 import { categoryRoutes } from "./categories/routes.js";
 import { createCategoryService } from "./categories/service.js";
 import { createCategoriesStore } from "./categories/store.js";
+import { createCategorization, type Categorizer } from "./categorization/index.js";
 import type { LogLevel } from "./config.js";
 import { loadContract } from "./contract.js";
 import { createContractRoute } from "./contract-route.js";
@@ -21,6 +23,13 @@ import { createDbAccess } from "./db.js";
 import { frameworkErrorHandler, registerErrorHandlers } from "./errors.js";
 import { healthRoutes } from "./health.js";
 import { buildLoggerOptions } from "./logging.js";
+import { isracardAdapter } from "./import/templates/isracard/index.js";
+import { createImportsRepository } from "./import/repository.js";
+import { importRoutes } from "./import/routes.js";
+import { createImportService } from "./import/service.js";
+import { createSourceService } from "./import/sources.js";
+import { createImportStore } from "./import/store.js";
+import { MAX_FILE_BYTES } from "./import/upload.js";
 import { registerRateLimit } from "./rate-limit.js";
 import { createRequestValidation } from "./request-validation.js";
 
@@ -34,6 +43,8 @@ export interface AppOptions {
   contractUrl?: URL;
   clock?: Clock;
   passwords?: PasswordService;
+  categorizer?: Categorizer;
+  importDrainTimeoutMs?: number;
 }
 
 export function buildApp(options: AppOptions): FastifyInstance {
@@ -63,16 +74,37 @@ export function buildApp(options: AppOptions): FastifyInstance {
     createCategoriesRepository(createCategoriesStore(database)),
     clock,
   );
+  const importsRepository = createImportsRepository(createImportStore(database));
+  const importSources = createSourceService(importsRepository, clock);
+  const imports = createImportService({
+    repository: importsRepository,
+    sources: importSources,
+    adapter: isracardAdapter,
+    categorizer:
+      options.categorizer ?? createCategorization(database, categories, clock).categorizer,
+    clock,
+  });
   const routes = [
     ...healthRoutes(database, contractRoute),
     ...authRoutes({ app, service, sessions, contractRoute }),
     ...categoryRoutes({ service: categories, contractRoute }),
+    ...importRoutes({
+      app,
+      sources: importSources,
+      imports,
+      contractRoute,
+      ...(options.importDrainTimeoutMs === undefined
+        ? {}
+        : { drainMaxMs: options.importDrainTimeoutMs }),
+    }),
   ];
 
   app.setValidatorCompiler(validation.validatorCompiler);
   app.decorateRequest("auth", null);
   registerErrorHandlers(app);
   registerRateLimit(app);
+  // Only POST /imports reads multipart; its file part is limited to 5,000,000 bytes (ADR-0026).
+  app.register(multipart, { limits: { fileSize: MAX_FILE_BYTES } });
   app.addHook("onClose", () => database.close());
   app.register(
     (api, _options, done) => {
