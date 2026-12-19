@@ -18,6 +18,17 @@ export const ERROR_CODES = [
   "CATEGORY_IN_USE",
   "CATEGORY_NAME_TAKEN",
   "CATEGORY_LIMIT_REACHED",
+  "IMPORT_NOT_FOUND",
+  "IMPORT_SOURCE_NOT_FOUND",
+  "IMPORT_SOURCE_NAME_TAKEN",
+  "IMPORT_SOURCE_LIMIT_REACHED",
+  "IMPORT_FILE_TOO_LARGE",
+  "IMPORT_TOO_MANY_ROWS",
+  "IMPORT_UNSUPPORTED_TEMPLATE",
+  "IMPORT_MACRO_ENABLED_FILE",
+  "IMPORT_FILE_UNREADABLE",
+  "IMPORT_EXPIRED",
+  "IMPORT_NOT_PENDING",
   "NOT_FOUND",
   "RATE_LIMITED",
   "INTERNAL_ERROR",
@@ -61,6 +72,17 @@ const MESSAGES: Record<ErrorCode, string> = {
   CATEGORY_IN_USE: "Category is used by transactions",
   CATEGORY_NAME_TAKEN: "Category name already used",
   CATEGORY_LIMIT_REACHED: "Category limit reached",
+  IMPORT_NOT_FOUND: "Import not found",
+  IMPORT_SOURCE_NOT_FOUND: "Import source not found",
+  IMPORT_SOURCE_NAME_TAKEN: "Import source name already used",
+  IMPORT_SOURCE_LIMIT_REACHED: "Import source limit reached",
+  IMPORT_FILE_TOO_LARGE: "File is larger than 5 MB (5,000,000 bytes)",
+  IMPORT_TOO_MANY_ROWS: "File has more than 10,000 transaction rows",
+  IMPORT_UNSUPPORTED_TEMPLATE: "Only unedited Isracard export files are supported",
+  IMPORT_MACRO_ENABLED_FILE: "Macro-enabled files are not supported",
+  IMPORT_FILE_UNREADABLE: "The file could not be read",
+  IMPORT_EXPIRED: "Import preview has expired",
+  IMPORT_NOT_PENDING: "Import is not pending",
   NOT_FOUND: "Resource not found.",
   RATE_LIMITED: "Too many requests.",
   INTERNAL_ERROR: "Internal server error.",
@@ -78,6 +100,7 @@ export interface AppErrorOptions {
   code: ErrorCode;
   details?: ErrorDetail[];
   retryAfter?: number;
+  closeConnection?: boolean;
 }
 
 export class AppError extends Error {
@@ -85,6 +108,7 @@ export class AppError extends Error {
   readonly code: ErrorCode;
   readonly details: ErrorDetail[];
   readonly retryAfter: number | undefined;
+  readonly closeConnection: boolean;
 
   constructor(options: AppErrorOptions) {
     super(options.code);
@@ -93,6 +117,7 @@ export class AppError extends Error {
     this.code = options.code;
     this.details = options.details ?? [];
     this.retryAfter = options.retryAfter;
+    this.closeConnection = options.closeConnection ?? false;
   }
 }
 
@@ -158,6 +183,7 @@ interface Mapped {
   status: number;
   envelope: ErrorEnvelope;
   retryAfter?: number;
+  closeConnection?: boolean;
 }
 
 const mapError = (error: unknown): Mapped => {
@@ -170,6 +196,7 @@ const mapError = (error: unknown): Mapped => {
       envelope: buildEnvelope(error.code, error.details),
     };
     if (error.retryAfter !== undefined) mapped.retryAfter = error.retryAfter;
+    if (error.closeConnection) mapped.closeConnection = true;
     return mapped;
   }
   const { validation } = error as FastifyError;
@@ -218,9 +245,10 @@ export function frameworkErrorHandler(
 }
 
 function respondWithError(error: unknown, request: FastifyRequest, reply: FastifyReply) {
-  const { status, envelope, retryAfter } = mapError(error);
+  const { status, envelope, retryAfter, closeConnection } = mapError(error);
   if (status >= 500) logServerError(request, error);
   if (retryAfter !== undefined) void reply.header("Retry-After", String(Math.ceil(retryAfter)));
+  if (closeConnection) void reply.header("Connection", "close");
   return reply.code(status).send(envelope);
 }
 
