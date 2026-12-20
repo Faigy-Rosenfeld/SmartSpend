@@ -25,8 +25,16 @@ class FakeImportsApi : ImportsApi {
     fun onError(operation: String, code: Int, errorCode: String) =
         on(operation, code, """{"code":"$errorCode","message":"English text","details":[]}""")
 
+    /** The next call of [operation] fails like a lost connection. */
+    fun onIoError(operation: String) {
+        failures.add(operation)
+    }
+
+    private val failures = mutableSetOf<String>()
+
     private fun next(operation: String): Response<ResponseBody> {
         calls += operation
+        if (failures.remove(operation)) throw java.io.IOException("Connection reset")
         return answers.getValue(operation).removeFirst()
     }
 
