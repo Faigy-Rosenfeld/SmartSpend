@@ -1,0 +1,139 @@
+package com.smartspend.app.ui.dashboard
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartspend.app.R
+import com.smartspend.app.ui.auth.LinkButton
+import com.smartspend.app.ui.auth.LoadingIndicator
+import com.smartspend.app.ui.auth.MessageText
+import com.smartspend.app.ui.categories.CategoryNames
+import com.smartspend.app.ui.imports.DescribedText
+import com.smartspend.app.ui.imports.described
+
+@Composable
+fun DashboardScreen(onBack: () -> Unit, viewModel: DashboardViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    DashboardContent(
+        state,
+        onPrevious = viewModel::previous,
+        onNext = viewModel::next,
+        onRetry = viewModel::retry,
+        onBack = onBack,
+    )
+}
+
+/** Stateless: it draws the state it is given. Figures are the API's; the app only sorts and formats them. */
+@Composable
+fun DashboardContent(
+    state: DashboardState,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onRetry: () -> Unit,
+    onBack: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val title = stringResource(R.string.dashboard_title)
+        Text(text = title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.described(title))
+        LinkButton(stringResource(R.string.back_button), enabled = true, onClick = onBack)
+        when (state) {
+            DashboardState.Loading -> LoadingIndicator()
+            is DashboardState.Error -> {
+                state.nav?.let { MonthHeader(it, onPrevious, onNext) }
+                MessageText(state.message, isError = true)
+                LinkButton(stringResource(R.string.retry_button), enabled = true, onClick = onRetry)
+            }
+            is DashboardState.Empty -> {
+                MonthHeader(state.nav, onPrevious, onNext)
+                DescribedText(stringResource(R.string.dashboard_empty))
+            }
+            is DashboardState.Content -> {
+                MonthHeader(state.nav, onPrevious, onNext)
+                MonthBody(state)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthHeader(nav: MonthNav, onPrevious: () -> Unit, onNext: () -> Unit) {
+    val label = nav.month.hebrewLabel()
+    val previous = stringResource(R.string.dashboard_previous_month)
+    val next = stringResource(R.string.dashboard_next_month)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        TextButton(onClick = onPrevious, enabled = nav.canPrevious, modifier = Modifier.described(previous)) {
+            Text(PREVIOUS_ARROW)
+        }
+        Text(text = label, style = MaterialTheme.typography.titleLarge, modifier = Modifier.described(label))
+        TextButton(onClick = onNext, enabled = nav.canNext, modifier = Modifier.described(next)) {
+            Text(NEXT_ARROW)
+        }
+    }
+}
+
+@Composable
+private fun MonthBody(state: DashboardState.Content) {
+    val context = LocalContext.current
+    val figures = remember(state.month, state.categories) {
+        state.month.toFigures(CategoryNames(state.categories) { context.getString(it) })
+    }
+    val credit = stringResource(R.string.dashboard_credit)
+    Totals(figures, credit)
+    if (figures.spending.isNotEmpty()) {
+        CategoryChart(figures.spending, stringResource(R.string.dashboard_chart_description))
+    }
+    CategorySection(R.string.dashboard_spending_title, figures.spending, credit)
+    CategorySection(R.string.dashboard_income_title, figures.income, credit)
+}
+
+@Composable
+private fun Totals(figures: MonthFigures, credit: String) {
+    Line(R.string.dashboard_total_income, figures.totalIncome)
+    Line(R.string.dashboard_total_expenses, figures.totalExpenses.display(credit))
+    Line(R.string.dashboard_net_cash_flow, figures.netCashFlow)
+}
+
+@Composable
+private fun CategorySection(title: Int, rows: List<CategoryRow>, credit: String) {
+    if (rows.isEmpty()) return
+    val text = stringResource(title)
+    Text(text = text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.described(text))
+    rows.forEach { DescribedText("${it.label}: ${it.amount.display(credit)}") }
+}
+
+@Composable
+private fun Line(label: Int, value: String) = DescribedText("${stringResource(label)}: $value")
+
+private fun AmountText.display(creditLabel: String) = if (credit) "$text $creditLabel" else text
+
+/** In the right-to-left row the previous month is on the right, so it points right and the next month points left. */
+private const val PREVIOUS_ARROW = "\u2192"
+private const val NEXT_ARROW = "\u2190"
