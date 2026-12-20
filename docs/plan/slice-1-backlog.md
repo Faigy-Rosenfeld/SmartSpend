@@ -29,12 +29,12 @@ Until the demo, the ceo plans and runs only the cards below, in dependency order
 | 9 | S1-06 Kotlin models | faigyrosenfeld | S1-05, S1-16 |
 | 10 | S1-17 Login screens | faigyrosenfeld | S1-06, S1-08, S1-16 |
 | 11 | S1-19 Import flow | faigyrosenfeld | S1-11, S1-17 |
-| 12 | S1-21 Dashboard screen | faigyrosenfeld | S1-14, S1-17 |
+| 12 | S1-21 Dashboard screen | odelianakache | S1-14, S1-17 |
 | 13 | S1-22, demo part only: demo script and one full rehearsal on the demo machine | both | the cards above |
 
 The server cards (Odelia) and the Android cards (Faigy) run in parallel. If one partner finishes her part first, she may take a card from the other's remaining list by agreement (the Owner line changes here first).
 
-**After the demo** (not started before 2026-12-23 unless both owners decide otherwise): S1-15, S1-18, S1-20, S1-23, S1-24, S1-25, S1-26, S1-27, S1-28, S1-29, S1-30, S1-31, S1-33, the rest of S1-22 (docs update and retrospective), and the web epics. S1-15 is deferred as a suite only: every card above still enforces and tests its own ownership checks (Spec 09 §5, ADR-0012).
+**After the demo** (not started before 2026-12-23 unless both owners decide otherwise): S1-15, S1-18, S1-20, S1-23, S1-24, S1-25, S1-26, S1-27, S1-28, S1-29, S1-30, S1-31, S1-33, S1-35, the rest of S1-22 (docs update and retrospective), and the web epics. S1-15 is deferred as a suite only: every card above still enforces and tests its own ownership checks (Spec 09 §5, ADR-0012).
 
 **Before the demo, outside the cards:**
 - Real file check: as soon as S1-10's parser can be run locally, an owner runs it on a real Isracard export on her own computer and checks the counts and errors. The real file, its rows and the output never go into the repo, a fixture, a prompt or a card (ADR-0003).
@@ -126,9 +126,10 @@ S1-16 to S1-21 are Hebrew only until S1-26: ADR-0023 §5 lists which English par
 | S1-18 | Categories screen: create, rename, type, color, archive, delete | odelianakache | `android` | S1-09, S1-17 | ADR-0010, ADR-0017 |
 | S1-19 | Import flow: choose/create source → pick file (system picker) → upload → preview (counts, rejected rows, sample) → confirm or cancel; import history screen | faigyrosenfeld | `android` | S1-11, S1-17 | Spec 02, ADR-0007, ADR-0013, ADR-0026, ADR-0023 §5 |
 | S1-20 | Transactions list (filters, paging) + correct category (system and custom), with "future imports from this merchant will use this category" note | odelianakache | `android` | S1-13, S1-18 | Spec 03, 08, ADR-0012, ADR-0016 |
-| S1-21 | Dashboard: totals, transfers total line, one chart of the month's category totals (Vico) + category list, credit display (label per language: "Credit" in English, "זיכוי" in Hebrew), month picker (from `firstMonth`), comparison (RTL-safe) | faigyrosenfeld | `android` | S1-14, S1-17 | Spec 04, ADR-0009, ADR-0016 |
+| S1-21 | Dashboard: totals, transfers total line, one chart of the month's category totals (Vico) + category list, credit display (label per language: "Credit" in English, "זיכוי" in Hebrew), month picker (from `firstMonth`), comparison (RTL-safe) | odelianakache | `android` | S1-14, S1-17 | Spec 04, ADR-0009, ADR-0016 |
 | S1-26 | After the demo: English strings, language switch and saved choice | — | `android` | S1-16, S1-17, S1-22 | ADR-0002, ADR-0012, ADR-0023 |
 | S1-27 | CI: run the Android job only on Android changes | — | `infra` `android` | S1-16 | S1-08 PR 3 review (PR #49), `.github/workflows/ci.yml` |
+| S1-35 | S1-21 deferred items (post-demo): previous-month comparison, transfers line, full TalkBack labels, zero rows, full month picker | — | `android` | S1-21 | Spec 04 (AC-04.7, AC-04.10, AC-04.23, AC-04.24, AC-04.25, AC-04.26), ADR-0009, ADR-0012, ADR-0016, ADR-0018, ADR-0023 §5 |
 
 **S1-16 split into three PRs on the same card (owner decisions 2026-12-17, faigyrosenfeld: "Split approved."; later the same day the language PR was dropped, Hebrew only until after the demo, ADR-0023 §5):** they come after PR 0 (docs only, branch `docs/s1-16-adr-0023`), run in order, and each depends on the one before. PR 1 starts only after ADR-0023 is Accepted.
 
@@ -137,6 +138,10 @@ S1-16 to S1-21 are Hebrew only until S1-26: ADR-0023 §5 lists which English par
 3. PR 3 on branch `s1-16c-network-base-url`: base URL per build variant, debug-only cleartext and local-network permission, `X-App-Version` header, health call from the debug build.
 
 **S1-19 size criteria (Odelia's decision 2026-12-17, ADR-0026):** the app does not send a file over 5,000,000 bytes (pre-upload check); when the server answers 413 `IMPORT_FILE_TOO_LARGE`, the app shows the file-too-large message, not a connection reset or a generic network error.
+
+**S1-21 demo scope (owner decision 2026-12-20):** the card moved from faigyrosenfeld to odelianakache; faigyrosenfeld reviews. The month picker is replaced by previous/next arrows that start on the current month (previous stops at `firstMonth`, next stops at the current month). Four items are deferred to S1-35: the previous-month comparison (AC-04.7), the transfers line (AC-04.24), full TalkBack labels with the automated check (AC-04.25), and zero rows (AC-04.26); the full month picker (AC-04.10, AC-04.23) moves to S1-35 too. The dashboard uses the real API from the start (fakes only in tests), reloads every time it is opened, and loads the user's categories for the category names; Home stays the start screen with one button to the dashboard.
+
+**S1-35 (after the demo, not started before 2026-12-23; owner decision 2026-12-20):** the S1-21 items the owner deferred for the demo: the previous-month comparison with the percentage change per total (AC-04.7, ADR-0012); the transfers line, shown also when it is 0 (AC-04.24, ADR-0016 §3); a TalkBack label on every dashboard element with an automated check that fails when one is missing (AC-04.25); zero rows, listed but not drawn and never labeled "זיכוי" (AC-04.26, ADR-0018); and the full month picker from `firstMonth` through the current month, replacing the previous/next arrows (AC-04.10, AC-04.23). Hebrew only until S1-26 (ADR-0023 §5). Out of scope: English strings (S1-26) and any server or contract change. Agent: android-dev. Branch `s1-35-dashboard-deferred`.
 
 **S1-26 (after the demo, owner decision 2026-12-17):** English strings for every Android screen built by then, the language switch, the saved choice, and every other item that ADR-0023 §5 defers (ADR-0002). It also covers the language rules of ADR-0012 that need a switch: apply the account's language at sign-in and send `PATCH /auth/me` on a change. It is not part of the demo, so S1-22 does not wait for it. Its owner is decided after the demo.
 
@@ -170,12 +175,13 @@ Reviewer: the other partner (Trello username)
 Split by feature, not by layer: each partner owns whole features (server + Android), so both write code in both stacks.
 The **Owner** column above matches the **Owner:** line on each Trello card; the reviewer is always the other partner.
 
-- **Odelia (`odelianakache`, GitHub `odelia50872`):** platform and data spine — S1-03 monorepo/CI, S1-07 Fastify app, S1-08 auth API, S1-15 cross-user auth tests; categories (S1-09 → S1-18); transactions (S1-12, S1-13 → S1-20); dashboard API (S1-14).
-- **Faigy (`faigyrosenfeld`, GitHub `Faigy-Rosenfeld`):** contract and Android platform — S1-05 OpenAPI contract, S1-16 Android shell, S1-06 Kotlin models, S1-17 auth screens; import (S1-01, S1-02, S1-10, S1-11 → S1-19); dashboard screen (S1-21).
+- **Odelia (`odelianakache`, GitHub `odelia50872`):** platform and data spine — S1-03 monorepo/CI, S1-07 Fastify app, S1-08 auth API, S1-15 cross-user auth tests; categories (S1-09 → S1-18); transactions (S1-12, S1-13 → S1-20); dashboard API (S1-14) and dashboard screen (S1-21).
+- **Faigy (`faigyrosenfeld`, GitHub `Faigy-Rosenfeld`):** contract and Android platform — S1-05 OpenAPI contract, S1-16 Android shell, S1-06 Kotlin models, S1-17 auth screens; import (S1-01, S1-02, S1-10, S1-11 → S1-19).
 - **Shared:** S1-22, run by hand.
 - The Owner column was checked against the **Owner:** lines on the Trello cards on 2026-12-10; the Trello Owner lines are the current assignment (owner decision, 2026-12-10).
 - S1-03 does not include the vibe-md.dev skills of the old CHORE-01 (owner decision, 2026-12-10).
 - S1-03's allowed files also include a root `.gitattributes` (`* text=auto eol=lf`) (owner decision, 2026-12-11, both partners).
 - S1-14 moved from Faigy to Odelia on 2026-12-10 by agreement: it aggregates the transactions collection built in S1-13.
+- S1-21 moved from Faigy to Odelia on 2026-12-20 by owner decision; Faigy (`faigyrosenfeld`) reviews it.
 - Change an owner only by agreement of both partners: update this file in a PR first, then the Trello card.
 - The web client is not in slice 1 (ADR-0011); it is tracked as an EPIC in `Future / Out of Scope`.
