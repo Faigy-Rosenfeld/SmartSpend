@@ -17,6 +17,7 @@ import com.smartspend.app.auth.SessionManager
 import com.smartspend.app.auth.SessionState
 import com.smartspend.app.ui.auth.LoginScreen
 import com.smartspend.app.ui.auth.RegisterScreen
+import com.smartspend.app.ui.dashboard.DashboardScreen
 import com.smartspend.app.ui.home.HomeScreen
 import com.smartspend.app.ui.imports.ImportDetailScreen
 import com.smartspend.app.ui.imports.ImportFlowScreen
@@ -30,6 +31,7 @@ object Routes {
     const val HOME = "home"
     const val IMPORT = "import"
     const val HISTORY = "history"
+    const val DASHBOARD = "dashboard"
     const val HISTORY_DETAIL = "history/{id}"
 
     fun historyDetail(id: String) = "history/$id"
@@ -66,8 +68,10 @@ fun AppNavHost(
             HomeScreen(
                 onImport = { navController.navigate(Routes.IMPORT) },
                 onHistory = { navController.navigate(Routes.HISTORY) },
+                onDashboard = { navController.navigate(Routes.DASHBOARD) },
             )
         }
+        composable(Routes.DASHBOARD) { DashboardScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.IMPORT) { ImportFlowScreen(onClose = { navController.popBackStack() }) }
         composable(Routes.HISTORY) {
             ImportHistoryScreen(
