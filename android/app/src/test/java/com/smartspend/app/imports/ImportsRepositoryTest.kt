@@ -240,10 +240,12 @@ class ImportsRepositoryTest {
     }
 
     @Test
-    fun aConnectionClosedAtTheStartOfTheRequestIsANetworkError() = runTest {
-        server.enqueue(MockResponse.Builder().onRequestStart(SocketEffect.ShutdownConnection).build())
+    fun anIoExceptionDuringUploadIsANetworkError() = runTest {
+        // Deterministic on every OS: the call itself throws, as a lost connection does.
+        val fake = FakeImportsApi()
+        fake.onIoError("upload")
         val file = ImportFile(10L) { ByteArrayInputStream(ByteArray(10)) }
-        assertEquals(ImportFailure.Network, failure(repository.upload(file, ImportFixtures.SOURCE_ID)))
+        assertEquals(ImportFailure.Network, failure(ImportsRepository(fake).upload(file, ImportFixtures.SOURCE_ID)))
     }
 
     // AC-02.9, AC-02.11, AC-10.6: the code is what counts
