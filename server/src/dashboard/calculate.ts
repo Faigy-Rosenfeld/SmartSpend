@@ -80,7 +80,10 @@ export function buildDashboardMonth(
 const changeOf = (current: number, previous: number): number | null =>
   previous > 0 ? (current - previous) / previous : null;
 
-export const buildChange = (current: DashboardMonth, previous: DashboardMonth): DashboardChange => ({
+export const buildChange = (
+  current: DashboardMonth,
+  previous: DashboardMonth,
+): DashboardChange => ({
   totalIncome: changeOf(current.totalIncomeMinor, previous.totalIncomeMinor),
   totalExpenses: changeOf(current.totalExpensesMinor, previous.totalExpensesMinor),
   netCashFlow: changeOf(current.netCashFlowMinor, previous.netCashFlowMinor),
