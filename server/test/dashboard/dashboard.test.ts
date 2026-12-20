@@ -6,23 +6,6 @@ import { amountsOf, useDashboardApp } from "./helpers.js";
 const setup = useDashboardApp();
 
 describe("AC-04.1 request and response shape", () => {
-  it("returns both months, the change and firstMonth, valid against the contract", async () => {
-    const { first, seed, dashboard } = await setup();
-    await seed(first, {
-      transactionDate: "2026-03-10",
-      amountMinor: -1000,
-      categoryId: "groceries",
-    });
-
-    const response = await dashboard(first, "?month=2026-03");
-
-    expect(response.status).toBe(200);
-    expect(validatesAgainst("Dashboard", response.body)).toBe(true);
-    expect(response.body.current.month).toBe("2026-03");
-    expect(response.body.current.currency).toBe("ILS");
-    expect(response.body.previous.month).toBe("2026-02");
-  });
-
   it("defaults to the current Jerusalem month", async () => {
     const { first, dashboard } = await setup();
 
@@ -32,172 +15,22 @@ describe("AC-04.1 request and response shape", () => {
     expect(response.body.current.month).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/);
   });
 
-  it.each(["2026-3", "2026-13", "2026-00", "march", "2026-03-01"])(
-    "rejects the malformed month %s with 400 VALIDATION_FAILED",
-    async (month) => {
-      const { first, client } = await setup();
+  it("rejects malformed months with 400 VALIDATION_FAILED", async () => {
+    const { first, client } = await setup();
+    for (const month of ["2026-3", "2026-13", "2026-00", "march", "2026-03-01"]) {
       const response = await client.call<{ code: string }>(
         "GET",
         `/api/v1/dashboard?month=${month}`,
         { token: first.token },
       );
-      expect(response.status).toBe(400);
-      expect(response.body.code).toBe("VALIDATION_FAILED");
-    },
-  );
+      expect(response.status, month).toBe(400);
+      expect(response.body.code, month).toBe("VALIDATION_FAILED");
+    }
+  });
 
   it("requires authentication", async () => {
     const { client } = await setup();
     expect((await client.call("GET", "/api/v1/dashboard")).status).toBe(401);
-  });
-});
-
-describe("AC-04.2 and AC-04.3 calendar months by transactionDate", () => {
-  it("counts a first or last day of a month in that month only", async () => {
-    const { first, seed, dashboard } = await setup();
-    for (const [transactionDate, amountMinor] of [
-      ["2026-02-28", -100],
-      ["2026-03-01", -200],
-      ["2026-03-31", -400],
-      ["2026-04-01", -800],
-    ] as const) {
-      await seed(first, { transactionDate, amountMinor, categoryId: "groceries" });
-    }
-
-    const body = (await dashboard(first, "?month=2026-03")).body;
-
-    expect(body.current.totalExpensesMinor).toBe(600);
-    expect(body.previous.totalExpensesMinor).toBe(100);
-  });
-
-  it("steps the previous month across the year boundary", async () => {
-    const { first, seed, dashboard } = await setup();
-    await seed(first, {
-      transactionDate: "2025-12-31",
-      amountMinor: -700,
-      categoryId: "groceries",
-    });
-
-    const body = (await dashboard(first, "?month=2026-01")).body;
-
-    expect(body.previous.month).toBe("2025-12");
-    expect(body.previous.totalExpensesMinor).toBe(700);
-  });
-});
-
-describe("AC-04.4 uncategorized sides", () => {
-  it("lists a side only when it has a transaction, and puts a zero row on the spending side", async () => {
-    const { first, seed, dashboard } = await setup();
-    const date = "2026-03-05";
-    await seed(first, { transactionDate: date, amountMinor: 0 });
-
-    const zeroOnly = (await dashboard(first, "?month=2026-03")).body.current;
-    expect(zeroOnly.spendingByCategory).toEqual([{ categoryId: "uncategorized", amountMinor: 0 }]);
-    expect(zeroOnly.incomeByCategory).toEqual([]);
-
-    await seed(first, { transactionDate: date, amountMinor: 4000 });
-    const both = (await dashboard(first, "?month=2026-03")).body.current;
-    expect(amountsOf(both.incomeByCategory)).toEqual({ uncategorized: 4000 });
-    expect(amountsOf(both.spendingByCategory)).toEqual({ uncategorized: 0 });
-  });
-});
-
-describe("AC-04.5 transfers", () => {
-  it("changes no income, expense or net figure and returns the signed transfers total", async () => {
-    const { first, seed, dashboard } = await setup();
-    const date = "2026-03-05";
-    await seed(first, { transactionDate: date, amountMinor: -50000, categoryId: "transfers" });
-    await seed(first, { transactionDate: date, amountMinor: 20000, categoryId: "transfers" });
-
-    const month = (await dashboard(first, "?month=2026-03")).body.current;
-
-    expect(month.transfersTotalMinor).toBe(-30000);
-    expect(month.totalIncomeMinor).toBe(0);
-    expect(month.totalExpensesMinor).toBe(0);
-    expect(month.netCashFlowMinor).toBe(0);
-    expect(month.spendingByCategory).toEqual([]);
-    expect(month.incomeByCategory).toEqual([]);
-  });
-});
-
-describe("AC-04.6 custom categories", () => {
-  it("lists the user's own archived custom category and never another user's", async () => {
-    const { first, second, seed, insertCustom, dashboard } = await setup();
-    const pets = await insertCustom(first, "Pets", { archived: true });
-    await seed(first, { transactionDate: "2026-03-05", amountMinor: -5000, categoryId: pets });
-
-    const own = (await dashboard(first, "?month=2026-03")).body.current;
-    const other = (await dashboard(second, "?month=2026-03")).body.current;
-
-    expect(amountsOf(own.spendingByCategory)).toEqual({ [pets]: 5000 });
-    expect(other.spendingByCategory).toEqual([]);
-    expect(other.totalExpensesMinor).toBe(0);
-  });
-});
-
-describe("AC-04.7 percentage change", () => {
-  const changeFor = async (previousAmount: number, currentAmount: number) => {
-    const { first, seed, dashboard } = await setup();
-    await seed(first, {
-      transactionDate: "2026-02-10",
-      amountMinor: previousAmount,
-      categoryId: "income",
-    });
-    await seed(first, {
-      transactionDate: "2026-03-10",
-      amountMinor: currentAmount,
-      categoryId: "income",
-    });
-    return (await dashboard(first, "?month=2026-03")).body.change;
-  };
-
-  it("is (current - previous) / previous: 20000 to 30000 is +50%", async () => {
-    expect((await changeFor(20000, 30000)).totalIncome).toBeCloseTo(0.5, 10);
-  });
-
-  it("is null when the previous value is 0", async () => {
-    const { first, seed, dashboard } = await setup();
-    await seed(first, { transactionDate: "2026-03-10", amountMinor: 30000, categoryId: "income" });
-    const body = (await dashboard(first, "?month=2026-03")).body;
-    expect(body.change).toEqual({ totalIncome: null, totalExpenses: null, netCashFlow: null });
-  });
-
-  it("is null when the previous value is below 0 (-5000)", async () => {
-    const { first, seed, dashboard } = await setup();
-    await seed(first, {
-      transactionDate: "2026-02-10",
-      amountMinor: -5000,
-      categoryId: "groceries",
-    });
-    await seed(first, { transactionDate: "2026-03-10", amountMinor: 30000, categoryId: "income" });
-    const body = (await dashboard(first, "?month=2026-03")).body;
-    expect(body.previous.netCashFlowMinor).toBe(-5000);
-    expect(body.change.netCashFlow).toBeNull();
-    expect(body.change.totalExpenses).toBe((0 - 5000) / 5000);
-  });
-});
-
-describe("AC-04.8 empty months", () => {
-  it("returns zero totals for a month with no transactions, also far outside the picker range", async () => {
-    const { first, dashboard } = await setup();
-
-    for (const month of ["2026-03", "1999-01", "2099-12"]) {
-      const response = await dashboard(first, `?month=${month}`);
-      expect(response.status).toBe(200);
-      expect(response.body.current).toMatchObject({
-        totalIncomeMinor: 0,
-        totalExpensesMinor: 0,
-        netCashFlowMinor: 0,
-        transfersTotalMinor: 0,
-        spendingByCategory: [],
-        incomeByCategory: [],
-      });
-      expect(response.body.change).toEqual({
-        totalIncome: null,
-        totalExpenses: null,
-        netCashFlow: null,
-      });
-    }
   });
 });
 
@@ -252,113 +85,6 @@ describe("AC-04.9 and AC-04.17 required dataset with hand-computed totals", () =
   });
 });
 
-describe("AC-04.12 category correction", () => {
-  it("shows the changed category totals on the next request", async () => {
-    const { first, seed, correct, dashboard } = await setup();
-    const id = await seed(first, { transactionDate: "2026-03-05", amountMinor: -9000 });
-    expect(
-      amountsOf((await dashboard(first, "?month=2026-03")).body.current.spendingByCategory),
-    ).toEqual({
-      uncategorized: 9000,
-    });
-
-    await correct(first, id, { categoryId: "groceries" });
-
-    const month = (await dashboard(first, "?month=2026-03")).body.current;
-    expect(amountsOf(month.spendingByCategory)).toEqual({ groceries: 9000 });
-  });
-});
-
-describe("AC-04.14 to AC-04.16, AC-04.19 to AC-04.21 refund netting", () => {
-  it("nets a refund into the category: -300.00 and +100.00 is 20000, and the refund is not income", async () => {
-    const { first, seed, dashboard } = await setup();
-    await seed(first, {
-      transactionDate: "2026-03-05",
-      amountMinor: -30000,
-      categoryId: "shopping",
-    });
-    await seed(first, {
-      transactionDate: "2026-03-06",
-      amountMinor: 10000,
-      categoryId: "shopping",
-    });
-
-    const month = (await dashboard(first, "?month=2026-03")).body.current;
-
-    expect(amountsOf(month.spendingByCategory)).toEqual({ shopping: 20000 });
-    expect(month.totalExpensesMinor).toBe(20000);
-    expect(month.totalIncomeMinor).toBe(0);
-    expect(month.incomeByCategory).toEqual([]);
-    expect(month.netCashFlowMinor).toBe(-20000);
-  });
-
-  it("returns negative spending and negative total expenses as plain negative numbers", async () => {
-    const { first, seed, dashboard } = await setup();
-    await seed(first, {
-      transactionDate: "2026-03-06",
-      amountMinor: 10000,
-      categoryId: "shopping",
-    });
-
-    const month = (await dashboard(first, "?month=2026-03")).body.current;
-
-    expect(amountsOf(month.spendingByCategory)).toEqual({ shopping: -10000 });
-    expect(month.totalExpensesMinor).toBe(-10000);
-    expect(month.netCashFlowMinor).toBe(10000);
-    expect(month.totalIncomeMinor).toBe(0);
-  });
-
-  it("reduces income by a negative amount in an income-type category", async () => {
-    const { first, seed, dashboard } = await setup();
-    await seed(first, { transactionDate: "2026-03-05", amountMinor: 50000, categoryId: "income" });
-    await seed(first, { transactionDate: "2026-03-06", amountMinor: -12000, categoryId: "income" });
-
-    const month = (await dashboard(first, "?month=2026-03")).body.current;
-
-    expect(amountsOf(month.incomeByCategory)).toEqual({ income: 38000 });
-    expect(month.totalIncomeMinor).toBe(38000);
-    expect(month.totalExpensesMinor).toBe(0);
-    expect(month.spendingByCategory).toEqual([]);
-  });
-});
-
-describe("AC-04.18 uncategorized split by sign", () => {
-  it("adds +40.00 to income and -70.00 to expenses", async () => {
-    const { first, seed, dashboard } = await setup();
-    await seed(first, { transactionDate: "2026-03-05", amountMinor: 4000 });
-    await seed(first, { transactionDate: "2026-03-06", amountMinor: -7000 });
-
-    const month = (await dashboard(first, "?month=2026-03")).body.current;
-
-    expect(month.totalIncomeMinor).toBe(4000);
-    expect(month.totalExpensesMinor).toBe(7000);
-    expect(month.netCashFlowMinor).toBe(-3000);
-  });
-});
-
-describe("AC-04.22 refund in its own month", () => {
-  it("counts the refund in its month and uses the purchase month as the previous figure", async () => {
-    const { first, seed, dashboard } = await setup();
-    await seed(first, {
-      transactionDate: "2026-02-20",
-      amountMinor: -30000,
-      categoryId: "shopping",
-    });
-    await seed(first, {
-      transactionDate: "2026-03-02",
-      amountMinor: 10000,
-      categoryId: "shopping",
-    });
-
-    const february = (await dashboard(first, "?month=2026-02")).body.current;
-    const march = (await dashboard(first, "?month=2026-03")).body;
-
-    expect(amountsOf(february.spendingByCategory)).toEqual({ shopping: 30000 });
-    expect(amountsOf(march.current.spendingByCategory)).toEqual({ shopping: -10000 });
-    expect(amountsOf(march.previous.spendingByCategory)).toEqual({ shopping: 30000 });
-  });
-});
-
 describe("AC-04.23 firstMonth", () => {
   it("is the earliest transaction's month, independent of the month parameter", async () => {
     const { first, seed, dashboard } = await setup();
@@ -403,28 +129,6 @@ describe("AC-04.26 zero-amount rows", () => {
   });
 });
 
-describe("AC-04.27 installments count in their billing month", () => {
-  it("shows an installment of the purchase month M-1 in the month M it is charged", async () => {
-    const { first, seed, dashboard } = await setup();
-    await seed(first, {
-      transactionDate: "2026-03-02",
-      amountMinor: -10000,
-      categoryId: "shopping",
-      extra: { purchaseDate: "2026-02-25", installmentNumber: 1, installmentCount: 3 },
-    });
-    await seed(first, {
-      transactionDate: "2026-02-27",
-      amountMinor: -2500,
-      categoryId: "groceries",
-    });
-
-    const body = (await dashboard(first, "?month=2026-03")).body;
-
-    expect(amountsOf(body.current.spendingByCategory)).toEqual({ shopping: 10000 });
-    expect(amountsOf(body.previous.spendingByCategory)).toEqual({ groceries: 2500 });
-  });
-});
-
 describe("userId scoping", () => {
   it("never mixes in another user's transactions", async () => {
     const { first, second, seed, dashboard } = await setup();
@@ -438,5 +142,290 @@ describe("userId scoping", () => {
 
     expect(body.current.totalExpensesMinor).toBe(0);
     expect(body.firstMonth).toBeNull();
+  });
+});
+
+describe("AC-04.1 to AC-04.8, AC-04.12, AC-04.14 to AC-04.16, AC-04.18 to AC-04.22, AC-04.27 scenarios", () => {
+  it("returns the hand-computed figures of every scenario (one app, one year per scenario)", async () => {
+    const h = await setup();
+    // returns both months, the change
+    {
+      const { first, seed, dashboard } = h;
+      await seed(first, {
+        transactionDate: "2026-03-10",
+        amountMinor: -1000,
+        categoryId: "groceries",
+      });
+
+      const response = await dashboard(first, "?month=2026-03");
+
+      expect(response.status).toBe(200);
+      expect(validatesAgainst("Dashboard", response.body)).toBe(true);
+      expect(response.body.current.month).toBe("2026-03");
+      expect(response.body.current.currency).toBe("ILS");
+      expect(response.body.previous.month).toBe("2026-02");
+    }
+    // counts a first or last day
+    {
+      const { first, seed, dashboard } = h;
+      for (const [transactionDate, amountMinor] of [
+        ["2036-02-28", -100],
+        ["2036-03-01", -200],
+        ["2036-03-31", -400],
+        ["2036-04-01", -800],
+      ] as const) {
+        await seed(first, { transactionDate, amountMinor, categoryId: "groceries" });
+      }
+
+      const body = (await dashboard(first, "?month=2036-03")).body;
+
+      expect(body.current.totalExpensesMinor).toBe(600);
+      expect(body.previous.totalExpensesMinor).toBe(100);
+    }
+    // steps the previous month
+    {
+      const { first, seed, dashboard } = h;
+      await seed(first, {
+        transactionDate: "2045-12-31",
+        amountMinor: -700,
+        categoryId: "groceries",
+      });
+
+      const body = (await dashboard(first, "?month=2046-01")).body;
+
+      expect(body.previous.month).toBe("2045-12");
+      expect(body.previous.totalExpensesMinor).toBe(700);
+    }
+    // lists a side only
+    {
+      const { first, seed, dashboard } = h;
+      const date = "2056-03-05";
+      await seed(first, { transactionDate: date, amountMinor: 0 });
+
+      const zeroOnly = (await dashboard(first, "?month=2056-03")).body.current;
+      expect(zeroOnly.spendingByCategory).toEqual([
+        { categoryId: "uncategorized", amountMinor: 0 },
+      ]);
+      expect(zeroOnly.incomeByCategory).toEqual([]);
+
+      await seed(first, { transactionDate: date, amountMinor: 4000 });
+      const both = (await dashboard(first, "?month=2056-03")).body.current;
+      expect(amountsOf(both.incomeByCategory)).toEqual({ uncategorized: 4000 });
+      expect(amountsOf(both.spendingByCategory)).toEqual({ uncategorized: 0 });
+    }
+    // changes no income, expense
+    {
+      const { first, seed, dashboard } = h;
+      const date = "2066-03-05";
+      await seed(first, { transactionDate: date, amountMinor: -50000, categoryId: "transfers" });
+      await seed(first, { transactionDate: date, amountMinor: 20000, categoryId: "transfers" });
+
+      const month = (await dashboard(first, "?month=2066-03")).body.current;
+
+      expect(month.transfersTotalMinor).toBe(-30000);
+      expect(month.totalIncomeMinor).toBe(0);
+      expect(month.totalExpensesMinor).toBe(0);
+      expect(month.netCashFlowMinor).toBe(0);
+      expect(month.spendingByCategory).toEqual([]);
+      expect(month.incomeByCategory).toEqual([]);
+    }
+    // lists the user's own archived
+    {
+      const { first, second, seed, insertCustom, dashboard } = h;
+      const pets = await insertCustom(first, "Pets", { archived: true });
+      await seed(first, { transactionDate: "2076-03-05", amountMinor: -5000, categoryId: pets });
+
+      const own = (await dashboard(first, "?month=2076-03")).body.current;
+      const other = (await dashboard(second, "?month=2076-03")).body.current;
+
+      expect(amountsOf(own.spendingByCategory)).toEqual({ [pets]: 5000 });
+      expect(other.spendingByCategory).toEqual([]);
+      expect(other.totalExpensesMinor).toBe(0);
+    }
+    {
+      const { first, seed, dashboard } = h;
+      await seed(first, {
+        transactionDate: "2081-02-10",
+        amountMinor: 20000,
+        categoryId: "income",
+      });
+      await seed(first, {
+        transactionDate: "2081-03-10",
+        amountMinor: 30000,
+        categoryId: "income",
+      });
+      const plus = (await dashboard(first, "?month=2081-03")).body.change;
+      expect(plus.totalIncome).toBeCloseTo(0.5, 10);
+      await seed(first, {
+        transactionDate: "2081-05-10",
+        amountMinor: 30000,
+        categoryId: "income",
+      });
+      const zero = (await dashboard(first, "?month=2081-05")).body.change;
+      expect(zero).toEqual({ totalIncome: null, totalExpenses: null, netCashFlow: null });
+      await seed(first, {
+        transactionDate: "2081-07-10",
+        amountMinor: -5000,
+        categoryId: "groceries",
+      });
+      await seed(first, {
+        transactionDate: "2081-08-10",
+        amountMinor: 30000,
+        categoryId: "income",
+      });
+      const negative = (await dashboard(first, "?month=2081-08")).body;
+      expect(negative.previous.netCashFlowMinor).toBe(-5000);
+      expect(negative.change.netCashFlow).toBeNull();
+      expect(negative.change.totalExpenses).toBe(-1);
+    }
+    // returns zero totals for a month
+    {
+      const { first, dashboard } = h;
+
+      for (const month of ["2086-03", "1999-01", "2099-12"]) {
+        const response = await dashboard(first, `?month=${month}`);
+        expect(response.status).toBe(200);
+        expect(response.body.current).toMatchObject({
+          totalIncomeMinor: 0,
+          totalExpensesMinor: 0,
+          netCashFlowMinor: 0,
+          transfersTotalMinor: 0,
+          spendingByCategory: [],
+          incomeByCategory: [],
+        });
+        expect(response.body.change).toEqual({
+          totalIncome: null,
+          totalExpenses: null,
+          netCashFlow: null,
+        });
+      }
+    }
+    // shows the changed category totals
+    {
+      const { first, seed, correct, dashboard } = h;
+      const id = await seed(first, { transactionDate: "2096-03-05", amountMinor: -9000 });
+      expect(
+        amountsOf((await dashboard(first, "?month=2096-03")).body.current.spendingByCategory),
+      ).toEqual({
+        uncategorized: 9000,
+      });
+
+      await correct(first, id, { categoryId: "groceries" });
+
+      const month = (await dashboard(first, "?month=2096-03")).body.current;
+      expect(amountsOf(month.spendingByCategory)).toEqual({ groceries: 9000 });
+    }
+    // nets a refund into the category
+    {
+      const { first, seed, dashboard } = h;
+      await seed(first, {
+        transactionDate: "2106-03-05",
+        amountMinor: -30000,
+        categoryId: "shopping",
+      });
+      await seed(first, {
+        transactionDate: "2106-03-06",
+        amountMinor: 10000,
+        categoryId: "shopping",
+      });
+
+      const month = (await dashboard(first, "?month=2106-03")).body.current;
+
+      expect(amountsOf(month.spendingByCategory)).toEqual({ shopping: 20000 });
+      expect(month.totalExpensesMinor).toBe(20000);
+      expect(month.totalIncomeMinor).toBe(0);
+      expect(month.incomeByCategory).toEqual([]);
+      expect(month.netCashFlowMinor).toBe(-20000);
+    }
+    // returns negative spending and negative
+    {
+      const { first, seed, dashboard } = h;
+      await seed(first, {
+        transactionDate: "2116-03-06",
+        amountMinor: 10000,
+        categoryId: "shopping",
+      });
+
+      const month = (await dashboard(first, "?month=2116-03")).body.current;
+
+      expect(amountsOf(month.spendingByCategory)).toEqual({ shopping: -10000 });
+      expect(month.totalExpensesMinor).toBe(-10000);
+      expect(month.netCashFlowMinor).toBe(10000);
+      expect(month.totalIncomeMinor).toBe(0);
+    }
+    // reduces income by a negative
+    {
+      const { first, seed, dashboard } = h;
+      await seed(first, {
+        transactionDate: "2126-03-05",
+        amountMinor: 50000,
+        categoryId: "income",
+      });
+      await seed(first, {
+        transactionDate: "2126-03-06",
+        amountMinor: -12000,
+        categoryId: "income",
+      });
+
+      const month = (await dashboard(first, "?month=2126-03")).body.current;
+
+      expect(amountsOf(month.incomeByCategory)).toEqual({ income: 38000 });
+      expect(month.totalIncomeMinor).toBe(38000);
+      expect(month.totalExpensesMinor).toBe(0);
+      expect(month.spendingByCategory).toEqual([]);
+    }
+    // adds +40.00
+    {
+      const { first, seed, dashboard } = h;
+      await seed(first, { transactionDate: "2136-03-05", amountMinor: 4000 });
+      await seed(first, { transactionDate: "2136-03-06", amountMinor: -7000 });
+
+      const month = (await dashboard(first, "?month=2136-03")).body.current;
+
+      expect(month.totalIncomeMinor).toBe(4000);
+      expect(month.totalExpensesMinor).toBe(7000);
+      expect(month.netCashFlowMinor).toBe(-3000);
+    }
+    // counts the refund in its month
+    {
+      const { first, seed, dashboard } = h;
+      await seed(first, {
+        transactionDate: "2146-02-20",
+        amountMinor: -30000,
+        categoryId: "shopping",
+      });
+      await seed(first, {
+        transactionDate: "2146-03-02",
+        amountMinor: 10000,
+        categoryId: "shopping",
+      });
+
+      const february = (await dashboard(first, "?month=2146-02")).body.current;
+      const march = (await dashboard(first, "?month=2146-03")).body;
+
+      expect(amountsOf(february.spendingByCategory)).toEqual({ shopping: 30000 });
+      expect(amountsOf(march.current.spendingByCategory)).toEqual({ shopping: -10000 });
+      expect(amountsOf(march.previous.spendingByCategory)).toEqual({ shopping: 30000 });
+    }
+    // shows an installment of the purchase
+    {
+      const { first, seed, dashboard } = h;
+      await seed(first, {
+        transactionDate: "2156-03-02",
+        amountMinor: -10000,
+        categoryId: "shopping",
+        extra: { purchaseDate: "2156-02-25", installmentNumber: 1, installmentCount: 3 },
+      });
+      await seed(first, {
+        transactionDate: "2156-02-27",
+        amountMinor: -2500,
+        categoryId: "groceries",
+      });
+
+      const body = (await dashboard(first, "?month=2156-03")).body;
+
+      expect(amountsOf(body.current.spendingByCategory)).toEqual({ shopping: 10000 });
+      expect(amountsOf(body.previous.spendingByCategory)).toEqual({ groceries: 2500 });
+    }
   });
 });
