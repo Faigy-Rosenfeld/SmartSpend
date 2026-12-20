@@ -49,10 +49,10 @@ class ImportFlowActions(
 @Composable
 fun ImportFlowScreen(onClose: () -> Unit, viewModel: ImportFlowViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val resolver = LocalContext.current.contentResolver
+    val resolver = LocalContext.current.applicationContext.contentResolver
     // The system file picker (Storage Access Framework): no storage permission is needed.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) viewModel.upload(ImportFile.fromUri(resolver, uri))
+        if (uri != null) viewModel.uploadPicked { ImportFile.fromUri(resolver, uri) }
     }
     ImportFlowContent(
         state,
@@ -98,7 +98,7 @@ private fun SourceStep(state: ImportFlowState, actions: ImportFlowActions) {
             SectionTitle(R.string.import_sources_title)
             if (state.sources.isEmpty()) DescribedText(stringResource(R.string.import_no_sources))
             state.sources.forEach { SourceItem(it.name, it.id == state.selectedSourceId) { actions.onSelect(it.id) } }
-            // The name is sent as typed (the server trims); the early hint only mirrors the 1 to 40 character rule.
+            // The repository trims the name before it is sent; the early hint only mirrors the 1 to 40 character rule.
             AuthTextField(
                 label = stringResource(R.string.source_name_label),
                 value = name,

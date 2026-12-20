@@ -15,11 +15,13 @@ import com.smartspend.app.imports.ImportsRepository
 import com.smartspend.app.ui.auth.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class FlowStep { SOURCES, UPLOADING, PREVIEW, SUMMARY }
 
@@ -86,13 +88,18 @@ class ImportFlowViewModel @Inject constructor(private val repository: ImportsRep
     }
 
     /** A file over 5,000,000 bytes is refused by the repository before any request is made (ADR-0026 §8). */
-    fun upload(file: ImportFile) {
+    fun upload(file: ImportFile) = startUpload { file }
+
+    /** Like [upload], but [resolve] (it reads the file size from the picker) runs off the main thread. */
+    fun uploadPicked(resolve: () -> ImportFile) = startUpload { withContext(Dispatchers.IO) { resolve() } }
+
+    private fun startUpload(file: suspend () -> ImportFile) {
         val current = _state.value
         val sourceId = current.selectedSourceId
         if (current.busy || current.step != FlowStep.SOURCES || sourceId == null) return
         _state.update { it.copy(step = FlowStep.UPLOADING, busy = true, error = null, notice = null) }
         viewModelScope.launch {
-            when (val result = repository.upload(file, sourceId)) {
+            when (val result = repository.upload(file(), sourceId)) {
                 is ImportResult.Success ->
                     _state.update { it.copy(step = FlowStep.PREVIEW, busy = false, detail = result.value) }
                 is ImportResult.Failure ->
