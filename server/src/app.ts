@@ -18,6 +18,9 @@ import { createCategoriesStore } from "./categories/store.js";
 import { createCategorization, type Categorizer } from "./categorization/index.js";
 import type { LogLevel } from "./config.js";
 import { loadContract } from "./contract.js";
+import { createDashboardRepository } from "./dashboard/repository.js";
+import { dashboardRoutes } from "./dashboard/routes.js";
+import { createDashboardService } from "./dashboard/service.js";
 import { createContractRoute } from "./contract-route.js";
 import { createDbAccess } from "./db.js";
 import { frameworkErrorHandler, registerErrorHandlers } from "./errors.js";
@@ -94,11 +97,17 @@ export function buildApp(options: AppOptions): FastifyInstance {
     rules: categorization.rules,
     clock,
   });
+  const dashboard = createDashboardService({
+    repository: createDashboardRepository(importStore),
+    categories,
+    clock,
+  });
   const routes = [
     ...healthRoutes(database, contractRoute),
     ...authRoutes({ app, service, sessions, contractRoute }),
     ...categoryRoutes({ service: categories, contractRoute }),
     ...transactionRoutes({ service: transactions, contractRoute }),
+    ...dashboardRoutes({ service: dashboard, contractRoute }),
     ...importRoutes({
       app,
       sources: importSources,
