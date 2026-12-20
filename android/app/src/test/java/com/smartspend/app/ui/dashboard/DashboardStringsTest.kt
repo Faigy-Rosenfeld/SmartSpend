@@ -1,4 +1,4 @@
-package com.smartspend.app.ui
+package com.smartspend.app.ui.dashboard
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
