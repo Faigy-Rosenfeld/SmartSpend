@@ -53,20 +53,18 @@ class DashboardViewModel @Inject constructor(private val repository: DashboardRe
         job = viewModelScope.launch {
             val dashboard = async { repository.dashboard(month) }
             val names = async { categories?.let { ApiResult.Success(it) } ?: repository.categories() }
-            _state.value = combine(dashboard.await(), names.await())
+            val categoryResult = names.await()
+            if (categoryResult is ApiResult.Success) categories = categoryResult.value
+            _state.value = combine(dashboard.await(), categoryResult)
         }
     }
 
-    private fun combine(dashboard: ApiResult<Dashboard>, names: ApiResult<List<Category>>): DashboardState =
-        when {
-            dashboard is ApiResult.Failure -> failed(dashboard.failure)
-            names is ApiResult.Failure -> failed(names.failure)
-            dashboard is ApiResult.Success && names is ApiResult.Success -> {
-                categories = names.value
-                show(dashboard.value, names.value)
-            }
-            else -> failed(ApiFailure.Api(code = null))
-        }
+    private fun combine(dashboard: ApiResult<Dashboard>, names: ApiResult<List<Category>>): DashboardState = when {
+        dashboard is ApiResult.Failure -> failed(dashboard.failure)
+        names is ApiResult.Failure -> failed(names.failure)
+        dashboard is ApiResult.Success && names is ApiResult.Success -> show(dashboard.value, names.value)
+        else -> failed(ApiFailure.Api(code = null))
+    }
 
     private fun failed(failure: ApiFailure) = DashboardState.Error(failure.toUiText(), shown)
 
