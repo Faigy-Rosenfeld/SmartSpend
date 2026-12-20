@@ -9,13 +9,18 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import com.smartspend.app.auth.SessionManager
 import com.smartspend.app.auth.SessionState
 import com.smartspend.app.ui.auth.LoginScreen
 import com.smartspend.app.ui.auth.RegisterScreen
 import com.smartspend.app.ui.home.HomeScreen
+import com.smartspend.app.ui.imports.ImportDetailScreen
+import com.smartspend.app.ui.imports.ImportFlowScreen
+import com.smartspend.app.ui.imports.ImportHistoryScreen
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
@@ -23,6 +28,11 @@ object Routes {
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val HOME = "home"
+    const val IMPORT = "import"
+    const val HISTORY = "history"
+    const val HISTORY_DETAIL = "history/{id}"
+
+    fun historyDetail(id: String) = "history/$id"
 }
 
 /** Gives the navigation host the one session state (stored token = signed in; no call at app start). */
@@ -44,7 +54,7 @@ fun AppNavHost(
         val current = navController.currentDestination?.route
         if (signedIn && (current == Routes.LOGIN || current == Routes.REGISTER)) {
             navController.navigate(Routes.HOME) { popUpTo(navController.graph.id) { inclusive = true } }
-        } else if (!signedIn && current == Routes.HOME) {
+        } else if (!signedIn && current != null && current != Routes.LOGIN && current != Routes.REGISTER) {
             navController.navigate(Routes.LOGIN) { popUpTo(navController.graph.id) { inclusive = true } }
         }
     }
@@ -52,6 +62,21 @@ fun AppNavHost(
     NavHost(navController = navController, startDestination = start, modifier = modifier) {
         composable(Routes.LOGIN) { LoginScreen(onRegister = { navController.navigate(Routes.REGISTER) }) }
         composable(Routes.REGISTER) { RegisterScreen(onLogin = { navController.popBackStack() }) }
-        composable(Routes.HOME) { HomeScreen() }
+        composable(Routes.HOME) {
+            HomeScreen(
+                onImport = { navController.navigate(Routes.IMPORT) },
+                onHistory = { navController.navigate(Routes.HISTORY) },
+            )
+        }
+        composable(Routes.IMPORT) { ImportFlowScreen(onClose = { navController.popBackStack() }) }
+        composable(Routes.HISTORY) {
+            ImportHistoryScreen(
+                onBack = { navController.popBackStack() },
+                onOpen = { navController.navigate(Routes.historyDetail(it)) },
+            )
+        }
+        composable(Routes.HISTORY_DETAIL, arguments = listOf(navArgument("id") { type = NavType.StringType })) {
+            ImportDetailScreen(onBack = { navController.popBackStack() })
+        }
     }
 }
