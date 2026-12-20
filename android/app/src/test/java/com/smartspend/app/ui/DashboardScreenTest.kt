@@ -136,7 +136,17 @@ class DashboardScreenTest {
 
     @Test
     fun loadingShowsTheIndicator() {
-        dashboard(DashboardState.Loading)
+        dashboard(DashboardState.Loading())
+        description(R.string.loading_description).assertIsDisplayed()
+    }
+
+    @Test
+    fun loadingAMonthKeepsTheHeaderAndDisabledArrowsAboveTheIndicator() {
+        val loading = YearMonth.of(2026, 10)
+        dashboard(DashboardState.Loading(loading))
+        text(loading.hebrewLabel()).assertIsDisplayed()
+        description(R.string.dashboard_previous_month).assertIsDisplayed().assertIsNotEnabled()
+        description(R.string.dashboard_next_month).assertIsDisplayed().assertIsNotEnabled()
         description(R.string.loading_description).assertIsDisplayed()
     }
 
