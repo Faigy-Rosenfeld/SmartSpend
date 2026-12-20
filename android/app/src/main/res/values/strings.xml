@@ -93,7 +93,7 @@
   <string name="import_another_button">ייבוא קובץ נוסף</string>
   <string name="history_title">היסטוריית ייבוא</string>
   <string name="history_empty">עדיין לא בוצעו ייבואים</string>
-  <string name="history_item_title">%1$s, %2$s</string>
+  <string name="history_item_title">ייבוא מתאריך %1$s, מצב: %2$s</string>
   <string name="history_item_counts">סך הכל %1$d, חדשות %2$d, נדחו %3$d, כפולות %4$d</string>
   <string name="history_item_open_label">פתיחת פרטי הייבוא</string>
   <string name="detail_title">פרטי ייבוא</string>
