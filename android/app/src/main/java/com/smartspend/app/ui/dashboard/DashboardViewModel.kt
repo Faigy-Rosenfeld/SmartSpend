@@ -1,0 +1,87 @@
+package com.smartspend.app.ui.dashboard
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.smartspend.app.api.ApiFailure
+import com.smartspend.app.api.ApiResult
+import com.smartspend.app.api.model.Category
+import com.smartspend.app.api.model.Dashboard
+import com.smartspend.app.dashboard.DashboardRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.YearMonth
+import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Loads in init, so every open of the screen (a new back-stack entry) reloads. The first request has no month: the
+ * server picks the current month, and that month becomes the upper bound of the next arrow (AC-04.1, AC-04.23).
+ */
+@HiltViewModel
+class DashboardViewModel @Inject constructor(private val repository: DashboardRepository) : ViewModel() {
+    private val _state = MutableStateFlow<DashboardState>(DashboardState.Loading)
+    val state: StateFlow<DashboardState> = _state.asStateFlow()
+
+    private var requested: YearMonth? = null
+    private var latest: YearMonth? = null
+    private var shown: MonthNav? = null
+    private var categories: List<Category>? = null
+    private var job: Job? = null
+
+    init {
+        load(null)
+    }
+
+    fun retry() = load(requested)
+
+    fun previous() {
+        shown?.takeIf { it.canPrevious }?.let { load(it.month.minusMonths(1)) }
+    }
+
+    fun next() {
+        shown?.takeIf { it.canNext }?.let { load(it.month.plusMonths(1)) }
+    }
+
+    private fun load(month: YearMonth?) {
+        requested = month
+        job?.cancel()
+        _state.value = DashboardState.Loading
+        job = viewModelScope.launch {
+            val dashboard = async { repository.dashboard(month) }
+            val names = async { categories?.let { ApiResult.Success(it) } ?: repository.categories() }
+            _state.value = combine(dashboard.await(), names.await())
+        }
+    }
+
+    private fun combine(dashboard: ApiResult<Dashboard>, names: ApiResult<List<Category>>): DashboardState =
+        when {
+            dashboard is ApiResult.Failure -> failed(dashboard.failure)
+            names is ApiResult.Failure -> failed(names.failure)
+            dashboard is ApiResult.Success && names is ApiResult.Success -> {
+                categories = names.value
+                show(dashboard.value, names.value)
+            }
+            else -> failed(ApiFailure.Api(code = null))
+        }
+
+    private fun failed(failure: ApiFailure) = DashboardState.Error(failure.toUiText(), shown)
+
+    private fun show(dashboard: Dashboard, names: List<Category>): DashboardState {
+        val month = YearMonth.parse(dashboard.current.month)
+        if (requested == null) latest = month
+        val first = dashboard.firstMonth?.let(YearMonth::parse)
+        val nav = MonthNav(
+            month = month,
+            canPrevious = first != null && month.isAfter(first),
+            canNext = latest?.let { month.isBefore(it) } ?: false,
+        )
+        shown = nav
+        val data = dashboard.current
+        val noActivity = data.spendingByCategory.isEmpty() && data.incomeByCategory.isEmpty()
+        return if (noActivity) DashboardState.Empty(nav) else DashboardState.Content(data, names, nav)
+    }
+}
