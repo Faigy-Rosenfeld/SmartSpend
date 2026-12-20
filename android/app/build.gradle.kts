@@ -139,6 +139,7 @@ dependencies {
     ksp(libs.hilt.compiler)
     implementation(libs.retrofit)
     implementation(libs.okhttp)
+    implementation(libs.vico.compose.m3)
     // Request logging exists in the debug build only; release has no logging interceptor (AC-09.8).
     debugImplementation(libs.okhttp.logging.interceptor)
 
