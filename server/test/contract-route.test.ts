@@ -10,7 +10,7 @@ import { contract } from "./helpers/contract.js";
 
 const authApp = useAuthApp();
 
-const NOT_YET_IMPLEMENTED = ["getDashboard"];
+const NOT_YET_IMPLEMENTED: string[] = [];
 
 interface BoundRoute {
   method: string | string[];
@@ -69,6 +69,7 @@ describe("ADR-0024 §5 coverage of the contract", () => {
       "createCategory",
       "createImportSource",
       "deleteCategory",
+      "getDashboard",
       "getHealth",
       "getImport",
       "getMe",
