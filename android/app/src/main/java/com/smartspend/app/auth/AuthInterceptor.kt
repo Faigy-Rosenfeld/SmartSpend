@@ -18,19 +18,18 @@ class AuthInterceptor(private val session: SessionManager) : Interceptor {
         val token = if (request.isPublicAuthCall()) null else session.token()
         val signed = token?.let { request.newBuilder().header("Authorization", "Bearer $it").build() } ?: request
         val response = chain.proceed(signed)
-        if (token != null && shouldEndSession(request, response, token)) session.expire()
+        if (token != null && shouldEndSession(request, response)) session.expireIfCurrent(token)
         return response
     }
 
     /**
      * Logout handles its own 401 (the session is already gone). A 401 for an old token must not undo a newer
-     * sign-in, so the token that was sent has to still be the stored one.
+     * sign-in; SessionManager.expireIfCurrent checks that atomically.
      */
-    private fun shouldEndSession(request: Request, response: Response, sentToken: String): Boolean =
-        response.code == HTTP_UNAUTHORIZED &&
-            !request.url.encodedPath.endsWith("/auth/logout") &&
-            response.isUnauthenticated() &&
-            session.token() == sentToken
+    private fun shouldEndSession(request: Request, response: Response): Boolean {
+        if (response.code != HTTP_UNAUTHORIZED || request.url.encodedPath.endsWith("/auth/logout")) return false
+        return response.isUnauthenticated()
+    }
 
     private fun Request.isPublicAuthCall(): Boolean {
         val path = url.encodedPath

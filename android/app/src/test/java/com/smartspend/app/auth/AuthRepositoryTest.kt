@@ -208,13 +208,31 @@ class AuthRepositoryTest {
     }
 
     @Test
-    fun a401WithAnotherCodeOrAnotherSessionDoesNotEndTheSession() = runTest {
+    fun a401WithAnotherCodeDoesNotEndTheSession() = runTest {
         session.signIn("synthetic-token-2")
         enqueue(401, errorBody("AUTH_INVALID_CREDENTIALS"))
         val client = ApiClientFactory.okHttpClient(listOf(AuthInterceptor(session)))
         client.newCall(okhttp3.Request.Builder().url(server.url("/api/v1/auth/me")).build()).execute().close()
         assertEquals("synthetic-token-2", store.token())
         assertFalse(session.state.value is SessionState.SignedOut)
+    }
+
+    @Test
+    fun aLate401ForAnOldTokenKeepsTheNewerSession() = runTest {
+        session.signIn("synthetic-token-2")
+        enqueue(401, errorBody("AUTH_UNAUTHENTICATED"))
+        val replacer = okhttp3.Interceptor { chain ->
+            // The request left with the old token; a new sign-in lands before the old token's 401 comes back.
+            val response = chain.proceed(chain.request())
+            session.signIn("synthetic-token-3")
+            response
+        }
+        val client = ApiClientFactory.okHttpClient(listOf(AuthInterceptor(session), replacer))
+        client.newCall(okhttp3.Request.Builder().url(server.url("/api/v1/auth/me")).build()).execute().close()
+        assertEquals("Bearer synthetic-token-2", server.takeRequest().headers["Authorization"])
+        assertEquals("synthetic-token-3", store.token())
+        assertEquals("synthetic-token-3", session.token())
+        assertEquals(SessionState.SignedIn, session.state.value)
     }
 
     @Test
