@@ -4,4 +4,51 @@
   <string name="app_name">SmartSpend</string>
   <string name="main_screen_description">מסך הפתיחה של SmartSpend</string>
   <string name="top_bar_description">הסרגל העליון של SmartSpend</string>
+
+  <!-- Sign-in, register and sign-out screens (S1-17) -->
+  <string name="login_title">כניסה לחשבון</string>
+  <string name="register_title">יצירת חשבון</string>
+  <string name="email_label">אימייל</string>
+  <string name="password_label">סיסמה</string>
+  <string name="display_name_label">שם תצוגה (לא חובה)</string>
+  <string name="login_button">התחברות</string>
+  <string name="register_button">הרשמה</string>
+  <string name="go_to_register">אין לך חשבון? הרשמה</string>
+  <string name="go_to_login">יש לך כבר חשבון? התחברות</string>
+  <string name="show_password_label">הצג סיסמה</string>
+  <string name="hide_password_label">הסתר סיסמה</string>
+  <string name="show_password_text">הצג</string>
+  <string name="hide_password_text">הסתר</string>
+  <string name="loading_description">טוען</string>
+  <string name="logout_button">התנתקות</string>
+  <string name="app_title_description">SmartSpend, שם האפליקציה</string>
+  <string name="signed_in_message">התחברת בהצלחה</string>
+
+  <!-- Notices on the sign-in screen after the session ended -->
+  <string name="session_expired_message">פג תוקף ההתחברות. יש להתחבר מחדש</string>
+  <string name="logout_server_failed_message">התנתקת במכשיר, אך לא ניתן היה לסגור את ההתחברות בשרת</string>
+
+  <!-- Errors, chosen by the error code; the server message text is never shown (AC-01.17) -->
+  <string name="error_network">אין חיבור לשרת. בדקו את החיבור לאינטרנט ונסו שוב</string>
+  <string name="error_validation_failed">הפרטים שהוזנו אינם תקינים</string>
+  <string name="error_unauthenticated">ההתחברות אינה תקפה. יש להתחבר מחדש</string>
+  <string name="error_invalid_credentials">האימייל או הסיסמה שגויים</string>
+  <string name="error_email_already_registered">כתובת האימייל כבר רשומה</string>
+  <string name="error_rate_limited">בוצעו יותר מדי ניסיונות. נסו שוב מאוחר יותר</string>
+  <string name="error_rate_limited_seconds">בוצעו יותר מדי ניסיונות. נסו שוב בעוד %1$d שניות</string>
+  <string name="error_internal">אירעה תקלה בשרת. נסו שוב מאוחר יותר</string>
+  <string name="error_service_unavailable">השירות אינו זמין כרגע. נסו שוב מאוחר יותר</string>
+  <string name="error_app_update_required">יש לעדכן את האפליקציה כדי להמשיך</string>
+  <string name="error_generic">אירעה שגיאה. נסו שוב</string>
+
+  <!-- Field hints: from the server details, and the same early check made on the device -->
+  <string name="field_email_required">יש להזין כתובת אימייל</string>
+  <string name="field_email_invalid">כתובת האימייל אינה תקינה</string>
+  <string name="field_email_too_long">כתובת האימייל ארוכה מדי</string>
+  <string name="field_password_required">יש להזין סיסמה</string>
+  <string name="field_password_too_short">הסיסמה קצרה מדי. נדרשים לפחות 10 תווים</string>
+  <string name="field_password_too_long">הסיסמה ארוכה מדי. מותרים עד 128 תווים</string>
+  <string name="field_password_too_common">הסיסמה נפוצה מדי. בחרו סיסמה אחרת</string>
+  <string name="field_display_name_too_long">השם ארוך מדי. מותרים עד 50 תווים</string>
+  <string name="field_invalid">הערך שהוזן אינו תקין</string>
 </resources>
