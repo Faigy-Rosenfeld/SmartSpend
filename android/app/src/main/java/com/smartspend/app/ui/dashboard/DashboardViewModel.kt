@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
  */
 @HiltViewModel
 class DashboardViewModel @Inject constructor(private val repository: DashboardRepository) : ViewModel() {
-    private val _state = MutableStateFlow<DashboardState>(DashboardState.Loading)
+    private val _state = MutableStateFlow<DashboardState>(DashboardState.Loading())
     val state: StateFlow<DashboardState> = _state.asStateFlow()
 
     private var requested: YearMonth? = null
@@ -39,17 +39,19 @@ class DashboardViewModel @Inject constructor(private val repository: DashboardRe
     fun retry() = load(requested)
 
     fun previous() {
+        if (_state.value is DashboardState.Loading) return
         shown?.takeIf { it.canPrevious }?.let { load(it.month.minusMonths(1)) }
     }
 
     fun next() {
+        if (_state.value is DashboardState.Loading) return
         shown?.takeIf { it.canNext }?.let { load(it.month.plusMonths(1)) }
     }
 
     private fun load(month: YearMonth?) {
         requested = month
         job?.cancel()
-        _state.value = DashboardState.Loading
+        _state.value = DashboardState.Loading(month ?: shown?.month)
         job = viewModelScope.launch {
             val dashboard = async { repository.dashboard(month) }
             val names = async { categories?.let { ApiResult.Success(it) } ?: repository.categories() }

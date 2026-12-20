@@ -59,7 +59,10 @@ fun DashboardContent(
         Text(text = title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.described(title))
         LinkButton(stringResource(R.string.back_button), enabled = true, onClick = onBack)
         when (state) {
-            DashboardState.Loading -> LoadingIndicator()
+            is DashboardState.Loading -> {
+                state.month?.let { MonthHeader(MonthNav(it, canPrevious = false, canNext = false), onPrevious, onNext) }
+                LoadingIndicator()
+            }
             is DashboardState.Error -> {
                 state.nav?.let { MonthHeader(it, onPrevious, onNext) }
                 MessageText(state.message, isError = true)
