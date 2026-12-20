@@ -71,7 +71,7 @@ class DashboardMapperTest {
     fun tiesAreBrokenByTheHebrewNameNotTheKey() {
         val hebrew = CategoryNames(emptyList()) { id ->
             mapOf(
-                R.string.category_groceries to "מכולת וסופר",
+                R.string.category_groceries to "סופר ומכולת",
                 R.string.category_health to "בריאות",
                 R.string.category_shopping to "קניות",
             ).getValue(id)

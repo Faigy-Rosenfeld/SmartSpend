@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="category_housing_utilities">דיור וחשבונות</string>
-  <string name="category_groceries">מכולת וסופר</string>
-  <string name="category_restaurants">מסעדות וקפה</string>
+  <string name="category_groceries">סופר ומכולת</string>
+  <string name="category_restaurants">מסעדות ובתי קפה</string>
   <string name="category_shopping">קניות</string>
   <string name="category_transportation">תחבורה</string>
   <string name="category_health">בריאות</string>
   <string name="category_education">חינוך</string>
   <string name="category_insurance">ביטוחים</string>
-  <string name="category_entertainment">בילויים ופנאי</string>
-  <string name="category_travel">נסיעות וחופשות</string>
+  <string name="category_entertainment">פנאי ובילויים</string>
+  <string name="category_travel">טיולים וחופשות</string>
   <string name="category_income">הכנסות</string>
   <string name="category_transfers">העברות</string>
   <string name="category_fees">עמלות</string>
