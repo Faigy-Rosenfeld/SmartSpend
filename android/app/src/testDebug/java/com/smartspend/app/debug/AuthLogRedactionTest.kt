@@ -27,11 +27,17 @@ class AuthLogRedactionTest {
     fun tearDown() = server.close()
 
     @Test
-    fun registerLoginAndLogoutNeverLogThePasswordOrTheToken() = runTest {
+    fun registerLoginAndLogoutNeverLogThePasswordOrTheToken() = runTest { assertNoSecretsLogged(loggerFirst = true) }
+
+    /** Hilt does not fix the order of the interceptor set: here the logger sees the header the auth step added. */
+    @Test
+    fun theSameHoldsWhenTheAuthInterceptorRunsBeforeTheLogger() = runTest { assertNoSecretsLogged(loggerFirst = false) }
+
+    private suspend fun assertNoSecretsLogged(loggerFirst: Boolean) {
         val session = SessionManager(InMemorySessionStore())
-        val client = ApiClientFactory.okHttpClient(
-            listOf(DebugHttpLogging.interceptor { logLines += it }, AuthInterceptor(session)),
-        )
+        val logger = DebugHttpLogging.interceptor { logLines += it }
+        val auth = AuthInterceptor(session)
+        val client = ApiClientFactory.okHttpClient(if (loggerFirst) listOf(logger, auth) else listOf(auth, logger))
         val repository = AuthRepository(
             ApiClientFactory.retrofit(server.url("/").toString(), client).create(AuthApi::class.java),
             session,
@@ -51,5 +57,7 @@ class AuthLogRedactionTest {
         assertFalse(log, log.contains("synthetic-password-log"))
         assertFalse(log, log.contains("synthetic-token-log"))
         assertFalse(log, log.contains("Bearer"))
+        // With the auth step first, the logger really sees the Authorization header and must hide its value.
+        if (!loggerFirst) assertTrue(log, log.contains("Authorization: "))
     }
 }
