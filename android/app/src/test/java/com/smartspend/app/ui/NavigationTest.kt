@@ -92,4 +92,23 @@ class NavigationTest {
         composeRule.waitForIdle()
         assertEquals(Routes.LOGIN, route())
     }
+
+    @Test
+    fun theHomeButtonsOpenTheImportFlowAndTheHistoryAndAnExpiredSessionLeavesThem() {
+        val session = SessionManager(InMemorySessionStore("synthetic-token-1"))
+        launch(session)
+        description(R.string.import_button).performClick()
+        composeRule.waitForIdle()
+        assertEquals(Routes.IMPORT, route())
+        description(R.string.import_title).assertIsDisplayed()
+        composeRule.runOnUiThread { navController.popBackStack() }
+        composeRule.waitForIdle()
+        description(R.string.history_button).performClick()
+        composeRule.waitForIdle()
+        assertEquals(Routes.HISTORY, route())
+        description(R.string.history_title).assertIsDisplayed()
+        session.expire()
+        composeRule.waitForIdle()
+        assertEquals(Routes.LOGIN, route())
+    }
 }
