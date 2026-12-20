@@ -62,11 +62,11 @@ The server cards (Odelia) and the Android cards (Faigy) run in parallel. If one 
 |---|---|---|---|---|---|
 | S1-05 | `api/openapi.yaml` v1: error format, auth, categories, import sources, imports + history, transactions, dashboard, health | faigyrosenfeld | `contract` | S1-03, S1-04 | Spec 10 §3, Spec 04 (AC-04.4), ADR-0004/0006/0007/0009/0010/0012/0013/0015/0016/0017/0018/0019 |
 | S1-06 | Generate Kotlin API models from contract (OpenAPI Generator) + CI staleness check | faigyrosenfeld | `contract` `android` | S1-05, S1-16 | ADR-0011 |
-| S1-32 | Contract: reject year 0000 in the `Month` pattern | — | `contract` | S1-14 | ADR-0012, Spec 04 |
+| S1-32 | Contract: reject year 0000 in the `Month` pattern | faigyrosenfeld | `contract` | S1-14 | ADR-0012, Spec 04 |
 
 **S1-05 files outside `api/` (owner decision, 2026-12-10):** S1-05 may change `package.json`, `package-lock.json`, `redocly.yaml`, `.redocly.lint-ignore.yaml` (owner decision 2026-12-11, ADR-0019 §7), `.github/workflows/` and the contract-check row in Project Config (`CLAUDE.md`) to add the contract check; the changes are minimal and called out in the PR.
 
-**S1-32 (S1-14 cto review follow-up):** the `Month` pattern in `api/openapi.yaml` (`^[0-9]{4}-(0[1-9]|1[0-2])$`) allows year 0000, so `GET /api/v1/dashboard?month=0000-01` passes validation and `previousMonth` in `server/src/dashboard/months.ts` returns `"00-1-12"`, which breaks the contract. The fix sets the year lower bound to 0001 (e.g. `^[1-9][0-9]{3}-(0[1-9]|1[0-2])$`) so such input returns 400 `VALIDATION_FAILED`; it checks every use of `Month` (the `$ref` uses and `DashboardMonth`), keeps the inline `firstMonth` pattern in the dashboard response in step with it, and checks whether the `Date` pattern has the same gap. `npm run contract:lint` keeps passing. Also in scope (owner decision 2026-12-20): a server test that `GET /api/v1/dashboard?month=0000-01` returns 400 `VALIDATION_FAILED`; no separate regression-test card. Agent: cto (contract); the server test needs backend-dev, the owner confirms who runs it. Out of scope: other endpoints' behavior and any server change except that test. Branch `s1-32-month-pattern-year-0000`.
+**S1-32 (S1-14 cto review follow-up):** the `Month` pattern in `api/openapi.yaml` (`^[0-9]{4}-(0[1-9]|1[0-2])$`) allows year 0000, so `GET /api/v1/dashboard?month=0000-01` passes validation and `previousMonth` in `server/src/dashboard/months.ts` returns `"00-1-12"`, which breaks the contract. The fix sets the year lower bound to 0001 (e.g. `^[1-9][0-9]{3}-(0[1-9]|1[0-2])$`) so such input returns 400 `VALIDATION_FAILED`; it checks every use of `Month` (the `$ref` uses and `DashboardMonth`), keeps the inline `firstMonth` pattern in the dashboard response in step with it, and checks whether the `Date` pattern has the same gap. `npm run contract:lint` keeps passing. Also in scope (owner decision 2026-12-20): a server test that `GET /api/v1/dashboard?month=0000-01` returns 400 `VALIDATION_FAILED`; no separate regression-test card. Agents (owner decision 2026-12-20): the cto changes the contract (`api/openapi.yaml`); backend-dev writes the server test (`month=0000-01` → 400 `VALIDATION_FAILED`). Out of scope: other endpoints' behavior and any server change except that test. Branch `s1-32-month-pattern-year-0000`.
 
 ## 2. Server
 
@@ -86,8 +86,8 @@ The server cards (Odelia) and the Android cards (Faigy) run in parallel. If one 
 | S1-28 | Server tests: set the Vitest worker count in `server/vitest.config.ts` | — | `infra` | — | ADR-0005 (Testing/CI) |
 | S1-29 | Categories: optional partial unique index on custom category names; duplicate key → 409 `CATEGORY_NAME_TAKEN` | — | `server` | S1-09 | ADR-0010, S1-09 review notes |
 | S1-31 | Transactions correction: log rollback failure, conditional rollback | — | `server` | S1-13 | Spec 08, Spec 03, ADR-0012 |
-| S1-33 | S1-14 follow-ups: shared `monthRange` helper, split dashboard scenarios (one shared app), AC-04.9 empty-previous-month assertion | — | `server` | S1-14 | Spec 04 (AC-04.9), ADR-0009 |
-| S1-34 | Server tests: find the cause of the load-related 5 s timeouts and propose the smallest fix (investigation only) | — | `infra` | — | ADR-0005 (Testing/CI), S1-28 note |
+| S1-33 | S1-14 follow-ups: shared `monthRange` helper, split dashboard scenarios (one shared app), AC-04.9 empty-previous-month assertion | odelianakache | `server` | S1-14 | Spec 04 (AC-04.9), ADR-0009 |
+| S1-34 | Server tests: find the cause of the load-related 5 s timeouts and propose the smallest fix (investigation only) | odelianakache | `infra` | — | ADR-0005 (Testing/CI), S1-28 note |
 
 **S1-07 files outside `server/` (owner decision 2026-12-11):** S1-07 may change only the root `package-lock.json`; `.env.example` lives in `server/`.
 
