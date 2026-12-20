@@ -109,7 +109,7 @@ private fun MonthBody(state: DashboardState.Content) {
     val credit = stringResource(R.string.dashboard_credit)
     Totals(figures, credit)
     if (figures.spending.isNotEmpty()) {
-        CategoryChart(figures.spending, stringResource(R.string.dashboard_chart_description))
+        CategoryChart(figures.spending, stringResource(R.string.dashboard_chart_description), credit)
     }
     CategorySection(R.string.dashboard_spending_title, figures.spending, credit)
     CategorySection(R.string.dashboard_income_title, figures.income, credit)
