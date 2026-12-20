@@ -1,4 +1,4 @@
-package com.smartspend.app.ui
+package com.smartspend.app.ui.dashboard
 
 import com.smartspend.app.R
 import com.smartspend.app.api.ApiJson
@@ -8,10 +8,7 @@ import com.smartspend.app.api.model.CategoryList
 import com.smartspend.app.api.model.Dashboard
 import com.smartspend.app.dashboard.DashboardFixtures
 import com.smartspend.app.ui.categories.CategoryNames
-import com.smartspend.app.ui.dashboard.AmountText
-import com.smartspend.app.ui.dashboard.creditAware
-import com.smartspend.app.ui.dashboard.sortedRows
-import com.smartspend.app.ui.dashboard.toFigures
+import com.smartspend.app.ui.imports.formatIls
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -62,6 +59,7 @@ class DashboardMapperTest {
         val rows = sortedRows(
             listOf(amount("shopping", 300), amount("groceries", -900), amount("health", 0), amount("fees", 500)),
             names,
+            ::creditAware,
         )
 
         assertEquals(listOf("groceries", "fees", "shopping", "health"), rows.map { it.categoryId })
@@ -82,6 +80,7 @@ class DashboardMapperTest {
         val rows = sortedRows(
             listOf(amount("shopping", 100), amount("groceries", 100), amount("health", 100)),
             hebrew,
+            ::creditAware,
         )
 
         assertEquals(listOf("health", "groceries", "shopping"), rows.map { it.categoryId })
@@ -120,5 +119,44 @@ class DashboardMapperTest {
 
         assertEquals(generic, names.label("c_unknown_to_this_user"))
         assertEquals(generic, names.label("a_future_system_key"))
+    }
+
+    @Test
+    fun anIncomeRowKeepsItsSignAndIsNeverACredit() {
+        val month = ApiJson.decodeFromString<Dashboard>(DashboardFixtures.DASHBOARD).current
+            .copy(incomeByCategory = listOf(amount("income", -5000)))
+
+        val row = month.toFigures(names).income.single()
+
+        assertEquals(AmountText(formatIls(-5000), credit = false), row.amount)
+        assertTrue(row.amount.text.contains("-"))
+    }
+
+    @Test
+    fun aSpendingRowOfMinusTenThousandAgorotIsACreditWithNoMinus() {
+        val month = ApiJson.decodeFromString<Dashboard>(DashboardFixtures.DASHBOARD).current
+            .copy(spendingByCategory = listOf(amount("groceries", -10000)))
+
+        val row = month.toFigures(names).spending.single()
+
+        assertEquals(AmountText(formatIls(10000), credit = true), row.amount)
+        assertFalse(row.amount.text.contains("-"))
+    }
+
+    @Test
+    fun uncategorizedInBothListsKeepsBothRowsLabeledUncategorized() {
+        val month = ApiJson.decodeFromString<Dashboard>(DashboardFixtures.DASHBOARD).current
+            .copy(
+                spendingByCategory = listOf(amount("uncategorized", 700)),
+                incomeByCategory = listOf(amount("uncategorized", 900)),
+            )
+
+        val figures = month.toFigures(names)
+        val label = "res:${R.string.category_uncategorized}"
+
+        assertEquals(listOf(label), figures.spending.map { it.label })
+        assertEquals(listOf(label), figures.income.map { it.label })
+        assertEquals(700L, figures.spending.single().amountMinor)
+        assertEquals(900L, figures.income.single().amountMinor)
     }
 }

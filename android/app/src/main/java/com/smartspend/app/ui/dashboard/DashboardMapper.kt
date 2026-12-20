@@ -24,18 +24,25 @@ data class MonthFigures(
     val isEmpty: Boolean get() = spending.isEmpty() && income.isEmpty()
 }
 
-/** A negative amount is a credit shown without a minus sign; zero is never a credit (AC-04.20, AC-04.21, AC-04.26). */
+/** Spending only: a negative amount is a credit shown without a minus sign; zero is never a credit (AC-04.20, AC-04.21, AC-04.26). */
 fun creditAware(amountMinor: Long): AmountText = AmountText(formatIls(abs(amountMinor)), credit = amountMinor < 0)
 
-private val hebrewCollator: Collator = Collator.getInstance(Locale.forLanguageTag("he-IL"))
+private fun plainAmount(amountMinor: Long): AmountText = AmountText(formatIls(amountMinor), credit = false)
 
 /** Largest absolute amount first, ties by category name in Hebrew collation (pm R1). */
-fun sortedRows(amounts: List<CategoryAmount>, names: CategoryNames): List<CategoryRow> = amounts
-    .map { CategoryRow(it.categoryId, names.label(it.categoryId), it.amountMinor, creditAware(it.amountMinor)) }
-    .sortedWith(
-        compareByDescending<CategoryRow> { abs(it.amountMinor) }
-            .thenComparator { a, b -> hebrewCollator.compare(a.label, b.label) },
-    )
+fun sortedRows(
+    amounts: List<CategoryAmount>,
+    names: CategoryNames,
+    toAmount: (Long) -> AmountText,
+): List<CategoryRow> {
+    val collator = Collator.getInstance(Locale.forLanguageTag("he-IL"))
+    return amounts
+        .map { CategoryRow(it.categoryId, names.label(it.categoryId), it.amountMinor, toAmount(it.amountMinor)) }
+        .sortedWith(
+            compareByDescending<CategoryRow> { abs(it.amountMinor) }
+                .thenComparator { a, b -> collator.compare(a.label, b.label) },
+        )
+}
 
 /** Spending and income stay separate lists; the app computes no totals. */
 fun DashboardMonth.toFigures(names: CategoryNames): MonthFigures = MonthFigures(
@@ -43,6 +50,6 @@ fun DashboardMonth.toFigures(names: CategoryNames): MonthFigures = MonthFigures(
     totalIncome = formatIls(totalIncomeMinor),
     totalExpenses = creditAware(totalExpensesMinor),
     netCashFlow = formatIls(netCashFlowMinor),
-    spending = sortedRows(spendingByCategory, names),
-    income = sortedRows(incomeByCategory, names),
+    spending = sortedRows(spendingByCategory, names, ::creditAware),
+    income = sortedRows(incomeByCategory, names, ::plainAmount),
 )
