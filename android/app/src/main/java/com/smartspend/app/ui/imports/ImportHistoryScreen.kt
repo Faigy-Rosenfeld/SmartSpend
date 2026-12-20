@@ -1,0 +1,113 @@
+package com.smartspend.app.ui.imports
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.smartspend.app.R
+import com.smartspend.app.api.model.ImportSummary
+import com.smartspend.app.ui.auth.AuthColumn
+import com.smartspend.app.ui.auth.LinkButton
+import com.smartspend.app.ui.auth.LoadingIndicator
+import com.smartspend.app.ui.auth.MessageText
+
+@Composable
+fun ImportHistoryScreen(
+    onBack: () -> Unit,
+    onOpen: (String) -> Unit,
+    viewModel: ImportHistoryViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    HistoryContent(state, onOpen = onOpen, onLoadMore = viewModel::loadMore, onBack = onBack)
+}
+
+/** Newest first. The footer item loads the next page when the user scrolls to the end of the list (AC-02.16). */
+@Composable
+fun HistoryContent(state: HistoryState, onOpen: (String) -> Unit, onLoadMore: () -> Unit, onBack: () -> Unit) {
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
+        val title = stringResource(R.string.history_title)
+        Text(text = title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.described(title))
+        LinkButton(stringResource(R.string.back_button), enabled = true, onClick = onBack)
+        if (state.loaded && state.items.isEmpty() && state.error == null) {
+            DescribedText(stringResource(R.string.history_empty))
+        }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
+            items(state.items, key = { it.id }) { HistoryItem(it, onOpen) }
+            item {
+                if (state.error != null) {
+                    MessageText(state.error, isError = true)
+                    LinkButton(stringResource(R.string.retry_button), enabled = !state.loading, onClick = onLoadMore)
+                } else if (state.loading) {
+                    LoadingIndicator()
+                } else if (!state.loaded || state.nextCursor != null) {
+                    LaunchedEffect(state.nextCursor, state.items.size) { onLoadMore() }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryItem(item: ImportSummary, onOpen: (String) -> Unit) {
+    val counts = item.counts
+    val title =
+        stringResource(R.string.history_item_title, item.createdAt.dateOnly(), stringResource(item.status.label()))
+    val range = item.dateRange?.let { stringResource(R.string.date_range, it.from, it.to) }
+        ?: stringResource(R.string.no_accepted_rows)
+    val totals = stringResource(
+        R.string.history_item_counts,
+        counts.totalRows,
+        counts.accepted,
+        counts.rejected,
+        counts.duplicates,
+    )
+    val openLabel = stringResource(R.string.history_item_open_label)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = openLabel) { onOpen(item.id) }
+            .described("$title. $range. $totals"),
+    ) {
+        Text(text = title, style = MaterialTheme.typography.titleMedium)
+        Text(text = range)
+        Text(text = totals)
+    }
+}
+
+@Composable
+fun ImportDetailScreen(onBack: () -> Unit, viewModel: ImportDetailViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    DetailContent(state, onRetry = viewModel::load, onBack = onBack)
+}
+
+@Composable
+fun DetailContent(state: DetailState, onRetry: () -> Unit, onBack: () -> Unit) {
+    AuthColumn(stringResource(R.string.detail_title)) {
+        LinkButton(stringResource(R.string.back_button), enabled = true, onClick = onBack)
+        state.error?.let {
+            MessageText(it, isError = true)
+            LinkButton(stringResource(R.string.retry_button), enabled = true, onClick = onRetry)
+        }
+        val detail = state.detail
+        if (detail == null && state.error == null) LoadingIndicator()
+        if (detail != null) {
+            DescribedText(stringResource(R.string.detail_status, stringResource(detail.status.label())))
+            DescribedText(stringResource(R.string.detail_created, detail.createdAt.dateOnly()))
+            ImportDetailBody(detail)
+        }
+    }
+}

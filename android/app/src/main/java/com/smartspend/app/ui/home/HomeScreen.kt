@@ -20,19 +20,27 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartspend.app.R
 
 @Composable
-fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
+fun HomeScreen(onImport: () -> Unit, onHistory: () -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeContent(state, onLogout = viewModel::logout)
+    HomeContent(state, onLogout = viewModel::logout, onImport = onImport, onHistory = onHistory)
 }
 
 /** Stateless: it only draws the state it is given. The signed-in placeholder until the real navigation arrives. */
 @Composable
-fun HomeContent(state: HomeUiState, onLogout: () -> Unit, modifier: Modifier = Modifier) {
+fun HomeContent(
+    state: HomeUiState,
+    onLogout: () -> Unit,
+    modifier: Modifier = Modifier,
+    onImport: () -> Unit = {},
+    onHistory: () -> Unit = {},
+) {
     val description = stringResource(R.string.main_screen_description)
     val signedIn = stringResource(R.string.signed_in_message)
     val logout = stringResource(R.string.logout_button)
     val titleDescription = stringResource(R.string.app_title_description)
     val loading = stringResource(R.string.loading_description)
+    val importLabel = stringResource(R.string.import_button)
+    val historyLabel = stringResource(R.string.history_button)
     Column(
         modifier = modifier.fillMaxSize().semantics { contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
@@ -44,6 +52,12 @@ fun HomeContent(state: HomeUiState, onLogout: () -> Unit, modifier: Modifier = M
             modifier = Modifier.semantics { contentDescription = titleDescription },
         )
         Text(text = signedIn, modifier = Modifier.semantics { contentDescription = signedIn })
+        Button(onClick = onImport, modifier = Modifier.semantics { contentDescription = importLabel }) {
+            Text(importLabel)
+        }
+        Button(onClick = onHistory, modifier = Modifier.semantics { contentDescription = historyLabel }) {
+            Text(historyLabel)
+        }
         Button(
             onClick = onLogout,
             enabled = !state.loggingOut,
