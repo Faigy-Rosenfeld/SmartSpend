@@ -81,7 +81,7 @@ class DashboardViewModelTest {
             override suspend fun categories(): ApiResult<List<Category>> = ApiResult.Success(emptyList())
         }
         val viewModel = DashboardViewModel(gated)
-        assertEquals(DashboardState.Loading, viewModel.state.value)
+        assertEquals(DashboardState.Loading(), viewModel.state.value)
         gate.complete(ApiResult.Success(ApiJson.decodeFromString<Dashboard>(month("2026-11", "2026-09", someSpending))))
         assertTrue(viewModel.state.value is DashboardState.Content)
     }
@@ -150,6 +150,26 @@ class DashboardViewModelTest {
         viewModel.next()
         assertEquals(listOf(null, "2026-10", "2026-09", "2026-10"), dashboardApi.months)
         assertEquals(1, categoriesApi.calls)
+    }
+
+    @Test
+    fun whileAMonthLoadsTheStateKeepsTheMonthAndTheArrowsDoNothing() {
+        answer("2026-11")
+        categoriesApi.on(200, DashboardFixtures.CATEGORIES)
+        val gate = CompletableDeferred<ApiResult<Dashboard>>()
+        val gated = object : DashboardRepository {
+            override suspend fun dashboard(month: YearMonth?) =
+                if (month == null) repository.dashboard(null) else gate.await()
+
+            override suspend fun categories() = repository.categories()
+        }
+        val viewModel = DashboardViewModel(gated)
+        viewModel.previous()
+        assertEquals(DashboardState.Loading(YearMonth.of(2026, 10)), viewModel.state.value)
+        viewModel.previous()
+        viewModel.next()
+        assertEquals(DashboardState.Loading(YearMonth.of(2026, 10)), viewModel.state.value)
+        assertEquals(1, dashboardApi.calls)
     }
 
     @Test
