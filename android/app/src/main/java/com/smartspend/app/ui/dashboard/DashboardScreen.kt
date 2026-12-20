@@ -16,7 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -99,9 +99,9 @@ private fun MonthHeader(nav: MonthNav, onPrevious: () -> Unit, onNext: () -> Uni
 
 @Composable
 private fun MonthBody(state: DashboardState.Content) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val figures = remember(state.month, state.categories) {
-        state.month.toFigures(CategoryNames(state.categories) { context.getString(it) })
+        state.month.toFigures(CategoryNames(state.categories) { resources.getString(it) })
     }
     val credit = stringResource(R.string.dashboard_credit)
     Totals(figures, credit)
