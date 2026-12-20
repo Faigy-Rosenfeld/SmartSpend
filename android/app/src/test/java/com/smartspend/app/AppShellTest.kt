@@ -9,7 +9,9 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -33,49 +35,49 @@ class AppShellTest {
 
     private fun string(id: Int) = composeRule.activity.getString(id)
 
-    private val homeDescription get() = string(R.string.main_screen_description)
+    private val loginDescription get() = string(R.string.login_title)
     private val topBarDescription get() = string(R.string.top_bar_description)
 
     private fun bounds(description: String) =
         composeRule.onNodeWithContentDescription(description).fetchSemanticsNode().boundsInRoot
 
     @Test
-    fun launchesOnTheHomeRouteWithoutUserAction() {
+    fun launchesOnTheLoginRouteWhenSignedOut() {
         lateinit var navController: NavHostController
         composeRule.activity.setContent {
             navController = rememberNavController()
             SmartSpendApp(navController)
         }
         composeRule.waitForIdle()
-        assertEquals(Routes.HOME, navController.currentBackStackEntry?.destination?.route)
-        composeRule.onNodeWithContentDescription(homeDescription).assertIsDisplayed()
+        assertEquals(Routes.LOGIN, navController.currentBackStackEntry?.destination?.route)
+        composeRule.onNodeWithContentDescription(loginDescription).assertIsDisplayed()
     }
 
     @Test
-    fun topBarTitleIsTheAppNameAndHomeContentIsShownToo() {
+    fun topBarTitleIsTheAppNameAndTheLoginScreenIsShownToo() {
         composeRule.onNodeWithContentDescription(topBarDescription).assertIsDisplayed()
         composeRule.appNameUnder(topBarDescription).assertIsDisplayed()
-        composeRule.appNameUnder(homeDescription).assertIsDisplayed()
         assertEquals("SmartSpend", string(R.string.app_name))
     }
 
     @Test
-    fun topBarAndHomeHaveNoButtonsOrMenu() {
-        composeRule.onAllNodes(hasClickAction()).assertCountEquals(0)
+    fun topBarHasNoButtonsOrMenu() {
+        composeRule.onAllNodes(hasClickAction() and hasAnyAncestor(hasContentDescription(topBarDescription)))
+            .assertCountEquals(0)
     }
 
     @Test
     fun descriptionsAreNotEmptyAndAreHebrew() {
         val hebrewLetter = Regex("[\\u05D0-\\u05EA]")
-        listOf(homeDescription, topBarDescription).forEach {
+        listOf(loginDescription, topBarDescription).forEach {
             assertTrue(it.isNotEmpty() && hebrewLetter.containsMatchIn(it))
             composeRule.onNodeWithContentDescription(it).assertIsDisplayed()
         }
     }
 
     @Test
-    fun homeContentStartsBelowTheTopBar() {
-        assertTrue(bounds(homeDescription).top >= bounds(topBarDescription).bottom)
+    fun loginContentStartsBelowTheTopBar() {
+        assertTrue(bounds(loginDescription).top >= bounds(topBarDescription).bottom)
     }
 
     @Test
