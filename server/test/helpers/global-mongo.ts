@@ -21,6 +21,12 @@ export default async function setup(project: TestProject) {
   project.provide("mongoUri", uri);
   return async () => {
     await requestShutdown(uri);
-    await mongo.stop({ doCleanup: true, force: true }).catch(() => false);
+    await mongo.stop({ doCleanup: true, force: true }).catch((error: unknown) => {
+      console.warn(
+        "test mongod stop failed:",
+        error instanceof Error ? error.message : String(error),
+      );
+      return false;
+    });
   };
 }
