@@ -144,6 +144,42 @@ class ImportViewModelsTest {
         assertEquals(listOf("sources", "upload"), api.calls)
     }
 
+    // AC-10.6 (network error), AC-02.18
+
+    @Test
+    fun aLostConnectionDuringUploadShowsTheHebrewNetworkErrorAndTheFileCanBePickedAgain() {
+        val viewModel = flow()
+        api.onIoError("upload")
+        viewModel.upload(file)
+        val state = viewModel.state.value
+        assertEquals(FlowStep.SOURCES, state.step)
+        assertEquals(UiText(R.string.error_network), state.error)
+        assertFalse(state.busy)
+        assertEquals(ImportFixtures.SOURCE_ID, state.selectedSourceId)
+        api.on("upload", 201, ImportFixtures.responseJson("installment-invalid").toString())
+        viewModel.upload(file)
+        assertEquals(FlowStep.PREVIEW, viewModel.state.value.step)
+        assertNull(viewModel.state.value.error)
+    }
+
+    @Test
+    fun thePickedFileIsResolvedOffTheMainThread() {
+        val viewModel = flow()
+        api.on("upload", 201, ImportFixtures.responseJson("installment-invalid").toString())
+        val caller = Thread.currentThread()
+        var resolvedOn: Thread? = null
+        viewModel.uploadPicked {
+            resolvedOn = Thread.currentThread()
+            file
+        }
+        val deadline = System.currentTimeMillis() + 10_000
+        while (viewModel.state.value.step != FlowStep.PREVIEW && System.currentTimeMillis() < deadline) {
+            Thread.sleep(10)
+        }
+        assertEquals(FlowStep.PREVIEW, viewModel.state.value.step)
+        assertTrue(resolvedOn != null && resolvedOn !== caller)
+    }
+
     @Test
     fun nothingIsUploadedWhileNoSourceIsSelected() {
         val viewModel = flow("""{"items":[]}""")

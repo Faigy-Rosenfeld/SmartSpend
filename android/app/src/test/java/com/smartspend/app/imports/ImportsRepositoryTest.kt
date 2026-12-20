@@ -7,7 +7,6 @@ import com.smartspend.app.auth.InMemorySessionStore
 import com.smartspend.app.auth.SessionManager
 import com.smartspend.app.network.ApiClientFactory
 import java.io.ByteArrayInputStream
-import java.io.IOException
 import java.io.InputStream
 import java.net.ServerSocket
 import kotlin.concurrent.thread
@@ -15,7 +14,6 @@ import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.SocketEffect
-import okhttp3.MultipartBody
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -222,29 +220,30 @@ class ImportsRepositoryTest {
     }
 
     /**
-     * Finding for the S1-19 REPORT (ADR-0026 §8): when the server answers and closes without reading the body, OkHttp
-     * does not return the 413. The failed body write surfaces as an IOException ("Connection reset by peer" on Windows)
-     * and the response is lost, so the app shows its network error with a retry. The pre-check is the protection.
+     * Finding (ADR-0026 §8): when the server answers and closes without reading the body, OkHttp may or may not return
+     * the 413. On Windows the failed body write surfaces as an IOException ("Connection reset by peer") and the response
+     * is lost; on Linux the early response can survive. Both are correct: the app shows the too-large message or its
+     * network error with a retry. It must never be an unknown error or another code. The pre-check is the protection.
      */
     @Test
-    fun aResetWithNoReadableResponseIsANetworkErrorAndOkHttpThrowsAnIoException() = runTest {
-        fun resetting() = MockResponse.Builder().code(413).addHeader("Connection", "close")
-            .body(errorBody("IMPORT_FILE_TOO_LARGE")).doNotReadRequestBody()
-            .onResponseEnd(SocketEffect.ShutdownConnection).build()
-        server.enqueue(resetting())
-        val result = repository.upload(ImportFile(null) { zeros(30_000_000L) }, ImportFixtures.SOURCE_ID)
-        assertEquals(ImportFailure.Network, failure(result))
+    fun aResetWithNoReadableResponseIsEitherTheTooLargeCodeOrANetworkError() = runTest {
+        server.enqueue(
+            MockResponse.Builder().code(413).addHeader("Connection", "close")
+                .body(errorBody("IMPORT_FILE_TOO_LARGE")).doNotReadRequestBody()
+                .onResponseEnd(SocketEffect.ShutdownConnection).build(),
+        )
+        val result = failure(repository.upload(ImportFile(null) { zeros(30_000_000L) }, ImportFixtures.SOURCE_ID))
+        assertTrue(
+            "expected IMPORT_FILE_TOO_LARGE or Network, got $result",
+            result == ImportFailure.Api(ErrorCode.IMPORT_FILE_TOO_LARGE) || result == ImportFailure.Network,
+        )
+    }
 
-        server.enqueue(resetting())
-        val body = MultipartBody.Builder().setType(MultipartBody.FORM).addFormDataPart("sourceId", "a")
-            .addFormDataPart("file", "upload", ImportFile(null) { zeros(30_000_000L) }.toRequestBody()).build()
-        val thrown = try {
-            api.upload(body)
-            null
-        } catch (e: IOException) {
-            e
-        }
-        assertTrue("OkHttp threw instead of returning the 413: $thrown", thrown != null)
+    @Test
+    fun aConnectionClosedAtTheStartOfTheRequestIsANetworkError() = runTest {
+        server.enqueue(MockResponse.Builder().onRequestStart(SocketEffect.ShutdownConnection).build())
+        val file = ImportFile(10L) { ByteArrayInputStream(ByteArray(10)) }
+        assertEquals(ImportFailure.Network, failure(repository.upload(file, ImportFixtures.SOURCE_ID)))
     }
 
     // AC-02.9, AC-02.11, AC-10.6: the code is what counts
