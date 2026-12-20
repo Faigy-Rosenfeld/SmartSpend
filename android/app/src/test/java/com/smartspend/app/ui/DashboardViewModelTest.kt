@@ -185,8 +185,28 @@ class DashboardViewModelTest {
     fun withNoFirstMonthThePreviousArrowIsDisabled() {
         val viewModel = viewModel("2026-11", first = null)
         assertFalse(viewModel.content().nav.canPrevious)
+        assertFalse(viewModel.content().nav.canNext)
         viewModel.previous()
+        viewModel.next()
         assertEquals(1, dashboardApi.calls)
+    }
+
+    @Test
+    fun theFirstMonthThreeStepsBackStopsThePreviousArrowAfterExactlyThreeSteps() {
+        val viewModel = viewModel("2026-11", "2026-10", "2026-09", "2026-08", first = "2026-08")
+        repeat(3) { viewModel.previous() }
+        assertEquals(YearMonth.of(2026, 8), viewModel.content().nav.month)
+        assertFalse(viewModel.content().nav.canPrevious)
+        viewModel.previous()
+        assertEquals(listOf(null, "2026-10", "2026-09", "2026-08"), dashboardApi.months)
+        assertEquals(YearMonth.of(2026, 8), viewModel.content().nav.month)
+    }
+
+    @Test
+    fun aMalformedMonthFromTheServerShowsTheGenericErrorInsteadOfCrashing() {
+        answer("not-a-month")
+        categoriesApi.on(200, DashboardFixtures.CATEGORIES)
+        assertEquals(UiText(R.string.error_generic), DashboardViewModel(repository).error().message)
     }
 
     @Test
