@@ -68,9 +68,9 @@
   <string name="pick_file_hint">בחרו קובץ אקסל שהורד מישראכרט, בדיוק כפי שהורד</string>
   <string name="pick_file_button">בחירת קובץ</string>
   <string name="select_source_first">יש לבחור מקור לפני בחירת הקובץ</string>
-  <string name="uploading_message">מעלה את הקובץ ובודק אותו</string>
+  <string name="uploading_message">מעלים את הקובץ ובודקים אותו…</string>
   <string name="preview_title">תצוגה מקדימה</string>
-  <string name="count_total">סך הכל שורות בקובץ: %1$d</string>
+  <string name="count_total">סך הכול שורות בקובץ: %1$d</string>
   <string name="count_accepted">שורות חדשות לייבוא: %1$d</string>
   <string name="count_rejected">שורות שנדחו: %1$d</string>
   <string name="count_duplicates">שורות כפולות: %1$d</string>
@@ -92,9 +92,9 @@
   <string name="done_button">סיום</string>
   <string name="import_another_button">ייבוא קובץ נוסף</string>
   <string name="history_title">היסטוריית ייבוא</string>
-  <string name="history_empty">עדיין לא בוצעו ייבואים</string>
+  <string name="history_empty">עדיין לא יובאו קבצים</string>
   <string name="history_item_title">ייבוא מתאריך %1$s, מצב: %2$s</string>
-  <string name="history_item_counts">סך הכל %1$d, חדשות %2$d, נדחו %3$d, כפולות %4$d</string>
+  <string name="history_item_counts">סך הכול %1$d, חדשות %2$d, נדחו %3$d, כפולות %4$d</string>
   <string name="history_item_open_label">פתיחת פרטי הייבוא</string>
   <string name="detail_title">פרטי ייבוא</string>
   <string name="detail_status">מצב: %1$s</string>
