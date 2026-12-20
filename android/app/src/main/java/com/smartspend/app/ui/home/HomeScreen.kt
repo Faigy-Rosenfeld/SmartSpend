@@ -20,9 +20,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartspend.app.R
 
 @Composable
-fun HomeScreen(onImport: () -> Unit, onHistory: () -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
+fun HomeScreen(
+    onImport: () -> Unit,
+    onHistory: () -> Unit,
+    onDashboard: () -> Unit,
+    viewModel: HomeViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeContent(state, onLogout = viewModel::logout, onImport = onImport, onHistory = onHistory)
+    HomeContent(
+        state,
+        onLogout = viewModel::logout,
+        onImport = onImport,
+        onHistory = onHistory,
+        onDashboard = onDashboard,
+    )
 }
 
 /** Stateless: it only draws the state it is given. The signed-in placeholder until the real navigation arrives. */
@@ -33,6 +44,7 @@ fun HomeContent(
     modifier: Modifier = Modifier,
     onImport: () -> Unit = {},
     onHistory: () -> Unit = {},
+    onDashboard: () -> Unit = {},
 ) {
     val description = stringResource(R.string.main_screen_description)
     val signedIn = stringResource(R.string.signed_in_message)
@@ -41,6 +53,7 @@ fun HomeContent(
     val loading = stringResource(R.string.loading_description)
     val importLabel = stringResource(R.string.import_button)
     val historyLabel = stringResource(R.string.history_button)
+    val dashboardLabel = stringResource(R.string.dashboard_button)
     Column(
         modifier = modifier.fillMaxSize().semantics { contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
@@ -57,6 +70,9 @@ fun HomeContent(
         }
         Button(onClick = onHistory, modifier = Modifier.semantics { contentDescription = historyLabel }) {
             Text(historyLabel)
+        }
+        Button(onClick = onDashboard, modifier = Modifier.semantics { contentDescription = dashboardLabel }) {
+            Text(dashboardLabel)
         }
         Button(
             onClick = onLogout,
