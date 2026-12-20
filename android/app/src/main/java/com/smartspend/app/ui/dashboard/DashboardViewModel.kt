@@ -2,13 +2,16 @@ package com.smartspend.app.ui.dashboard
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartspend.app.R
 import com.smartspend.app.api.ApiFailure
 import com.smartspend.app.api.ApiResult
 import com.smartspend.app.api.model.Category
 import com.smartspend.app.api.model.Dashboard
 import com.smartspend.app.dashboard.DashboardRepository
+import com.smartspend.app.ui.auth.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.YearMonth
+import java.time.format.DateTimeParseException
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -57,7 +60,11 @@ class DashboardViewModel @Inject constructor(private val repository: DashboardRe
             val names = async { categories?.let { ApiResult.Success(it) } ?: repository.categories() }
             val categoryResult = names.await()
             if (categoryResult is ApiResult.Success) categories = categoryResult.value
-            _state.value = combine(dashboard.await(), categoryResult)
+            _state.value = try {
+                combine(dashboard.await(), categoryResult)
+            } catch (_: DateTimeParseException) {
+                DashboardState.Error(UiText(R.string.error_generic), shown)
+            }
         }
     }
 
