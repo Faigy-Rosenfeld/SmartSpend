@@ -1,0 +1,54 @@
+package com.smartspend.app.dashboard
+
+import com.smartspend.app.categories.CategoriesApi
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody
+import okhttp3.ResponseBody.Companion.toResponseBody
+import retrofit2.Response
+
+/** Scripted answers, one per call and returned at once, like FakeImportsApi. Shared by the two fakes below. */
+open class ScriptedApi {
+    private val answers = ArrayDeque<Response<ResponseBody>>()
+    private var ioFailures = 0
+    var calls = 0
+        private set
+
+    fun on(code: Int, body: String) {
+        val text = body.toResponseBody("application/json".toMediaType())
+        answers.addLast(if (code in 200..299) Response.success(code, text) else Response.error(code, text))
+    }
+
+    fun onError(code: Int, errorCode: String) =
+        on(code, """{"code":"$errorCode","message":"English text","details":[]}""")
+
+    /** The next call fails like a lost connection. */
+    fun onIoError() {
+        ioFailures++
+    }
+
+    protected fun next(): Response<ResponseBody> {
+        calls++
+        if (ioFailures > 0) {
+            ioFailures--
+            throw java.io.IOException("Connection reset")
+        }
+        return answers.removeFirst()
+    }
+}
+
+class FakeDashboardApi :
+    ScriptedApi(),
+    DashboardApi {
+    val months = mutableListOf<String?>()
+
+    override suspend fun get(month: String?): Response<ResponseBody> {
+        months += month
+        return next()
+    }
+}
+
+class FakeCategoriesApi :
+    ScriptedApi(),
+    CategoriesApi {
+    override suspend fun list(): Response<ResponseBody> = next()
+}
