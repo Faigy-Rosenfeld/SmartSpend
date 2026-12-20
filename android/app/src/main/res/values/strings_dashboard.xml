@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="dashboard_credit">זיכוי</string>
+  <string name="dashboard_button">לוח בקרה</string>
+  <string name="dashboard_title">לוח בקרה</string>
+  <string name="dashboard_previous_month">החודש הקודם</string>
+  <string name="dashboard_next_month">החודש הבא</string>
+  <string name="dashboard_total_income">סך הכנסות</string>
+  <string name="dashboard_total_expenses">סך הוצאות</string>
+  <string name="dashboard_net_cash_flow">תזרים נטו</string>
+  <string name="dashboard_spending_title">הוצאות לפי קטגוריה</string>
+  <string name="dashboard_income_title">הכנסות לפי קטגוריה</string>
+  <string name="dashboard_empty">אין תנועות בחודש הזה</string>
+  <string name="dashboard_chart_description">תרשים סכומי ההוצאות לפי קטגוריה</string>
 </resources>
