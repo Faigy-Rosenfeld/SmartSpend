@@ -86,13 +86,13 @@ class DashboardScreenTest {
     @Test
     fun categoriesAreSortedLargestFirstWithCustomAndSystemNames() {
         dashboard(content())
-        val groceries = text("מכולת וסופר: ${formatIls(20_000)}").performScrollTo()
-        val shopping = text("קניות: ${formatIls(5_000)}").performScrollTo()
+        val groceries = text("${string(R.string.category_groceries)}: ${formatIls(20_000)}").performScrollTo()
+        val shopping = text("${string(R.string.category_shopping)}: ${formatIls(5_000)}").performScrollTo()
         val custom = text("Synthetic pets: ${formatIls(50)}").performScrollTo()
         val top = { node: SemanticsNodeInteraction -> node.fetchSemanticsNode().boundsInRoot.top }
         assertTrue(top(groceries) < top(shopping))
         assertTrue(top(shopping) < top(custom))
-        text("הכנסות: ${formatIls(1_000_000)}").performScrollTo().assertIsDisplayed()
+        text("${string(R.string.category_income)}: ${formatIls(1_000_000)}").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -104,7 +104,7 @@ class DashboardScreenTest {
         ).current
         dashboard(content(refund))
         val credit = string(R.string.dashboard_credit)
-        text("קניות: ${formatIls(3_690)} $credit").performScrollTo().assertIsDisplayed()
+        text("${string(R.string.category_shopping)}: ${formatIls(3_690)} $credit").performScrollTo().assertIsDisplayed()
         line(R.string.dashboard_total_expenses, "${formatIls(3_690)} $credit").performScrollTo().assertIsDisplayed()
         assertTrue(!formatIls(3_690).contains("-"))
     }
@@ -115,7 +115,7 @@ class DashboardScreenTest {
             DashboardFixtures.DASHBOARD.replace("\"amountMinor\": 5000", "\"amountMinor\": 0"),
         ).current
         dashboard(content(zero))
-        text("קניות: ${formatIls(0)}").performScrollTo().assertIsDisplayed()
+        text("${string(R.string.category_shopping)}: ${formatIls(0)}").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -124,6 +124,18 @@ class DashboardScreenTest {
             DashboardFixtures.DASHBOARD.replace("\"amountMinor\": 5000", "\"amountMinor\": -3690"),
         ).current
         dashboard(content(refund))
+        description(R.string.dashboard_chart_description).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theChartIsDrawnWhenEverySpendingAmountIsZero() {
+        val zeros = ApiJson.decodeFromString<Dashboard>(
+            DashboardFixtures.DASHBOARD
+                .replace("\"amountMinor\": 5000", "\"amountMinor\": 0")
+                .replace("\"amountMinor\": 20000", "\"amountMinor\": 0")
+                .replace("\"amountMinor\": 50", "\"amountMinor\": 0"),
+        ).current
+        dashboard(content(zeros))
         description(R.string.dashboard_chart_description).performScrollTo().assertIsDisplayed()
     }
 
