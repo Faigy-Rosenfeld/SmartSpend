@@ -10,18 +10,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
+import com.patrykandpatrick.vico.compose.cartesian.Zoom
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
+import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLabelComponent
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.columnModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.ColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
+import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
 import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 
 /** One column per category in the given order, all in one theme color (per-category colors belong to S1-18). */
 @Composable
@@ -40,13 +50,34 @@ internal fun CategoryChart(
             rows.getOrNull(x.toInt())?.let { chartAxisLabel(it, creditLabel) }.orEmpty()
         }
     }
-    val column = rememberLineComponent(fill = Fill(MaterialTheme.colorScheme.primary), thickness = 16.dp)
+    val ticks = remember { CartesianValueFormatter { _, value, _ -> chartAxisTick(value) } }
+    val column = rememberLineComponent(fill = Fill(MaterialTheme.colorScheme.primary), thickness = COLUMN_THICKNESS)
+    val label = rememberAxisLabelComponent(
+        style = TextStyle(
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = LABEL_TEXT_SIZE,
+            textAlign = TextAlign.Center,
+        ),
+        lineCount = LABEL_MAX_LINES,
+        overflow = TextOverflow.Ellipsis,
+    )
     Box(modifier.fillMaxWidth().height(240.dp).semantics { contentDescription = description }) {
         CartesianChartHost(
             chart = rememberCartesianChart(
-                rememberColumnCartesianLayer(ColumnCartesianLayer.ColumnProvider.series(column)),
-                startAxis = VerticalAxis.rememberStart(),
-                bottomAxis = HorizontalAxis.rememberBottom(valueFormatter = labels),
+                rememberColumnCartesianLayer(
+                    ColumnCartesianLayer.ColumnProvider.series(column),
+                    columnCollectionSpacing = COLUMN_SPACING,
+                ),
+                startAxis = VerticalAxis.rememberStart(valueFormatter = ticks),
+                bottomAxis = HorizontalAxis.rememberBottom(
+                    label = label,
+                    valueFormatter = labels,
+                    itemPlacer = remember { HorizontalAxis.ItemPlacer.aligned(spacing = { LABEL_SPACING }) },
+                ),
+            ),
+            zoomState = rememberVicoZoomState(
+                zoomEnabled = false,
+                initialZoom = Zoom.x(visibleColumns(rows.size).toDouble()),
             ),
             modelProducer = modelProducer,
         )
@@ -57,4 +88,20 @@ internal fun CategoryChart(
 internal fun chartAxisLabel(row: CategoryRow, creditLabel: String): String =
     if (row.amount.credit) "${row.label} $creditLabel" else row.label
 
+/** The axis tick text with a leading minus that stays on the left under RTL (a LRM makes the number run left to right). */
+internal fun chartAxisTick(value: Double): String {
+    val number = if (value == 0.0) 0.0 else value
+    return LRM + DecimalFormat("#.##", DecimalFormatSymbols(Locale.ROOT)).format(number)
+}
+
+/** At most this many columns fit the width at once, so each label gets room; the chart scrolls for the rest. */
+internal fun visibleColumns(rowCount: Int): Int = rowCount.coerceIn(1, MAX_VISIBLE_COLUMNS)
+
+internal const val MAX_VISIBLE_COLUMNS = 4
+internal const val LABEL_SPACING = 1
+internal const val LABEL_MAX_LINES = 3
+private const val LRM = "\u200E"
+private val LABEL_TEXT_SIZE = 11.sp
+private val COLUMN_THICKNESS = 24.dp
+private val COLUMN_SPACING = 64.dp
 private const val MINOR_PER_UNIT = 100.0
