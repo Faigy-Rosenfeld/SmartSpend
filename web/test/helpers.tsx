@@ -49,6 +49,17 @@ export function fillLogin(email = "a@example.com", password = "synthetic-pass") 
 export async function submit(name: string) {
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name }));
+    await Promise.resolve();
+  });
+}
+
+export const input = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
+export const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+
+export async function settle(answer: () => void) {
+  await act(async () => {
+    answer();
+    await Promise.resolve();
   });
 }
 

@@ -5,11 +5,14 @@ import { he } from "../src/i18n/he";
 import {
   apiError,
   authResponse,
+  button,
   currentPath,
   fetchMock,
   fillLogin,
+  input,
   json,
   renderAt,
+  settle,
   sentBody,
   sentHeaders,
   submit,
@@ -226,7 +229,7 @@ describe("token handling (AC-A8, AC-A14, AC-A15)", () => {
     await submit(he.loginButton);
     rendered();
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: he.logoutButton })));
+    await submit(he.logoutButton);
     expect(setItem).not.toHaveBeenCalled();
     expect(cookie).not.toHaveBeenCalled();
     expect(localStorage.length + sessionStorage.length).toBe(0);
@@ -234,7 +237,7 @@ describe("token handling (AC-A8, AC-A14, AC-A15)", () => {
     cookie.mockRestore();
   });
 
-  it("the form is submitted by a handler that prevents the default", async () => {
+  it("the form is submitted by a handler that prevents the default", () => {
     renderAt("/login");
     const form = document.querySelector("form")!;
     expect(fireEvent.submit(form)).toBe(false);
@@ -276,7 +279,7 @@ describe("session end (AC-A9, AC-A10)", () => {
       await signIn();
       if (response instanceof Error) fetchMock.mockRejectedValueOnce(response);
       else fetchMock.mockResolvedValueOnce(response);
-      await act(async () => fireEvent.click(screen.getByRole("button", { name: he.logoutButton })));
+      await submit(he.logoutButton);
       expect(fetchMock.mock.calls.at(-1)?.[0]).toBe("/api/v1/auth/logout");
       expect(sentHeaders().Authorization).toBe("Bearer synthetic-token");
       expect(hasToken()).toBe(false);
@@ -296,19 +299,13 @@ describe("loading and double submit (AC-A13)", () => {
     fireEvent.submit(document.querySelector("form")!);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("status").textContent).toBe(he.loading);
-    expect((screen.getByLabelText(he.emailLabel) as HTMLInputElement).disabled).toBe(true);
-    expect((screen.getByLabelText(he.passwordLabel) as HTMLInputElement).disabled).toBe(true);
-    expect(
-      (screen.getByRole("button", { name: he.loginButton }) as HTMLButtonElement).disabled,
-    ).toBe(true);
-    await act(async () => answer(apiError(401, "AUTH_INVALID_CREDENTIALS")));
-    expect((screen.getByLabelText(he.emailLabel) as HTMLInputElement).value).toBe("a@example.com");
-    expect((screen.getByLabelText(he.passwordLabel) as HTMLInputElement).value).toBe(
-      "synthetic-pass",
-    );
-    expect(
-      (screen.getByRole("button", { name: he.loginButton }) as HTMLButtonElement).disabled,
-    ).toBe(false);
+    expect(input(he.emailLabel).disabled).toBe(true);
+    expect(input(he.passwordLabel).disabled).toBe(true);
+    expect(button(he.loginButton).disabled).toBe(true);
+    await settle(() => answer(apiError(401, "AUTH_INVALID_CREDENTIALS")));
+    expect(input(he.emailLabel).value).toBe("a@example.com");
+    expect(input(he.passwordLabel).value).toBe("synthetic-pass");
+    expect(button(he.loginButton).disabled).toBe(false);
     expect(screen.queryByText(he.loading)).toBeNull();
   });
 });
@@ -318,12 +315,12 @@ describe("password show/hide (AC-A19)", () => {
     const setItem = vi.spyOn(Storage.prototype, "setItem");
     renderAt(path);
     type(he.passwordLabel, "synthetic-pass");
-    const input = screen.getByLabelText(he.passwordLabel) as HTMLInputElement;
-    expect(input.type).toBe("password");
+    const field = input(he.passwordLabel);
+    expect(field.type).toBe("password");
     fireEvent.click(screen.getByLabelText(he.showPasswordLabel));
-    expect([input.type, input.value]).toEqual(["text", "synthetic-pass"]);
+    expect([field.type, field.value]).toEqual(["text", "synthetic-pass"]);
     fireEvent.click(screen.getByLabelText(he.hidePasswordLabel));
-    expect([input.type, input.value]).toEqual(["password", "synthetic-pass"]);
+    expect([field.type, field.value]).toEqual(["password", "synthetic-pass"]);
     expect(setItem).not.toHaveBeenCalled();
     setItem.mockRestore();
   });
@@ -333,7 +330,7 @@ describe("password show/hide (AC-A19)", () => {
     fireEvent.click(screen.getByLabelText(he.showPasswordLabel));
     first.unmount();
     renderAt("/login");
-    expect((screen.getByLabelText(he.passwordLabel) as HTMLInputElement).type).toBe("password");
+    expect(input(he.passwordLabel).type).toBe("password");
   });
 });
 
@@ -345,10 +342,8 @@ describe("late 401 (AC-A9)", () => {
     fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (answer = resolve)));
     const late = request("GET", "/auth/me").catch(() => undefined);
     setToken("new");
-    await act(async () => {
-      answer(apiError(401, "AUTH_UNAUTHENTICATED"));
-      await late;
-    });
+    await settle(() => answer(apiError(401, "AUTH_UNAUTHENTICATED")));
+    await late;
     expect(hasToken()).toBe(true);
     expect(currentPath()).toBe("/dashboard");
   });
