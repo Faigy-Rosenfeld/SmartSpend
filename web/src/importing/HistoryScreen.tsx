@@ -4,6 +4,7 @@ import { errorMessage } from "../api/client";
 import { useImportHistory, type ImportSummary } from "../api/imports";
 import { formatDateOnly } from "../format";
 import { Shell } from "../layout/Shell";
+import { DateRangeText } from "./ImportFigures";
 import styles from "./ImportScreen.module.css";
 
 function Item({ item }: { item: ImportSummary }) {
@@ -15,14 +16,7 @@ function Item({ item }: { item: ImportSummary }) {
         {t("historyItemTitle", { date: formatDateOnly(item.createdAt.slice(0, 10)) })}
       </strong>
       <span className={styles.badge}>{t(`importStatus.${item.status}`)}</span>
-      {dateRange && (
-        <p>
-          {t("importDateRange", {
-            from: formatDateOnly(dateRange.from),
-            to: formatDateOnly(dateRange.to),
-          })}
-        </p>
-      )}
+      <DateRangeText dateRange={dateRange} />
       <p>
         {t("historyItemCounts", {
           total: counts.totalRows,
