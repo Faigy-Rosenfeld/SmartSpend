@@ -2,9 +2,9 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { errorMessage } from "../api/client";
 import { useImportDetail, type ImportDetail } from "../api/imports";
-import { formatDateOnly, formatDateTime } from "../format";
+import { formatDateTime } from "../format";
 import { Shell } from "../layout/Shell";
-import { Counters, Rejected, Sample } from "./PreviewStep";
+import { ImportFigures } from "./ImportFigures";
 import styles from "./ImportScreen.module.css";
 
 function Detail({ detail }: { detail: ImportDetail }) {
@@ -15,20 +15,10 @@ function Detail({ detail }: { detail: ImportDetail }) {
         <span className={styles.badge}>{t(`importStatus.${detail.status}`)}</span>
       </p>
       <p>{t("detailCreated", { date: formatDateTime(detail.createdAt) })}</p>
-      <Counters counts={detail.counts} />
+      <ImportFigures detail={detail} />
       {detail.status === "completed" && (
         <p>{t("importResultImported", { count: detail.counts.imported })}</p>
       )}
-      <p>
-        {detail.dateRange
-          ? t("importDateRange", {
-              from: formatDateOnly(detail.dateRange.from),
-              to: formatDateOnly(detail.dateRange.to),
-            })
-          : t("importNoAccepted")}
-      </p>
-      <Sample rows={detail.sample ?? []} />
-      <Rejected detail={detail} />
     </section>
   );
 }
