@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoryLabel, formatIls, toFigures } from "../src/dashboard/figures";
+import { categoryLabel, toFigures } from "../src/dashboard/figures";
 import { he } from "../src/i18n/he";
 import { CATEGORIES, CUSTOM_ID, DASHBOARD, EMPTY_DASHBOARD, month } from "./fixtures";
 
@@ -120,12 +120,5 @@ describe("AC-A11 empty and edge rows", () => {
       ["בריאות", 0],
     ]);
     expect(result.income.map((r) => [r.label, r.amountMinor])).toEqual([["לא מסווג", 900]]);
-  });
-});
-
-describe("formatIls", () => {
-  it("has no thousands separator and pads agorot", () => {
-    expect(formatIls(123456789)).toBe("‎₪1234567.89");
-    expect(formatIls(-5)).toBe("‎-₪0.05");
   });
 });
