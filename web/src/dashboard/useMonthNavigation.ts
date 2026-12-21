@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useMonthFigures } from "../api/dashboard";
-import { shiftMonth } from "../format";
+import { currentMonth, pastOrCurrentMonth, shiftMonth } from "../format";
 
 export interface MonthNav {
   month: string;
@@ -9,8 +10,10 @@ export interface MonthNav {
 }
 
 export function useMonthNavigation() {
-  const [requested, setRequested] = useState<string | undefined>(undefined);
-  const [latest, setLatest] = useState<string | null>(null);
+  const [params] = useSearchParams();
+  const [initial] = useState(() => pastOrCurrentMonth(params.get("month")));
+  const [requested, setRequested] = useState<string | undefined>(initial);
+  const [latest, setLatest] = useState<string | null>(initial ? currentMonth() : null);
   const [lastNav, setLastNav] = useState<MonthNav | null>(null);
   const query = useMonthFigures(requested);
   const { data } = query;
