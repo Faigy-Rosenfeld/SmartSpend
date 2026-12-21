@@ -30,11 +30,17 @@ Until the demo, the ceo plans and runs only the cards below, in dependency order
 | 10 | S1-17 Login screens | faigyrosenfeld | S1-06, S1-08, S1-16 |
 | 11 | S1-19 Import flow | faigyrosenfeld | S1-11, S1-17 |
 | 12 | S1-21 Dashboard screen | odelianakache | S1-14, S1-17 |
+| 12a | S1-36 ADR-0027 + spec notes + these cards (docs only) | both (cto writes, both accept) | — |
+| 12b | S1-37 Web shell | faigyrosenfeld | S1-36 merged |
+| 12c | S1-38 Web register / login / logout | faigyrosenfeld | S1-37 |
+| 12d | S1-39 Web dashboard (PR A: API + mapping, PR B: screen) | odelianakache | S1-37 (PR A may branch from the S1-37 branch) |
 | 13 | S1-22, demo part only: demo script and one full rehearsal on the demo machine | both | the cards above |
 
 The server cards (Odelia) and the Android cards (Faigy) run in parallel. If one partner finishes her part first, she may take a card from the other's remaining list by agreement (the Owner line changes here first).
 
-**After the demo** (not started before 2026-12-23 unless both owners decide otherwise): S1-15, S1-18, S1-20, S1-23, S1-24, S1-25, S1-26, S1-27, S1-28, S1-29, S1-30, S1-31, S1-33, S1-35, the rest of S1-22 (docs update and retrospective), and the web epics. S1-15 is deferred as a suite only: every card above still enforces and tests its own ownership checks (Spec 09 §5, ADR-0012).
+Web cut-off (owner rule, ADR-0027): if S1-38 or S1-39 is not merged by Tuesday 2026-12-22 18:00, the demo shows Android only and the web is shown as "in progress". The S1-22 rehearsal is never shortened for the web.
+
+**After the demo** (not started before 2026-12-23 unless both owners decide otherwise): S1-15, S1-18, S1-20, S1-23, S1-24, S1-25, S1-26, S1-27, S1-28, S1-29, S1-30, S1-31, S1-33, S1-35, the rest of S1-22 (docs update and retrospective), and the web epics (beyond the S1-37 to S1-39 demo scope of ADR-0027). S1-15 is deferred as a suite only: every card above still enforces and tests its own ownership checks (Spec 09 §5, ADR-0012).
 
 **Before the demo, outside the cards:**
 - Real file check: as soon as S1-10's parser can be run locally, an owner runs it on a real Isracard export on her own computer and checks the counts and errors. The real file, its rows and the output never go into the repo, a fixture, a prompt or a card (ADR-0003).
@@ -147,6 +153,30 @@ S1-16 to S1-21 are Hebrew only until S1-26: ADR-0023 §5 lists which English par
 
 **S1-27 (owner decision 2026-12-18: "Add the cto's suggestion (run the Android CI job only on Android changes) as a backlog card."):** server-only PRs should not wait on the Gradle job. GitHub Actions `paths` filters apply to a whole workflow, not to one job. If the `android` job is not a required status check on `main`, move it to its own workflow file with a `paths` filter. If it is (or will be) a required check, keep one workflow and skip the job with a job-level `if:` on a changed-files check instead, because a required check from a workflow that a `paths` filter skips stays pending and blocks the merge, while a job skipped by `if:` reports success. The paths are `android/**`, the workflow file itself and, once S1-06 generates the Kotlin models from it, `api/openapi.yaml`. S1-27 may change only `.github/workflows/` (shared file, called out in the PR).
 
+## 3a. Web (demo only — ADR-0027)
+
+Temporary exception to ADR-0011 for the 2026-12-23 demo: register / login / logout and a read-only dashboard, Hebrew only, bearer token in memory only, never deployed (ADR-0027).
+
+| Card | Title | Owner | Labels | Depends on | Links |
+|---|---|---|---|---|---|
+| S1-36 | ADR-0027 (web demo client) + temporary notes in Spec 10 and Spec 04 + web cards | both | `decision` `docs` | — | ADR-0001, ADR-0004, ADR-0005, ADR-0011, Spec 10, Spec 04 |
+| S1-37 | Web shell: `web` workspace (Vite + React + TS), RTL Hebrew, router, i18n (he only), `openapi-typescript` types with a stale check, API client with the error envelope, Vite `/api` proxy, CI job | faigyrosenfeld | `web` | S1-36 | ADR-0005, ADR-0012, ADR-0015, ADR-0027 |
+| S1-38 | Web register / login / logout; token in memory only; protected route to the dashboard; Hebrew messages per error code | faigyrosenfeld | `web` | S1-37 | Spec 01, ADR-0004, ADR-0012, ADR-0027 §2 |
+| S1-39 | Web dashboard: totals, one Recharts chart of spending categories, category list, credit label, previous/next arrows, loading/empty/error + retry | odelianakache | `web` | S1-37 (S1-38 for the manual run) | Spec 04 (S1-21 demo scope), ADR-0009, ADR-0016, ADR-0027 §1 |
+
+**S1-36 (docs only, ~150 lines):** adds ADR-0027 (Proposed → both accept), a short "Temporary demo scope (ADR-0027)" note under Spec 10 §Slice 1 and Spec 04 §Out of slice 1 (one note each, not a rewrite; owner approval of the spec change quoted per Ground Rule 2), the rows above, and ADR index row 0027. No code.
+
+**S1-37 (~300–400 lines without lockfile and generated types):** shared files changed: root `package.json` (add `web` to workspaces), `CLAUDE.md` Project Config (Platforms row web → `web`, Active yes; add Web lint/test/build rows), `.github/workflows/ci.yml` (web job). Tests: Vitest + React Testing Library smoke test that the app renders RTL Hebrew; API client test for the error envelope and an unknown code. Out of scope: any screen beyond an empty Home.
+
+**S1-38 (~300 lines):** `client: "web"` on register and login; the token lives only in memory (test: nothing is written to `localStorage` / `sessionStorage`); 401 from any call → back to login; logout calls `POST /auth/logout`. Same Hebrew messages as Android S1-17 for the same codes. Out of scope: cookies, CSRF, password reset, language switch.
+
+**S1-39 (split like S1-21):**
+- PR A (~250): `GET /dashboard?month=` and `GET /categories` hooks (TanStack Query), mapping to display rows (category names by key, credit rule on spending only, sort by absolute amount) with unit tests ported from the Android mapper tests.
+- PR B (~350): the screen: totals, Recharts bar chart of spending only (RTL: first category on the right, value axis on the right, minus sign on the left), list with "זיכוי", arrows limited by `firstMonth` and the current month, four states. Manual check: same figures as Android for the same user and month.
+- Out of scope: the S1-35 items, import, transactions.
+
+**After the demo (cards not created yet):** web cookie transport + CSRF (contract → server → web, ends ADR-0027 §2); web English + language switch (with S1-26); web import, transactions + correction, categories screen.
+
 ## 4. Finish
 
 | Card | Title | Owner | Labels | Depends on | Links |
@@ -184,4 +214,4 @@ The **Owner** column above matches the **Owner:** line on each Trello card; the 
 - S1-14 moved from Faigy to Odelia on 2026-12-10 by agreement: it aggregates the transactions collection built in S1-13.
 - S1-21 moved from Faigy to Odelia on 2026-12-20 by owner decision; Faigy (`faigyrosenfeld`) reviews it.
 - Change an owner only by agreement of both partners: update this file in a PR first, then the Trello card.
-- The web client is not in slice 1 (ADR-0011); it is tracked as an EPIC in `Future / Out of Scope`.
+- The web client is not in slice 1 (ADR-0011) except the demo cards S1-36 to S1-39 (ADR-0027); the rest is tracked as an EPIC in `Future / Out of Scope`.

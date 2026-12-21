@@ -35,6 +35,8 @@ Sources: ADR-0001, ADR-0011 (Android primary, stack, app version on every reques
 
 The web client and everything specific to it (CORS origins, cookie transport and CSRF, CSP, drag-and-drop, TypeScript model generation, hosting and domain, mobile-browser support); Google ID-token audience allow-list; enforcement of a minimum app version and the "update required" response being returned (the header is only defined); PDF sharing; tablet optimization; production hosting.
 
+**Temporary demo scope (ADR-0027):** a web client with login/register and a read-only dashboard is built for the 2026-12-23 demo only. It keeps the bearer token in memory (a temporary exception to ADR-0004), is Hebrew only, and is not deployed. The exception ends when the post-demo cookie + CSRF web card is Done. See `docs/decisions/0027-web-demo-client.md`. Approved by owner, 2026-12-21, relayed by ceo: "Add ADR-0027, a short note in Spec 10 and Spec 04, the backlog rows and the ADR index row. Reviewer is Odelia. Do not merge."
+
 ### Acceptance criteria (slice 1)
 
 - **AC-10.1** `api/openapi.yaml` exists in the repository, passes the contract lint command (`npx @redocly/cli lint api/openapi.yaml` with zero errors, ADR-0015), and describes every slice-1 endpoint. Changes to the API change the contract in the same or an earlier commit than the code.
