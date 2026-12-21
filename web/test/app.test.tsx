@@ -1,21 +1,18 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import App, { AppRoutes } from "../src/App";
+import { render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import App from "../src/App";
+import { clearToken, setToken } from "../src/api/client";
 import { he } from "../src/i18n/he";
-import "../src/i18n";
+import { currentPath, fetchMock, renderAt } from "./helpers";
 
-afterEach(() => vi.unstubAllGlobals());
-
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <AppRoutes />
-    </MemoryRouter>,
-  );
-}
+beforeEach(() => {
+  vi.unstubAllGlobals();
+  vi.stubGlobal("fetch", fetchMock);
+  fetchMock.mockReset();
+  clearToken();
+});
 
 describe("app shell", () => {
   it("AC-W2: sets lang he and dir rtl on the document, and index.html has both", () => {
@@ -26,19 +23,31 @@ describe("app shell", () => {
     expect(html).toMatch(/<html[^>]*lang="he"/);
     expect(html).toMatch(/<html[^>]*dir="rtl"/);
   });
+});
 
-  it("AC-W4/W5: Home at / shows the resource heading; unknown path shows the same Home", () => {
-    const first = renderAt("/");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(he.appName);
-    first.unmount();
-    renderAt("/unknown");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(he.appName);
-  });
+describe("routes (AC-A11, AC-A12)", () => {
+  it.each(["/", "/dashboard", "/unknown", "/login", "/register"])(
+    "signed out: %s lands on the login screen, no notice, no request (also a reload)",
+    (path) => {
+      renderAt(path);
+      expect(currentPath()).toBe(path === "/register" ? "/register" : "/login");
+      expect(screen.queryByRole("status")).toBeNull();
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
 
-  it("AC-W16: Home makes no fetch call on render", () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    renderAt("/");
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
+  it.each(["/", "/unknown", "/login", "/register", "/dashboard"])(
+    "signed in: %s lands on the dashboard placeholder with exactly three elements",
+    (path) => {
+      setToken("synthetic-token");
+      renderAt(path);
+      expect(currentPath()).toBe("/dashboard");
+      const main = screen.getByRole("main");
+      expect(main.children).toHaveLength(3);
+      expect(within(main).getByRole("heading", { level: 1 }).textContent).toBe(he.appName);
+      expect(within(main).getByText(he.signedInMessage)).toBeTruthy();
+      expect(within(main).getByRole("button", { name: he.logoutButton })).toBeTruthy();
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
 });
