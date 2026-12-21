@@ -64,7 +64,7 @@ Real user data is not allowed in the repository or in fixtures (ADR-0003).
 |------|---------|-------------|
 | server | API server | backend-dev |
 | android | Android client (Gradle project, not an npm workspace) | android-dev |
-| TBD (web epic) | Web client | web-dev |
+| web | Web client (demo-only, ADR-0027) | web-dev |
 | api/openapi.yaml | API contract | cto |
 | docs/specs/ | Feature specs | pm |
 | docs/decisions/ | ADRs (NNNN-title.md) | cto |
@@ -76,7 +76,7 @@ Real user data is not allowed in the repository or in fixtures (ADR-0003).
 |----------|-----------|-------|--------|
 | backend | server | backend-dev | yes |
 | android | android | android-dev | yes |
-| web | TBD | web-dev | no |
+| web | web | web-dev | yes |
 
 ### Commands
 Backend commands run from the repository root; S1-16 adds the Android commands.
@@ -89,6 +89,10 @@ Backend commands run from the repository root; S1-16 adds the Android commands.
 | Test | npm test |
 | Build | npm run build |
 | Contract check | npm run contract:lint |
+| Web type-check (from root) | npm run typecheck -w web |
+| Web test (from root) | npm test -w web |
+| Web build (from root) | npm run build -w web |
+| Web stale API types check (from root) | npm run check:types -w web |
 | Android format check (from android/) | ./gradlew --console=plain ktlintCheck |
 | Android lint (from android/) | ./gradlew --console=plain lint |
 | Android test (from android/) | ./gradlew --console=plain testDebugUnitTest |
