@@ -3,8 +3,6 @@ import { categoryLabel, toFigures } from "../src/dashboard/figures";
 import { he } from "../src/i18n/he";
 import { CATEGORIES, CUSTOM_ID, DASHBOARD, EMPTY_DASHBOARD, month } from "./fixtures";
 
-type Current = Parameters<typeof toFigures>[0];
-
 const items = CATEGORIES.items;
 const figures = (overrides: Record<string, unknown>) => toFigures(month(overrides), items);
 const spendingOf = (...amounts: [string, number][]) =>
@@ -102,7 +100,7 @@ describe("AC-A10 names by key", () => {
 
 describe("AC-A11 empty and edge rows", () => {
   it("flags an empty month", () => {
-    expect(toFigures(EMPTY_DASHBOARD.current as Current, items).isEmpty).toBe(true);
+    expect(toFigures(EMPTY_DASHBOARD.current, items).isEmpty).toBe(true);
   });
 
   it("keeps uncategorized on both sides and zero rows in the list", () => {
