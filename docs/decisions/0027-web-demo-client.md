@@ -1,6 +1,7 @@
 # ADR-0027 — Web Client for the Demo: Login and Dashboard, Bearer Token in Memory, Hebrew Only
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Accepted-by:** owner, 2026-12-21, relayed by ceo: "I accept ADR-0027" (Odelia Nakache, in chat); "I accept ADR-0027" (Faigy Rosenfeld, comment on PR #71, https://github.com/Faigy-Rosenfeld/SmartSpend/pull/71#issuecomment-7909694096)
 - **Date:** 2026-12-21
 - **Resolves:** Owner decision 2026-12-21 (faigyrosenfeld: web for the Wednesday demo, option A "Minimal: login + dashboard"). Temporary exception to ADR-0001 §1, ADR-0011 (web in a later slice), ADR-0004 (web cookie transport and CSRF), Spec 10 §Slice 1 ("web not built") and Spec 04 §Out of slice 1 ("the web dashboard"). Applies ADR-0005 §Web and §Deployment topology without changing them.
 
