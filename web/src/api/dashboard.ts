@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { request } from "./client";
 import type { components } from "./schema";
 import { toFigures, type MonthFigures } from "../dashboard/figures";
@@ -32,15 +33,20 @@ export function useCategories() {
 export function useMonthFigures(month?: string) {
   const dashboard = useDashboard(month);
   const categories = useCategories();
-  const data: MonthView | undefined =
-    dashboard.data && categories.data
-      ? {
-          figures: toFigures(dashboard.data.current, categories.data.items),
-          firstMonth: dashboard.data.firstMonth,
-          previous: dashboard.data.previous,
-          change: dashboard.data.change,
-        }
-      : undefined;
+  const dashboardData = dashboard.data;
+  const categoryData = categories.data;
+  const data = useMemo<MonthView | undefined>(
+    () =>
+      dashboardData && categoryData
+        ? {
+            figures: toFigures(dashboardData.current, categoryData.items),
+            firstMonth: dashboardData.firstMonth,
+            previous: dashboardData.previous,
+            change: dashboardData.change,
+          }
+        : undefined,
+    [dashboardData, categoryData],
+  );
   return {
     data,
     isLoading: dashboard.isLoading || categories.isLoading,

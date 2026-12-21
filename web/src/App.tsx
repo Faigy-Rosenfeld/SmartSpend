@@ -1,23 +1,8 @@
 import { useEffect, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthForm } from "./auth/AuthForm";
+import { DashboardScreen } from "./dashboard/DashboardScreen";
 import { SessionProvider, useSession } from "./session";
-
-// Placeholder until S1-39 replaces it with the dashboard; it makes no API call.
-function Dashboard() {
-  const { t } = useTranslation();
-  const { logout } = useSession();
-  return (
-    <main>
-      <h1>{t("appName")}</h1>
-      <p>{t("signedInMessage")}</p>
-      <button type="button" onClick={() => void logout()}>
-        {t("logoutButton")}
-      </button>
-    </main>
-  );
-}
 
 function Protected({ children }: { children: ReactNode }) {
   return useSession().signedIn ? children : <Navigate to="/login" replace />;
@@ -59,7 +44,7 @@ export function AppRoutes() {
           path="/dashboard"
           element={
             <Protected>
-              <Dashboard />
+              <DashboardScreen />
             </Protected>
           }
         />

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App";
 import { clearToken, setToken } from "../src/api/client";
 import { he } from "../src/i18n/he";
-import { currentPath, fetchMock, renderAt } from "./helpers";
+import { currentPath, fetchMock, renderAt, withQueryClient } from "./helpers";
 
 beforeEach(() => {
   vi.unstubAllGlobals();
@@ -16,7 +16,7 @@ beforeEach(() => {
 
 describe("app shell", () => {
   it("AC-W2: sets lang he and dir rtl on the document, and index.html has both", () => {
-    render(<App />);
+    render(withQueryClient(<App />));
     expect(document.documentElement.dir).toBe("rtl");
     expect(document.documentElement.lang).toBe("he");
     const html = readFileSync(resolve(process.cwd(), "index.html"), "utf8");
@@ -37,17 +37,20 @@ describe("routes (AC-A11, AC-A12)", () => {
   );
 
   it.each(["/", "/unknown", "/login", "/register", "/dashboard"])(
-    "signed in: %s lands on the dashboard placeholder with exactly three elements",
+    "AC-B1 signed in: %s lands on the dashboard screen with its title and logout button",
     (path) => {
       setToken("synthetic-token");
+      fetchMock.mockReturnValue(new Promise(() => undefined));
       renderAt(path);
       expect(currentPath()).toBe("/dashboard");
       const main = screen.getByRole("main");
-      expect(main.children).toHaveLength(3);
-      expect(within(main).getByRole("heading", { level: 1 }).textContent).toBe(he.appName);
-      expect(within(main).getByText(he.signedInMessage)).toBeTruthy();
+      expect(within(main).getByRole("heading", { level: 1 }).textContent).toBe(he.dashboardTitle);
       expect(within(main).getByRole("button", { name: he.logoutButton })).toBeTruthy();
-      expect(fetchMock).not.toHaveBeenCalled();
+      expect(main.getAttribute("dir")).toBe("rtl");
+      expect(fetchMock.mock.calls.map((call) => call[0] as string).sort()).toEqual([
+        "/api/v1/categories",
+        "/api/v1/dashboard",
+      ]);
     },
   );
 });
