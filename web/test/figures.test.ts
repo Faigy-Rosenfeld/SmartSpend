@@ -6,8 +6,7 @@ import { CATEGORIES, CUSTOM_ID, DASHBOARD, EMPTY_DASHBOARD, month } from "./fixt
 type Current = Parameters<typeof toFigures>[0];
 
 const items = CATEGORIES.items;
-const figures = (overrides: Record<string, unknown>) =>
-  toFigures(month(overrides), items);
+const figures = (overrides: Record<string, unknown>) => toFigures(month(overrides), items);
 const spendingOf = (...amounts: [string, number][]) =>
   figures({
     spendingByCategory: amounts.map(([categoryId, amountMinor]) => ({ categoryId, amountMinor })),
