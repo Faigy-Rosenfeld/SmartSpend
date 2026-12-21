@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { errorMessage } from "../api/client";
 import { formatMonth } from "../format";
 import { useSession } from "../session";
@@ -179,9 +180,12 @@ export function DashboardScreen() {
       <header className={styles.topBar}>
         <div className={styles.topBarInner}>
           <span className={styles.wordmark}>{t("appName")}</span>
-          <button type="button" onClick={() => void logout()}>
-            {t("logoutButton")}
-          </button>
+          <div className={styles.topBarActions}>
+            <Link to="/import">{t("importLink")}</Link>
+            <button type="button" onClick={() => void logout()}>
+              {t("logoutButton")}
+            </button>
+          </div>
         </div>
       </header>
       <div className={styles.page}>
