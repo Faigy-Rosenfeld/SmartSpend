@@ -1,8 +1,11 @@
+import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { vi } from "vitest";
 import { AppRoutes } from "../src/App";
 import { he } from "../src/i18n/he";
+import { createQueryClient } from "../src/queryClient";
 import "../src/i18n";
 
 export const fetchMock = vi.fn();
@@ -15,12 +18,21 @@ function Probe() {
 
 export const currentPath = () => path;
 
+export let queryClient: QueryClient;
+
+export function withQueryClient(children: ReactNode) {
+  queryClient = createQueryClient();
+  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+}
+
 export function renderAt(initial: string) {
   return render(
-    <MemoryRouter initialEntries={[initial]}>
-      <AppRoutes />
-      <Probe />
-    </MemoryRouter>,
+    withQueryClient(
+      <MemoryRouter initialEntries={[initial]}>
+        <AppRoutes />
+        <Probe />
+      </MemoryRouter>,
+    ),
   );
 }
 

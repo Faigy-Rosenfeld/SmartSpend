@@ -64,7 +64,7 @@ describe("request bodies and success (AC-A1, AC-A2)", () => {
     type(he.displayNameLabel, "  Sam  ");
     await submit(he.registerButton);
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/v1/auth/register");
-    expect(sentBody()).toEqual({
+    expect(sentBody(0)).toEqual({
       email: "new@example.com",
       password: " pass-with-space ",
       client: "web",
@@ -81,12 +81,12 @@ describe("request bodies and success (AC-A1, AC-A2)", () => {
     renderAt("/register");
     fillRegister("   ");
     await submit(he.registerButton);
-    expect(Object.keys(sentBody()).sort()).toEqual(["client", "email", "password"]);
+    expect(Object.keys(sentBody(0)).sort()).toEqual(["client", "email", "password"]);
     clearToken();
     fetchMock.mockReset();
     await signIn();
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/v1/auth/login");
-    expect(sentBody()).toEqual({
+    expect(sentBody(0)).toEqual({
       email: "a@example.com",
       password: "synthetic-pass",
       client: "web",
@@ -200,7 +200,7 @@ describe("client-side validation (AC-A7)", () => {
     renderAt("/login");
     fillLogin(`${long(248)}@b.co`, "p");
     await submit(he.loginButton);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls.filter((call) => call[0] === "/api/v1/auth/login")).toHaveLength(1);
   });
 });
 
