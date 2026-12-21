@@ -2,6 +2,8 @@ import { useEffect, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthForm } from "./auth/AuthForm";
 import { DashboardScreen } from "./dashboard/DashboardScreen";
+import { HistoryScreen } from "./importing/HistoryScreen";
+import { ImportDetailScreen } from "./importing/ImportDetailScreen";
 import { ImportScreen } from "./importing/ImportScreen";
 import { SessionProvider, useSession } from "./session";
 
@@ -54,6 +56,22 @@ export function AppRoutes() {
           element={
             <Protected>
               <ImportScreen />
+            </Protected>
+          }
+        />
+        <Route
+          path="/import/history"
+          element={
+            <Protected>
+              <HistoryScreen />
+            </Protected>
+          }
+        />
+        <Route
+          path="/import/history/:id"
+          element={
+            <Protected>
+              <ImportDetailScreen />
             </Protected>
           }
         />

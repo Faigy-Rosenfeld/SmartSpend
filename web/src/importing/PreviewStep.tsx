@@ -1,17 +1,21 @@
 import { useTranslation } from "react-i18next";
-import { errorMessage } from "../api/client";
+import { ApiError, errorMessage } from "../api/client";
 import { useCancelImport, useCommitImport, type ImportDetail } from "../api/imports";
 import { Counter } from "./Counter";
-import { formatDateOnly, formatDateTime, groupRejected, sampleAmount } from "./importFormat";
+import { formatDateOnly, formatDateTime } from "../format";
+import { groupRejected, sampleAmount } from "./importFormat";
 import styles from "./ImportScreen.module.css";
 
 interface Props {
   detail: ImportDetail;
-  onConfirmed: () => void;
+  onConfirmed: (result: ImportDetail) => void;
   onCancelled: () => void;
+  onRestart: () => void;
 }
 
-function Counters({ counts }: { counts: ImportDetail["counts"] }) {
+const RESTART_CODES = ["IMPORT_EXPIRED", "IMPORT_NOT_PENDING"];
+
+export function Counters({ counts }: { counts: ImportDetail["counts"] }) {
   const { t } = useTranslation();
   const entries = [
     ["importCountTotal", counts.totalRows],
@@ -33,7 +37,7 @@ function Counters({ counts }: { counts: ImportDetail["counts"] }) {
   );
 }
 
-function Sample({ rows }: { rows: NonNullable<ImportDetail["sample"]> }) {
+export function Sample({ rows }: { rows: NonNullable<ImportDetail["sample"]> }) {
   const { t } = useTranslation();
   if (rows.length === 0) return null;
   return (
@@ -65,7 +69,7 @@ function Sample({ rows }: { rows: NonNullable<ImportDetail["sample"]> }) {
   );
 }
 
-function Rejected({ detail }: { detail: ImportDetail }) {
+export function Rejected({ detail }: { detail: ImportDetail }) {
   const { t } = useTranslation();
   if (detail.rejectedRows.length === 0) return null;
   const shown = detail.rejectedRows.length;
@@ -88,12 +92,13 @@ function Rejected({ detail }: { detail: ImportDetail }) {
   );
 }
 
-export function PreviewStep({ detail, onConfirmed, onCancelled }: Props) {
+export function PreviewStep({ detail, onConfirmed, onCancelled, onRestart }: Props) {
   const { t } = useTranslation();
   const commit = useCommitImport();
   const cancel = useCancelImport();
   const busy = commit.isPending || cancel.isPending;
   const failure = commit.error ?? cancel.error;
+  const restartable = commit.error instanceof ApiError && RESTART_CODES.includes(commit.error.code);
   return (
     <section className={styles.card}>
       <h2 className={styles.sectionTitle}>{t("importPreviewTitle")}</h2>
@@ -117,6 +122,11 @@ export function PreviewStep({ detail, onConfirmed, onCancelled }: Props) {
         </p>
       )}
       <div className={styles.actions}>
+        {restartable && (
+          <button type="button" className={styles.primary} onClick={onRestart}>
+            {t("importUploadAgain")}
+          </button>
+        )}
         <button
           type="button"
           className={styles.primary}

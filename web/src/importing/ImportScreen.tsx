@@ -1,37 +1,44 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 import type { ImportDetail } from "../api/imports";
-import dashboard from "../dashboard/DashboardScreen.module.css";
+import { Shell } from "../layout/Shell";
+import { ImportResult } from "./ImportResult";
 import { PreviewStep } from "./PreviewStep";
 import { SourceStep } from "./SourceStep";
 import { Stepper } from "./Stepper";
 import { UploadStep } from "./UploadStep";
 import styles from "./ImportScreen.module.css";
 
-type Outcome = "cancelled" | "confirmed" | null;
-
 export function ImportScreen() {
   const { t } = useTranslation();
   const [sourceId, setSourceId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [detail, setDetail] = useState<ImportDetail | null>(null);
-  const [outcome, setOutcome] = useState<Outcome>(null);
+  const [result, setResult] = useState<ImportDetail | null>(null);
+  const [cancelled, setCancelled] = useState(false);
 
   const step = detail ? 2 : uploading ? 1 : 0;
-  const finish = (result: Exclude<Outcome, null>) => {
+  const leavePreview = () => {
     setDetail(null);
     setUploading(false);
-    setOutcome(result);
   };
 
   let body;
-  if (detail) {
+  if (result) {
+    body = <ImportResult result={result} onAnother={() => setResult(null)} />;
+  } else if (detail) {
     body = (
       <PreviewStep
         detail={detail}
-        onConfirmed={() => finish("confirmed")}
-        onCancelled={() => finish("cancelled")}
+        onConfirmed={(confirmed) => {
+          leavePreview();
+          setResult(confirmed);
+        }}
+        onCancelled={() => {
+          leavePreview();
+          setCancelled(true);
+        }}
+        onRestart={() => setDetail(null)}
       />
     );
   } else if (uploading && sourceId) {
@@ -44,7 +51,7 @@ export function ImportScreen() {
         sourceId={sourceId}
         onSelect={setSourceId}
         onNext={() => {
-          setOutcome(null);
+          setCancelled(false);
           setUploading(true);
         }}
       />
@@ -52,23 +59,14 @@ export function ImportScreen() {
   }
 
   return (
-    <main dir="rtl" className={dashboard.shell}>
-      <header className={dashboard.topBar}>
-        <div className={dashboard.topBarInner}>
-          <span className={dashboard.wordmark}>{t("appName")}</span>
-          <Link to="/dashboard">{t("backButton")}</Link>
-        </div>
-      </header>
-      <div className={dashboard.page}>
-        <h1 className={dashboard.title}>{t("importTitle")}</h1>
-        <Stepper current={step} />
-        {outcome && (
-          <p role="status" className={styles.notice}>
-            {t(outcome === "confirmed" ? "importCompleted" : "importCancelled")}
-          </p>
-        )}
-        {body}
-      </div>
-    </main>
+    <Shell title={t("importTitle")} back={{ to: "/dashboard", label: t("backButton") }}>
+      <Stepper current={step} />
+      {cancelled && !result && (
+        <p role="status" className={styles.notice}>
+          {t("importCancelled")}
+        </p>
+      )}
+      {body}
+    </Shell>
   );
 }
