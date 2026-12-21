@@ -1,7 +1,5 @@
 // The single Hebrew resource file (ADR-0027 §4, ADR-0002). Same wording as the Android strings.
 export const he = {
-  appName: "SmartSpend",
-
   // Screens (Android S1-17)
   loginTitle: "כניסה לחשבון",
   registerTitle: "יצירת חשבון",
@@ -18,7 +16,6 @@ export const he = {
   hidePasswordText: "הסתר",
   loading: "טוען",
   logoutButton: "התנתקות",
-  signedInMessage: "התחברת בהצלחה",
 
   // Notices on the sign-in screen after the session ended
   sessionExpired: "פג תוקף ההתחברות. יש להתחבר מחדש",
@@ -47,6 +44,20 @@ export const he = {
   fieldPasswordTooCommon: "הסיסמה נפוצה מדי. בחרו סיסמה אחרת",
   fieldDisplayNameTooLong: "השם ארוך מדי. מותרים עד 50 תווים",
   fieldInvalid: "הערך שהוזן אינו תקין",
+
+  // Dashboard (Android strings_dashboard.xml)
+  dashboardTitle: "לוח בקרה",
+  dashboardCredit: "זיכוי",
+  dashboardPreviousMonth: "החודש הקודם",
+  dashboardNextMonth: "החודש הבא",
+  dashboardTotalIncome: "סך הכנסות",
+  dashboardTotalExpenses: "סך הוצאות",
+  dashboardNetCashFlow: "תזרים נטו",
+  dashboardSpendingTitle: "הוצאות לפי קטגוריה",
+  dashboardIncomeTitle: "הכנסות לפי קטגוריה",
+  dashboardEmpty: "אין תנועות בחודש הזה",
+  dashboardChartDescription: "תרשים סכומי ההוצאות לפי קטגוריה",
+  retryButton: "נסו שוב",
 
   categoryUnknown: "קטגוריה לא מוכרת",
   categories: {

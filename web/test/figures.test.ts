@@ -4,11 +4,10 @@ import { he } from "../src/i18n/he";
 import { CATEGORIES, CUSTOM_ID, DASHBOARD, EMPTY_DASHBOARD, month } from "./fixtures";
 
 type Current = Parameters<typeof toFigures>[0];
-type Items = Parameters<typeof toFigures>[1];
 
-const items = CATEGORIES.items as Items;
+const items = CATEGORIES.items;
 const figures = (overrides: Record<string, unknown>) =>
-  toFigures(month(overrides) as Current, items);
+  toFigures(month(overrides), items);
 const spendingOf = (...amounts: [string, number][]) =>
   figures({
     spendingByCategory: amounts.map(([categoryId, amountMinor]) => ({ categoryId, amountMinor })),
@@ -16,7 +15,7 @@ const spendingOf = (...amounts: [string, number][]) =>
 
 describe("AC-A5 totals as text", () => {
   it("shows agorot as shekels in the Android format", () => {
-    const result = toFigures(DASHBOARD.current as Current, items);
+    const result = toFigures(DASHBOARD.current, items);
     expect(result.month).toBe("2026-11");
     expect(result.totalIncome).toBe("‎₪10000.00");
     expect(result.totalExpenses).toEqual({ text: "‎₪250.50", credit: false });
@@ -68,7 +67,7 @@ describe("AC-A8 sort", () => {
   });
 
   it("keeps spending and income as separate lists", () => {
-    const result = toFigures(DASHBOARD.current as Current, items);
+    const result = toFigures(DASHBOARD.current, items);
     expect(result.spending.map((r) => r.categoryId)).toEqual(["groceries", "shopping", CUSTOM_ID]);
     expect(result.income.map((r) => r.categoryId)).toEqual(["income"]);
   });

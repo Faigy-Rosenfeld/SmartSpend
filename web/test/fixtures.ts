@@ -1,9 +1,11 @@
+import type { components } from "../src/api/schema";
+
 export const CUSTOM_ID = "c_64b7f0a1c2d3e4f5a6b7c8d9";
 
 export function month(overrides: Record<string, unknown> = {}) {
   return {
     month: "2026-11",
-    currency: "ILS",
+    currency: "ILS" as const,
     totalIncomeMinor: 0,
     totalExpensesMinor: 0,
     netCashFlowMinor: 0,
@@ -38,7 +40,7 @@ export const EMPTY_DASHBOARD = {
   firstMonth: null,
 };
 
-export const CATEGORIES = {
+export const CATEGORIES: components["schemas"]["CategoryList"] = {
   items: [
     { id: "groceries", kind: "system", type: "expense", archived: false, color: "green" },
     { id: "income", kind: "system", type: "income", archived: false, color: "green" },
