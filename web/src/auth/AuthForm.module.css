@@ -116,12 +116,12 @@
   background: var(--primary);
   color: var(--on-primary);
   font-size: var(--font-size-md);
-  box-shadow: 0 1px 2px rgb(29 27 32 / 0.2);
+  box-shadow: var(--shadow-button);
 }
 
 .submit:hover:not(:disabled) {
   background: color-mix(in srgb, var(--on-primary) var(--state-hover), var(--primary));
-  box-shadow: 0 2px 6px rgb(29 27 32 / 0.25);
+  box-shadow: var(--shadow-button-hover);
 }
 
 .submit:active:not(:disabled) {

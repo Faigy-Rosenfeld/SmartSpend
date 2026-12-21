@@ -126,9 +126,12 @@ describe("web styling (owner request 2026-12-21)", () => {
     expect(html).not.toMatch(/<link|https?:\/\/|@import/i);
   });
 
-  it("AC-12: module CSS uses the tokens, no hex color", () => {
+  it("AC-12: module CSS uses the tokens, no hex, rgb(, rgba( or hsl( color", () => {
     for (const f of cssFiles.filter((c) => c.path.endsWith(".module.css")))
-      expect({ path: f.path, hit: /#[0-9a-fA-F]{3,8}\b/.exec(f.text)?.[0] }).toEqual({
+      expect({
+        path: f.path,
+        hit: /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\s*\(/i.exec(f.text)?.[0],
+      }).toEqual({
         path: f.path,
         hit: undefined,
       });
