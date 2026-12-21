@@ -12,6 +12,7 @@ export default tseslint.config(
       ".claude/",
       "tools/",
       "docs/",
+      "web/src/api/schema.d.ts",
     ],
   },
   js.configs.recommended,

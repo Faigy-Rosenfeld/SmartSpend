@@ -7,3 +7,4 @@ docs/
 tools/
 CLAUDE.md
 server/test/fixtures/
+web/src/api/schema.d.ts
