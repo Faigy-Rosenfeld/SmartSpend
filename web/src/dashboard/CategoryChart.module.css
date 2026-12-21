@@ -1,0 +1,5 @@
+.chart {
+  color: var(--primary);
+  max-inline-size: 100%;
+  overflow-x: auto;
+}

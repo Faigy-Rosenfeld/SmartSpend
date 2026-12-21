@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { ApiError, errorMessage, request } from "../api/client";
 import { useSession } from "../session";
+import styles from "./AuthForm.module.css";
 import { fieldMessage, isField, validate, type Field, type Mode } from "./validation";
 
 type Errors = Partial<Record<Field, string>>;
@@ -17,7 +18,7 @@ function PasswordField(props: {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   return (
-    <div>
+    <div className={styles.field}>
       <label htmlFor="password">{t("passwordLabel")}</label>
       <input
         id="password"
@@ -36,7 +37,11 @@ function PasswordField(props: {
       >
         {t(visible ? "hidePasswordText" : "showPasswordText")}
       </button>
-      {props.error !== undefined && <p id="password-error">{props.error}</p>}
+      {props.error !== undefined && (
+        <p id="password-error" className={styles.error}>
+          {props.error}
+        </p>
+      )}
     </div>
   );
 }
@@ -103,11 +108,15 @@ export function AuthForm({ mode }: { mode: Mode }) {
   }
 
   return (
-    <main>
+    <main className={styles.page}>
       <h1>{t(register ? "registerTitle" : "loginTitle")}</h1>
-      {notice !== null && <p role="status">{t(notice)}</p>}
-      <form onSubmit={(event) => void submit(event)} noValidate>
-        <div>
+      {notice !== null && (
+        <p role="status" className={styles.notice}>
+          {t(notice)}
+        </p>
+      )}
+      <form className={styles.form} onSubmit={(event) => void submit(event)} noValidate>
+        <div className={styles.field}>
           <label htmlFor="email">{t("emailLabel")}</label>
           <input
             id="email"
@@ -119,7 +128,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
             aria-describedby={errors.email === undefined ? undefined : "email-error"}
             onChange={(event) => setEmail(event.target.value)}
           />
-          {errors.email !== undefined && <p id="email-error">{errors.email}</p>}
+          {errors.email !== undefined && (
+            <p id="email-error" className={styles.error}>
+              {errors.email}
+            </p>
+          )}
         </div>
         <PasswordField
           autoComplete={register ? "new-password" : "current-password"}
@@ -129,7 +142,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           onChange={setPassword}
         />
         {register && (
-          <div>
+          <div className={styles.field}>
             <label htmlFor="displayName">{t("displayNameLabel")}</label>
             <input
               id="displayName"
@@ -141,12 +154,20 @@ export function AuthForm({ mode }: { mode: Mode }) {
               aria-describedby={errors.displayName === undefined ? undefined : "displayName-error"}
               onChange={(event) => setDisplayName(event.target.value)}
             />
-            {errors.displayName !== undefined && <p id="displayName-error">{errors.displayName}</p>}
+            {errors.displayName !== undefined && (
+              <p id="displayName-error" className={styles.error}>
+                {errors.displayName}
+              </p>
+            )}
           </div>
         )}
-        {formError !== null && <p role="alert">{formError}</p>}
+        {formError !== null && (
+          <p role="alert" className={styles.error}>
+            {formError}
+          </p>
+        )}
         {pending && <p role="status">{t("loading")}</p>}
-        <button type="submit" disabled={pending}>
+        <button type="submit" className={styles.submit} disabled={pending}>
           {t(register ? "registerButton" : "loginButton")}
         </button>
       </form>
