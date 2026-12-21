@@ -26,6 +26,11 @@ const view = (current: Record<string, unknown>, firstMonth: string | null = "202
   firstMonth,
 });
 
+// A total or a row is split into spans (label, hidden ": ", amount); its textContent is unchanged,
+// so the query matches the whole element text instead of one text node.
+const whole = (text: string) => (_content: string, element: Element | null) =>
+  element !== null && element.matches("p, li") && element.textContent === text;
+
 const dashboardUrls = () =>
   fetchMock.mock.calls.map((call) => call[0] as string).filter((url) => url.includes("/dashboard"));
 
@@ -74,9 +79,9 @@ describe("AC-B3 totals", () => {
   it("shows the figures next to their labels", async () => {
     serve(() => json(200, DASHBOARD));
     await open();
-    expect(screen.getByText(`${he.dashboardTotalIncome}: ${LRM}₪10000.00`)).toBeTruthy();
-    expect(screen.getByText(`${he.dashboardTotalExpenses}: ${LRM}₪250.50`)).toBeTruthy();
-    expect(screen.getByText(`${he.dashboardNetCashFlow}: ${LRM}₪9749.50`)).toBeTruthy();
+    expect(screen.getByText(whole(`${he.dashboardTotalIncome}: ${LRM}₪10000.00`))).toBeTruthy();
+    expect(screen.getByText(whole(`${he.dashboardTotalExpenses}: ${LRM}₪250.50`))).toBeTruthy();
+    expect(screen.getByText(whole(`${he.dashboardNetCashFlow}: ${LRM}₪9749.50`))).toBeTruthy();
   });
 
   it("shows a negative total of expenses as a credit and keeps the net sign", async () => {
@@ -94,12 +99,16 @@ describe("AC-B3 totals", () => {
       ),
     );
     await open();
-    const expenses = screen.getByText(new RegExp(`^${he.dashboardTotalExpenses}:`));
+    const expenses = screen.getByText(
+      (_content, element) =>
+        element?.matches("p") === true &&
+        element.textContent.startsWith(`${he.dashboardTotalExpenses}:`),
+    );
     expect(expenses.textContent).toBe(
       `${he.dashboardTotalExpenses}: ${LRM}₪12.00 ${he.dashboardCredit}`,
     );
     expect(expenses.textContent).not.toContain("-");
-    expect(screen.getByText(`${he.dashboardNetCashFlow}: ${LRM}-₪50.00`)).toBeTruthy();
+    expect(screen.getByText(whole(`${he.dashboardNetCashFlow}: ${LRM}-₪50.00`))).toBeTruthy();
   });
 });
 
@@ -161,7 +170,7 @@ describe("AC-B6 category list", () => {
     );
     await open();
     expect(screen.queryByRole("heading", { name: he.dashboardIncomeTitle })).toBeNull();
-    expect(screen.getByText(`<b>x</b>: ${LRM}₪1.00`)).toBeTruthy();
+    expect(screen.getByText(whole(`<b>x</b>: ${LRM}₪1.00`))).toBeTruthy();
     expect(document.querySelector("li b")).toBeNull();
   });
 });
@@ -299,7 +308,7 @@ describe("AC-B9 retry", () => {
     await screen.findByRole("alert");
     failing = false;
     fireEvent.click(button(he.retryButton));
-    await screen.findByText(`${he.dashboardTotalIncome}: ${LRM}₪10000.00`);
+    await screen.findByText(whole(`${he.dashboardTotalIncome}: ${LRM}₪10000.00`));
     expect(dashboardUrls()).toEqual(["/api/v1/dashboard", "/api/v1/dashboard"]);
   });
 
@@ -358,14 +367,14 @@ describe("AC-B10 cache is cleared when the session ends", () => {
   it("shows nothing of account A to account B after logout", async () => {
     fetchMock.mockImplementation(forToken({ "Bearer synthetic-token": a, "Bearer token-b": b }));
     await open();
-    await screen.findByText(`${he.dashboardTotalIncome}: ${LRM}₪1111.00`);
+    await screen.findByText(whole(`${he.dashboardTotalIncome}: ${LRM}₪1111.00`));
     await submit(he.logoutButton);
     expect(currentPath()).toBe("/login");
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
     const requestsBefore = dashboardUrls().length;
     fillLogin();
     await submit(he.loginButton);
-    await screen.findByText(`${he.dashboardTotalIncome}: ${LRM}₪2222.00`);
+    await screen.findByText(whole(`${he.dashboardTotalIncome}: ${LRM}₪2222.00`));
     expect(dashboardUrls().length).toBeGreaterThan(requestsBefore);
     expect(document.body.textContent).not.toContain("Synthetic pets");
     expect(document.body.textContent).not.toContain("1111.00");
@@ -389,7 +398,7 @@ describe("AC-B10 cache is cleared when the session ends", () => {
   it("clears the cache when a 401 ends the session", async () => {
     fetchMock.mockImplementation(forToken({ "Bearer synthetic-token": a, "Bearer token-b": b }));
     await open();
-    await screen.findByText(`${he.dashboardTotalIncome}: ${LRM}₪1111.00`);
+    await screen.findByText(whole(`${he.dashboardTotalIncome}: ${LRM}₪1111.00`));
     fetchMock.mockImplementation((url: string) =>
       Promise.resolve(
         url.includes("/auth/login")
@@ -403,7 +412,7 @@ describe("AC-B10 cache is cleared when the session ends", () => {
     fetchMock.mockImplementation(forToken({ "Bearer token-b": b }));
     fillLogin();
     await submit(he.loginButton);
-    await screen.findByText(`${he.dashboardTotalIncome}: ${LRM}₪2222.00`);
+    await screen.findByText(whole(`${he.dashboardTotalIncome}: ${LRM}₪2222.00`));
     expect(document.body.textContent).not.toContain("1111.00");
   });
 });

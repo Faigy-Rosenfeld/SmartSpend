@@ -10,8 +10,24 @@ import { useMonthNavigation, type MonthNav } from "./useMonthNavigation";
 const PREVIOUS_ARROW = "→";
 const NEXT_ARROW = "←";
 
-function display(amount: AmountText, credit: string): string {
-  return amount.credit ? `${amount.text} ${credit}` : amount.text;
+// The amount, then a space and the credit badge when it is a credit (Spec 04 AC-04.20 / 04.21).
+function Amount({ amount, credit }: { amount: AmountText; credit: string }) {
+  return (
+    <>
+      {amount.text}
+      {amount.credit && (
+        <>
+          {" "}
+          <span className={styles.badge}>{credit}</span>
+        </>
+      )}
+    </>
+  );
+}
+
+// "label: amount" stays the text of the element; the ": " is only hidden from the eye.
+function Separator() {
+  return <span className={styles.visuallyHidden}>{": "}</span>;
 }
 
 interface HeaderProps {
@@ -28,6 +44,7 @@ function MonthHeader({ month, nav, disabled, onPrevious, onNext }: HeaderProps) 
     <div className={styles.monthHeader}>
       <button
         type="button"
+        className={styles.arrow}
         aria-label={t("dashboardPreviousMonth")}
         disabled={disabled || !nav?.canPrevious}
         onClick={onPrevious}
@@ -37,6 +54,7 @@ function MonthHeader({ month, nav, disabled, onPrevious, onNext }: HeaderProps) 
       <h2>{formatMonth(month)}</h2>
       <button
         type="button"
+        className={styles.arrow}
         aria-label={t("dashboardNextMonth")}
         disabled={disabled || !nav?.canNext}
         onClick={onNext}
@@ -50,13 +68,17 @@ function MonthHeader({ month, nav, disabled, onPrevious, onNext }: HeaderProps) 
 function Section({ title, rows, credit }: { title: string; rows: CategoryRow[]; credit: string }) {
   if (rows.length === 0) return null;
   return (
-    <section className={styles.section}>
-      <h3>{title}</h3>
-      <ul>
+    <section className={styles.card}>
+      <h3 className={styles.sectionTitle}>{title}</h3>
+      <ul className={styles.rows}>
         {rows.map((row, index) => (
-          <li
-            key={`${row.categoryId}-${index}`}
-          >{`${row.label}: ${display(row.amount, credit)}`}</li>
+          <li key={`${row.categoryId}-${index}`} className={styles.row}>
+            <span>{row.label}</span>
+            <Separator />
+            <span className={styles.rowAmount}>
+              <Amount amount={row.amount} credit={credit} />
+            </span>
+          </li>
         ))}
       </ul>
     </section>
@@ -69,11 +91,23 @@ function Body({ figures }: { figures: MonthFigures }) {
   return (
     <>
       <div className={styles.totals}>
-        <p className={styles.total}>{`${t("dashboardTotalIncome")}: ${figures.totalIncome}`}</p>
         <p className={styles.total}>
-          {`${t("dashboardTotalExpenses")}: ${display(figures.totalExpenses, credit)}`}
+          <span className={styles.totalLabel}>{t("dashboardTotalIncome")}</span>
+          <Separator />
+          <span className={styles.totalAmount}>{figures.totalIncome}</span>
         </p>
-        <p className={styles.total}>{`${t("dashboardNetCashFlow")}: ${figures.netCashFlow}`}</p>
+        <p className={styles.total}>
+          <span className={styles.totalLabel}>{t("dashboardTotalExpenses")}</span>
+          <Separator />
+          <span className={styles.totalAmount}>
+            <Amount amount={figures.totalExpenses} credit={credit} />
+          </span>
+        </p>
+        <p className={styles.total}>
+          <span className={styles.totalLabel}>{t("dashboardNetCashFlow")}</span>
+          <Separator />
+          <span className={styles.totalAmount}>{figures.netCashFlow}</span>
+        </p>
       </div>
       <CategoryChart rows={figures.spending} />
       <Section title={t("dashboardSpendingTitle")} rows={figures.spending} credit={credit} />
@@ -103,26 +137,32 @@ export function DashboardScreen() {
     content = (
       <>
         {header(nav?.month ?? null, false)}
-        <p role="alert" className={styles.error}>
-          {errorMessage(error)}
-        </p>
-        <button type="button" onClick={() => void refetch()}>
-          {t("retryButton")}
-        </button>
+        <div className={styles.stateCard}>
+          <p role="alert" className={styles.error}>
+            {errorMessage(error)}
+          </p>
+          <button type="button" onClick={() => void refetch()}>
+            {t("retryButton")}
+          </button>
+        </div>
       </>
     );
   } else if (isLoading || !data) {
     content = (
       <>
         {header(shownMonth, true)}
-        <p role="status">{t("loading")}</p>
+        <div className={styles.stateCard}>
+          <p role="status">{t("loading")}</p>
+        </div>
       </>
     );
   } else if (data.figures.isEmpty) {
     content = (
       <>
         {header(data.figures.month, false)}
-        <p>{t("dashboardEmpty")}</p>
+        <div className={styles.stateCard}>
+          <p>{t("dashboardEmpty")}</p>
+        </div>
       </>
     );
   } else {
@@ -135,14 +175,19 @@ export function DashboardScreen() {
   }
 
   return (
-    <main dir="rtl" className={styles.page}>
-      <div className={styles.top}>
-        <h1>{t("dashboardTitle")}</h1>
-        <button type="button" onClick={() => void logout()}>
-          {t("logoutButton")}
-        </button>
+    <main dir="rtl" className={styles.shell}>
+      <header className={styles.topBar}>
+        <div className={styles.topBarInner}>
+          <span className={styles.wordmark}>{t("appName")}</span>
+          <button type="button" onClick={() => void logout()}>
+            {t("logoutButton")}
+          </button>
+        </div>
+      </header>
+      <div className={styles.page}>
+        <h1 className={styles.title}>{t("dashboardTitle")}</h1>
+        {content}
       </div>
-      {content}
     </main>
   );
 }
