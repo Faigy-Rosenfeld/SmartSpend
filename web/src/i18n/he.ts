@@ -16,6 +16,8 @@ export const he = {
   hidePasswordText: "הסתר",
   loading: "טוען",
   logoutButton: "התנתקות",
+  appName: "SmartSpend",
+  authSubtitle: "ניהול חכם של ההכנסות וההוצאות שלך",
 
   // Notices on the sign-in screen after the session ended
   sessionExpired: "פג תוקף ההתחברות. יש להתחבר מחדש",
