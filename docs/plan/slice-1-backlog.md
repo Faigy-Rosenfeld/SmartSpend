@@ -35,7 +35,7 @@ Until the demo, the ceo plans and runs only the cards below, in dependency order
 | 12c | S1-38 Web register / login / logout | faigyrosenfeld | S1-37 |
 | 12d | S1-39 Web dashboard (PR A: API + mapping, PR B: screen) | odelianakache | S1-37 (PR A may branch from the S1-37 branch) |
 | 12e | S1-40 Web demo styling (global CSS + CSS modules) | faigyrosenfeld | S1-39 |
-| 12f | S1-41 Web import (PR A: upload → preview → confirm / cancel + minimal entry link, PR B: success card, history, top-bar Import button) | odelianakache | S1-40, ADR-0027 Amendment 1 Accepted |
+| 12f | S1-41 Web import (PR A: upload → preview → confirm / cancel + minimal entry link, PR B: success card, history, top-bar Import button) | odelianakache | S1-40, ADR-0027 Amendment 1 (Accepted 2026-12-21) |
 | 13 | S1-22, demo part only: demo script and one full rehearsal on the demo machine | both | the cards above |
 
 The server cards (Odelia) and the Android cards (Faigy) run in parallel. If one partner finishes her part first, she may take a card from the other's remaining list by agreement (the Owner line changes here first).
@@ -157,7 +157,7 @@ S1-16 to S1-21 are Hebrew only until S1-26: ADR-0023 §5 lists which English par
 
 ## 3a. Web (demo only — ADR-0027)
 
-Temporary exception to ADR-0011 for the 2026-12-23 demo: register / login / logout, a read-only dashboard and, under ADR-0027 Amendment 1 (Proposed), import, Hebrew only, bearer token in memory only, never deployed (ADR-0027).
+Temporary exception to ADR-0011 for the 2026-12-23 demo: register / login / logout, a read-only dashboard and, under ADR-0027 Amendment 1 (Accepted 2026-12-21), import, Hebrew only, bearer token in memory only, never deployed (ADR-0027).
 
 | Card | Title | Owner | Labels | Depends on | Links |
 |---|---|---|---|---|---|
@@ -166,7 +166,7 @@ Temporary exception to ADR-0011 for the 2026-12-23 demo: register / login / logo
 | S1-38 | Web register / login / logout; token in memory only; protected route to the dashboard; Hebrew messages per error code | faigyrosenfeld | `web` | S1-37 | Spec 01, ADR-0004, ADR-0012, ADR-0027 §2 |
 | S1-39 | Web dashboard: totals, one Recharts chart of spending categories, category list, credit label, previous/next arrows, loading/empty/error + retry | odelianakache | `web` | S1-37 (S1-38 for the manual run) | Spec 04 (S1-21 demo scope), ADR-0009, ADR-0016, ADR-0027 §1 |
 | S1-40 | Web demo styling: global CSS with the Material 3 baseline light colors, CSS modules for login / register / dashboard, RTL-safe logical properties | faigyrosenfeld | `web` | S1-39 | ADR-0005 §Web, ADR-0027, Spec 10 |
-| S1-41 | Web import: source picker with create, file input + drag-and-drop with the 5 MB check, preview (counts, sample, rejected reasons), confirm / cancel, success card to the dashboard month, import history, Import button in the top bar (PR A: a minimal entry link; PR B: the full top-bar button) | odelianakache | `web` | S1-40, ADR-0027 Amendment 1 Accepted | Spec 02, Spec 04, Spec 10, ADR-0003, ADR-0007, ADR-0013, ADR-0026, ADR-0027 Amendment 1 |
+| S1-41 | Web import: source picker with create, file input + drag-and-drop with the 5 MB check, preview (counts, sample, rejected reasons), confirm / cancel, success card to the dashboard month, import history, Import button in the top bar (PR A: a minimal entry link; PR B: the full top-bar button) | odelianakache | `web` | S1-40, ADR-0027 Amendment 1 (Accepted 2026-12-21) | Spec 02, Spec 04, Spec 10, ADR-0003, ADR-0007, ADR-0013, ADR-0026, ADR-0027 Amendment 1 |
 
 **S1-36 (docs only, ~150 lines):** adds ADR-0027 (Proposed → both accept), a short "Temporary demo scope (ADR-0027)" note under Spec 10 §Slice 1 and Spec 04 §Out of slice 1 (one note each, not a rewrite; owner approval of the spec change quoted per Ground Rule 2), the rows above, and ADR index row 0027. No code.
 
@@ -181,7 +181,7 @@ Temporary exception to ADR-0011 for the 2026-12-23 demo: register / login / logo
 
 **S1-40 (~200 lines):** one global CSS file with the Material 3 baseline light colors, matching Android's `ui/theme/Theme.kt` (`lightColorScheme` defaults; the chart uses the primary color like Android); CSS modules for the login, register and dashboard pages (spacing, a card for each total, chart color, month header). RTL-safe logical properties only (`margin-inline`, `padding-inline`, `inset-inline`), no left/right. Replaces the inline styles in `DashboardScreen.tsx` and `CategoryChart.tsx`. By owner request (2026-12-21) the card now also includes the UI upgrade (wordmark and subtitle on login and register, inline password show/hide, top bar with logout, stat cards, chart card, credit badge, empty and error cards), and its size is above ~400 lines by owner decision. Demo cut-off: merged by Tuesday 2026-12-22 18:00 (ADR-0027 cut-off rule above). Out of scope: any UI kit or CSS framework, dark mode, per-category colors (ADR-0017, values come in S1-18), new screens or behavior, server or contract changes.
 
-**S1-41 (split like S1-39; ADR-0027 Amendment 1, starts only after it is Accepted; owner `odelianakache`, reviewer `faigyrosenfeld`):** uses only the existing S1-11 operations (`listImportSources`, `createImportSource`, `uploadImport`, `commitImport`, `cancelImport`, `listImports`, `getImport`); no server or contract change.
+**S1-41 (split like S1-39; ADR-0027 Amendment 1, Accepted 2026-12-21; owner `odelianakache`, reviewer `faigyrosenfeld`):** uses only the existing S1-11 operations (`listImportSources`, `createImportSource`, `uploadImport`, `commitImport`, `cancelImport`, `listImports`, `getImport`); no server or contract change.
 - PR A (~400, branch `s1-41-web-import`): source picker with "create source"; file input and drag-and-drop zone; the client does not send a file over 5,000,000 bytes and shows the same message as a 413 `IMPORT_FILE_TOO_LARGE` (ADR-0026); preview with the counts, the sample rows and the rejected rows with a Hebrew reason; confirm and cancel; a Hebrew message for each import error code (wording as Android S1-19); a minimal entry link to the import page (a plain link, no history), so the page is reachable with PR A alone.
 - If PR A is expected to exceed ~450 lines, the source picker (with "create source") moves to its own PR before PR A (owner decision 2026-12-21).
 - PR B (~400, branch `s1-41b-web-import-result`, based on PR A): success card with the imported and duplicate counts and a button to the dashboard on the month of `dateRange.to` (not after the current month; current month when `dateRange` is null); the web dashboard route accepts a web-only `month` URL parameter for that button (web client change only, no API change); import history with cursor paging and one import's detail; the full Import button in the S1-40 top bar next to logout, replacing the minimal entry link of PR A.

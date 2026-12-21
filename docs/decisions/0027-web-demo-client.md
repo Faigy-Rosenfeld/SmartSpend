@@ -4,7 +4,7 @@
 - **Accepted-by:** owner, 2026-12-21, relayed by ceo: "I accept ADR-0027" (Odelia Nakache, in chat); "I accept ADR-0027" (Faigy Rosenfeld, comment on PR #71, https://github.com/Faigy-Rosenfeld/SmartSpend/pull/71#issuecomment-7909694096)
 - **Date:** 2026-12-21
 - **Resolves:** Owner decision 2026-12-21 (faigyrosenfeld: web for the Wednesday demo, option A "Minimal: login + dashboard"). Temporary exception to ADR-0001 §1, ADR-0011 (web in a later slice), ADR-0004 (web cookie transport and CSRF), Spec 10 §Slice 1 ("web not built") and Spec 04 §Out of slice 1 ("the web dashboard"). Applies ADR-0005 §Web and §Deployment topology without changing them.
-- **Amendment 1 (Proposed, 2026-12-21):** web import for the demo; see "Amendment 1" at the end of this file. Until it is Accepted, the decision above applies unchanged.
+- **Amendment 1 (Accepted, 2026-12-21):** web import for the demo; see "Amendment 1" at the end of this file.
 
 ## Context
 The owners want the live demo on 2026-12-23 to also show a web client: the same account, on the same API, showing the same figures as Android. Slice 1 is Android only (ADR-0001, ADR-0011), and the web session transport in ADR-0004 (HttpOnly cookie `ss_session` + double-submit CSRF) is not implemented: the contract defines only `bearerAuth`, and the server returns the session token in the body for both `client` values. There are about 1.5 working days before the demo, and each card goes through the full flow (pm, dev, qa, cto, partner review).
@@ -48,13 +48,14 @@ This exception ends when the post-demo web card for cookie transport + CSRF (to 
 
 ---
 
-## Amendment 1 (Proposed) — Web import for the demo
+## Amendment 1 (Accepted) — Web import for the demo
 
-- **Amendment 1 status:** Proposed
+- **Amendment 1 status:** Accepted
+- **Amendment 1 Accepted-by:** owner, 2026-12-21, relayed by ceo: "I accept ADR-0027 Amendment 1" (Odelia Nakache, comment on PR #78, https://github.com/Faigy-Rosenfeld/SmartSpend/pull/78#issuecomment-7923528083); "I accept ADR-0027 Amendment 1" (Faigy Rosenfeld, approving review on PR #78, https://github.com/Faigy-Rosenfeld/SmartSpend/pull/78#pullrequestreview-6448262287)
 - **Date:** 2026-12-21
 - **Resolves:** Owner instruction 2026-12-21 (odelianakache, relayed by ceo): "web import is now in scope, using only the existing S1-11 import API with no server or contract change". Extends §1 (Scope) of this ADR; temporary exception to Spec 02 §Out of slice 1 ("upload from the web client and drag-and-drop"). Applies ADR-0003, ADR-0007, ADR-0013 and ADR-0026 without changing them.
 
-This amendment is binding only after both owners accept it. The status line of this ADR (Accepted) covers §1 to §5 above, not this section.
+This amendment was accepted by both owners on 2026-12-21 and is binding. The status line of this ADR (Accepted) covers §1 to §5 above; the Amendment 1 status line covers this section.
 
 ### Context
 The owners now want the demo web client to also show the import flow, on the same account and API as Android S1-19. The S1-11 import API is merged and covers every step; the web client has the shell (S1-37), the session (S1-38), the dashboard (S1-39) and the top bar (S1-40).
@@ -100,7 +101,7 @@ This amendment adds no new exception to ADR-0004: the import screens use the §2
 ### Consequences
 - The demo can show one import on the web and its figures on both clients (Spec 02 §4: same endpoint, same preview).
 - "Web import" leaves the "Follow-up cards after the demo" list of the Consequences above; web transactions, categories and English stay there.
-- Spec 02 §Out of slice 1 still lists "upload from the web client and drag-and-drop"; the temporary demo-scope notes in Spec 02 §Out of slice 1 and Spec 10 §Out of slice 1 were approved by the owner on 2026-12-21 and are added in the same PR, effective only once Amendment 1 is Accepted.
+- Spec 02 §Out of slice 1 still lists "upload from the web client and drag-and-drop"; the temporary demo-scope notes in Spec 02 §Out of slice 1 and Spec 10 §Out of slice 1 were approved by the owner on 2026-12-21 and are added in the same PR and are in effect now that Amendment 1 is Accepted.
 - No shared file is expected to change (`api/openapi.yaml`, root `package.json`, CI, `CLAUDE.md` stay as they are).
 
 ### Alternatives considered
