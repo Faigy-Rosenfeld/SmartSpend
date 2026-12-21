@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import styles from "./ImportScreen.module.css";
 
-export const STEPS = ["importStepSource", "importStepUpload", "importStepPreview"] as const;
+const STEPS = ["importStepSource", "importStepUpload", "importStepPreview"] as const;
 
 export function Stepper({ current }: { current: number }) {
   const { t } = useTranslation();

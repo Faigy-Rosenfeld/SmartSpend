@@ -187,12 +187,37 @@ describe("upload", () => {
     [422, "IMPORT_MACRO_ENABLED_FILE", he.importErrorMacroFile],
     [422, "IMPORT_FILE_UNREADABLE", he.importErrorFileUnreadable],
     [404, "IMPORT_SOURCE_NOT_FOUND", he.importErrorSourceNotFound],
-    [429, "RATE_LIMITED", he.errorRateLimited],
   ])("maps %i %s to a Hebrew message", async (status, code, text) => {
     serve({ "GET /import-sources": sources(), "POST /imports": () => apiError(status, code) });
     await toUploadStep();
     await pick(fileOf(100));
     expect((await screen.findByRole("alert")).textContent).toBe(text);
+  });
+
+  it("shows the import rate-limit text without Retry-After", async () => {
+    serve({
+      "GET /import-sources": sources(),
+      "POST /imports": () => apiError(429, "RATE_LIMITED"),
+    });
+    await toUploadStep();
+    await pick(fileOf(100));
+    expect((await screen.findByRole("alert")).textContent).toBe(he.importErrorRateLimited);
+  });
+
+  it("shows the import rate-limit text with the Retry-After seconds", async () => {
+    serve({
+      "GET /import-sources": sources(),
+      "POST /imports": () =>
+        new Response(JSON.stringify({ code: "RATE_LIMITED", message: "m", details: [] }), {
+          status: 429,
+          headers: { "Content-Type": "application/json", "Retry-After": "42" },
+        }),
+    });
+    await toUploadStep();
+    await pick(fileOf(100));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      he.importErrorRateLimitedSeconds.replace("{{seconds}}", "42"),
+    );
   });
 
   it("shows the network error when the connection resets", async () => {
@@ -233,7 +258,9 @@ describe("preview", () => {
       expect(value(he.importCountDuplicates)?.textContent).toBe("1");
       expect(value(he.importCountRejected)?.textContent).toBe("2");
     });
-    expect(screen.getByText(/טווח תאריכים/).textContent).toContain("2");
+    expect(screen.getByText(/טווח תאריכים/).textContent).toBe(
+      he.importDateRange.replace("{{from}}", "2.11.2026").replace("{{to}}", "20.11.2026"),
+    );
   });
 
   it("shows credits with the label and no minus, and descriptions as text", async () => {
@@ -257,7 +284,13 @@ describe("preview", () => {
 
   it("shows when the preview expires", async () => {
     await toPreview();
-    expect(screen.getByText(/התצוגה המקדימה תפוג ב-/)).toBeTruthy();
+    const expected = new Intl.DateTimeFormat("he-IL", {
+      dateStyle: "short",
+      timeStyle: "short",
+    }).format(new Date("2026-12-02T10:00:00.000Z"));
+    expect(screen.getByText(/התצוגה המקדימה תפוג ב-/).textContent).toBe(
+      he.importExpiresAt.replace("{{when}}", expected),
+    );
   });
 
   it("confirms with a plain confirmation", async () => {
