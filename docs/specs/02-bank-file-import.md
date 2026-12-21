@@ -22,6 +22,8 @@ Sources: ADR-0007 (Isracard Excel import), ADR-0006 (money, ILS only), ADR-0008 
 
 CSV; XLSX/CSV for other banks and card companies; a generic column-mapping adapter and mapping preview; PDF statement extraction; direct bank integrations; upload from the web client and drag-and-drop; currencies other than ILS; automatic splitting of a file with several cards into several sources; storing card numbers or their last digits (never stored, ADR-0007).
 
+**Temporary demo scope (ADR-0027 Amendment 1, Proposed):** the web client gets the import flow (source picker, drag-and-drop upload with the 5,000,000-byte check, preview, confirm/cancel, history) for the 2026-12-23 demo only, on the existing S1-11 API, with no server or contract change and synthetic data only. It takes effect only once Amendment 1 is Accepted; the long-term vision above is unchanged. See `docs/decisions/0027-web-demo-client.md`. Approved by owner, 2026-12-21, relayed by ceo: "Approve a one-line temporary note in Spec 02 §Out of slice 1 and a matching one in Spec 10 §Slice 1."
+
 ### Acceptance criteria (slice 1)
 
 - **AC-02.1** Uploading a synthetic Isracard fixture with a valid `sourceId` returns HTTP 201 with an import in status `previewed`. The response contains the counts (AC-02.19), the rejected rows with reason codes (at most the first 100; `counts.rejected` holds the full number), the date range, and a sample of the first 20 accepted, non-duplicate rows in file order, normalized, equal to the fixture's `*.expected.json` (ADR-0013). The sample has no category (categorization runs at commit).
