@@ -32,6 +32,14 @@ export function useMonthNavigation() {
 
   useEffect(() => {
     if (!data || !dataNav) return;
+    const first = data.firstMonth;
+    const beforeFirst =
+      requested !== undefined &&
+      (first === null ? requested !== currentMonth() : requested < first);
+    if (beforeFirst) {
+      setRequested(undefined);
+      return;
+    }
     if (requested === undefined) setLatest(data.figures.month);
     setLastNav(dataNav);
   }, [data, dataNav, requested]);
