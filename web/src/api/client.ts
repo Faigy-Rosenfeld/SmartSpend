@@ -60,6 +60,28 @@ export function errorMessage(error: unknown): string {
       return error.retryAfterSeconds === undefined
         ? i18n.t("errorRateLimited")
         : i18n.t("errorRateLimitedSeconds", { seconds: error.retryAfterSeconds });
+    case "IMPORT_FILE_TOO_LARGE":
+      return i18n.t("importErrorFileTooLarge");
+    case "IMPORT_TOO_MANY_ROWS":
+      return i18n.t("importErrorTooManyRows");
+    case "IMPORT_UNSUPPORTED_TEMPLATE":
+      return i18n.t("importErrorUnsupportedTemplate");
+    case "IMPORT_MACRO_ENABLED_FILE":
+      return i18n.t("importErrorMacroFile");
+    case "IMPORT_FILE_UNREADABLE":
+      return i18n.t("importErrorFileUnreadable");
+    case "IMPORT_SOURCE_NOT_FOUND":
+      return i18n.t("importErrorSourceNotFound");
+    case "IMPORT_SOURCE_NAME_TAKEN":
+      return i18n.t("importErrorSourceNameTaken");
+    case "IMPORT_SOURCE_LIMIT_REACHED":
+      return i18n.t("importErrorSourceLimitReached");
+    case "IMPORT_NOT_FOUND":
+      return i18n.t("importErrorNotFound");
+    case "IMPORT_NOT_PENDING":
+      return i18n.t("importErrorNotPending");
+    case "IMPORT_EXPIRED":
+      return i18n.t("importErrorExpired");
     case "INTERNAL_ERROR":
       return i18n.t("errorInternal");
     case "SERVICE_UNAVAILABLE":
@@ -106,14 +128,15 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   const sentToken = token;
   const headers: Record<string, string> = { Accept: "application/json" };
   if (sentToken !== null) headers.Authorization = `Bearer ${sentToken}`;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
 
   let response: Response;
   try {
     response = await fetch(`/api/v1${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: isForm ? body : body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, GENERIC_CODE, [], "Network error");
