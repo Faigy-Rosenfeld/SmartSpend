@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 import { errorMessage } from "../api/client";
 import { formatMonth } from "../format";
-import { useSession } from "../session";
+import { Shell } from "../layout/Shell";
 import { CategoryChart } from "./CategoryChart";
 import styles from "./DashboardScreen.module.css";
 import type { AmountText, CategoryRow, MonthFigures } from "./figures";
@@ -119,7 +118,6 @@ function Body({ figures }: { figures: MonthFigures }) {
 
 export function DashboardScreen() {
   const { t } = useTranslation();
-  const { logout } = useSession();
   const { query, nav, shownMonth, previous, next } = useMonthNavigation();
   const { data, error, isLoading, refetch } = query;
   const header = (month: string | null, disabled: boolean) =>
@@ -175,23 +173,5 @@ export function DashboardScreen() {
     );
   }
 
-  return (
-    <main dir="rtl" className={styles.shell}>
-      <header className={styles.topBar}>
-        <div className={styles.topBarInner}>
-          <span className={styles.wordmark}>{t("appName")}</span>
-          <div className={styles.topBarActions}>
-            <Link to="/import">{t("importLink")}</Link>
-            <button type="button" onClick={() => void logout()}>
-              {t("logoutButton")}
-            </button>
-          </div>
-        </div>
-      </header>
-      <div className={styles.page}>
-        <h1 className={styles.title}>{t("dashboardTitle")}</h1>
-        {content}
-      </div>
-    </main>
-  );
+  return <Shell title={t("dashboardTitle")}>{content}</Shell>;
 }

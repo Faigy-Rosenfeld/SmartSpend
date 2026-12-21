@@ -63,6 +63,7 @@ describe("web styling", () => {
       tsxFiles.find((f) => f.path.replace(/\\/g, "/").endsWith(name))!.text;
     expect(text("auth/AuthForm.tsx")).toContain('"./AuthForm.module.css"');
     expect(text("dashboard/DashboardScreen.tsx")).toContain('"./DashboardScreen.module.css"');
+    expect(text("layout/Shell.tsx")).toContain('"./Shell.module.css"');
     expect(text("dashboard/CategoryChart.tsx")).toContain('"./CategoryChart.module.css"');
     expect(text("main.tsx").match(/global\.css/g)).toHaveLength(1);
   });
@@ -150,9 +151,10 @@ describe("web styling (owner request 2026-12-21)", () => {
   });
 
   it("AC-4: the dashboard content sits in a centered container of at most 960px", () => {
+    const shell = css("Shell.module.css");
     const dashboard = css("DashboardScreen.module.css");
-    expect(dashboard).toMatch(/\.page\s*{[^}]*max-inline-size:\s*960px/);
-    expect(dashboard).toMatch(/\.page\s*{[^}]*margin-inline:\s*auto/);
+    expect(shell).toMatch(/\.page\s*{[^}]*max-inline-size:\s*960px/);
+    expect(shell).toMatch(/\.page\s*{[^}]*margin-inline:\s*auto/);
     expect(dashboard).toMatch(/\.arrow\s*{[^}]*inline-size:\s*var\(--space-5\)/);
     expect(global).toContain("--space-5: 40px;");
   });
