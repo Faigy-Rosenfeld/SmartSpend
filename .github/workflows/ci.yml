@@ -24,6 +24,21 @@ jobs:
       - run: npm run build
       - run: npm run contract:lint
 
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck -w web
+      - run: npm test -w web
+      - run: npm run build -w web
+      - name: API types are up to date with api/openapi.yaml
+        run: npm run check:types -w web
+
   gitleaks:
     runs-on: ubuntu-latest
     env:
