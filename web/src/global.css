@@ -36,6 +36,8 @@
 
   /* One soft shadow with a zero horizontal offset, so it looks the same in RTL */
   --shadow-card: 0 1px 2px rgb(29 27 32 / 0.06), 0 8px 24px rgb(29 27 32 / 0.08);
+  --shadow-button: 0 1px 2px rgb(29 27 32 / 0.2);
+  --shadow-button-hover: 0 2px 6px rgb(29 27 32 / 0.25);
 
   /* Type scale */
   --font-family: "Segoe UI", Heebo, system-ui, -apple-system, Roboto, Arial, sans-serif;
