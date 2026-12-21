@@ -31,3 +31,38 @@ export function shiftMonth(month: string, delta: number): string {
   const shifted = new Date(Date.UTC(year!, number! - 1 + delta, 1));
   return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, "0")}`;
 }
+
+export function formatDateOnly(value: string): string {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC" }).format(
+    new Date(Date.UTC(year!, month! - 1, day)),
+  );
+}
+
+export function formatDateTime(value: string): string {
+  return new Intl.DateTimeFormat(LOCALE, { dateStyle: "short", timeStyle: "short" }).format(
+    new Date(value),
+  );
+}
+
+const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+export function currentMonth(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Jerusalem",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(now);
+  const part = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `${part("year")}-${part("month")}`;
+}
+
+export function pastOrCurrentMonth(value: string | null): string | undefined {
+  return value !== null && MONTH_PATTERN.test(value) && value <= currentMonth() ? value : undefined;
+}
+
+export function dashboardMonthOf(dateRange: { to: string } | null): string {
+  const current = currentMonth();
+  const month = dateRange?.to.slice(0, 7) ?? current;
+  return month > current ? current : month;
+}
