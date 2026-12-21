@@ -76,7 +76,7 @@ describe("AC-4 dashboard layout", () => {
   it("has the wordmark and logout in the top bar and the h1 in the content", async () => {
     await openDashboard(DASHBOARD);
     const logout = button(he.logoutButton);
-    const bar = logout.parentElement!;
+    const bar = logout.closest("header")!;
     expect(within(bar).getByText(he.appName)).toBeTruthy();
     expect(within(bar).queryByRole("heading")).toBeNull();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);

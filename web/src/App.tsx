@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthForm } from "./auth/AuthForm";
 import { DashboardScreen } from "./dashboard/DashboardScreen";
+import { ImportScreen } from "./importing/ImportScreen";
 import { SessionProvider, useSession } from "./session";
 
 function Protected({ children }: { children: ReactNode }) {
@@ -45,6 +46,14 @@ export function AppRoutes() {
           element={
             <Protected>
               <DashboardScreen />
+            </Protected>
+          }
+        />
+        <Route
+          path="/import"
+          element={
+            <Protected>
+              <ImportScreen />
             </Protected>
           }
         />
