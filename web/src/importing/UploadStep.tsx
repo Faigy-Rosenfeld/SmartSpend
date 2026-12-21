@@ -1,6 +1,7 @@
 import { useRef, useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, errorMessage } from "../api/client";
+import i18n from "../i18n";
 import { MAX_FILE_BYTES, useUploadImport, type ImportDetail } from "../api/imports";
 import styles from "./ImportScreen.module.css";
 
@@ -10,11 +11,11 @@ interface Props {
   onPreview: (detail: ImportDetail) => void;
 }
 
-function uploadErrorMessage(error: unknown, t: (key: string, options?: object) => string): string {
+function uploadErrorMessage(error: unknown): string {
   if (error instanceof ApiError && error.code === "RATE_LIMITED") {
     return error.retryAfterSeconds === undefined
-      ? t("importErrorRateLimited")
-      : t("importErrorRateLimitedSeconds", { seconds: error.retryAfterSeconds });
+      ? i18n.t("importErrorRateLimited")
+      : i18n.t("importErrorRateLimitedSeconds", { seconds: error.retryAfterSeconds });
   }
   return errorMessage(error);
 }
@@ -41,7 +42,7 @@ export function UploadStep({ sourceId, onBack, onPreview }: Props) {
 
   const message = tooLarge
     ? t("importErrorFileTooLarge")
-    : upload.error && uploadErrorMessage(upload.error, t);
+    : upload.error && uploadErrorMessage(upload.error);
   return (
     <section className={styles.card}>
       <button
