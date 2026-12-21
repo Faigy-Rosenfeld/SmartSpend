@@ -1,5 +1,7 @@
-/* Material 3 baseline light colors: the lightColorScheme() defaults of the Compose material3
-   library that Android Theme.kt uses unchanged. Light only (no dark mode in the web demo). */
+/* The one global tokens file. Material 3 baseline light colors = the lightColorScheme() defaults of
+   the Compose material3 library that Android Theme.kt uses unchanged (checked in material3 1.4.0).
+   Light only (no dark mode in the web demo). Everything else is a CSS module that uses these tokens.
+   Nothing is loaded from the internet: a system font stack only (Heebo is only named, used if installed). */
 :root {
   --primary: #6750a4;
   --on-primary: #ffffff;
@@ -12,10 +14,44 @@
   --on-background: #1d1b20;
   --surface: #fef7ff;
   --on-surface: #1d1b20;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f7f2fa;
   --surface-variant: #e7e0ec;
   --on-surface-variant: #49454f;
   --outline: #79747e;
   --outline-variant: #cac4d0;
+
+  /* Spacing: an 8px scale */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  /* One soft shadow with a zero horizontal offset, so it looks the same in RTL */
+  --shadow-card: 0 1px 2px rgb(29 27 32 / 0.06), 0 8px 24px rgb(29 27 32 / 0.08);
+
+  /* Type scale */
+  --font-family: "Segoe UI", Heebo, system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.5rem;
+  --font-size-xxl: 1.75rem;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+
+  /* State layers (hover and pressed) mixed into the base color */
+  --state-hover: 8%;
+  --state-pressed: 12%;
+  --focus-ring: 3px;
 }
 
 *,
@@ -28,13 +64,8 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--on-background);
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    Arial,
-    sans-serif;
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
   line-height: 1.5;
 }
 
@@ -42,38 +73,96 @@ h1,
 h2,
 h3 {
   margin-block: 0;
+  line-height: 1.3;
 }
 
+/* Secondary button (logout, month arrows, retry); a module class makes it primary or compact. */
 button {
   font: inherit;
-  min-block-size: 40px;
-  padding-inline: 16px;
+  font-weight: var(--font-weight-medium);
+  min-block-size: var(--space-5);
+  padding-inline: var(--space-2);
   border: 1px solid var(--outline);
-  border-radius: 20px;
-  background: var(--surface);
+  border-radius: var(--radius-full);
+  background: var(--surface-container-lowest);
   color: var(--primary);
   cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+button:hover:not(:disabled) {
+  background: color-mix(
+    in srgb,
+    var(--primary) var(--state-hover),
+    var(--surface-container-lowest)
+  );
+}
+
+button:active:not(:disabled) {
+  background: color-mix(
+    in srgb,
+    var(--primary) var(--state-pressed),
+    var(--surface-container-lowest)
+  );
+}
+
+button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 button:disabled {
   opacity: 0.38;
-  cursor: default;
+  cursor: not-allowed;
 }
 
 input {
   font: inherit;
-  min-block-size: 40px;
-  padding-inline: 12px;
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding-inline: var(--space-2);
   border: 1px solid var(--outline);
-  border-radius: 4px;
-  background: var(--surface);
+  border-radius: var(--radius-sm);
+  background: var(--surface-container-lowest);
   color: var(--on-surface);
+  transition:
+    border-color 120ms ease,
+    outline-color 120ms ease;
+}
+
+input:hover:not(:disabled) {
+  border-color: var(--on-surface);
+}
+
+input:focus-visible {
+  border-color: var(--primary);
+  outline: var(--focus-ring) solid color-mix(in srgb, var(--primary) 30%, transparent);
+  outline-offset: 0;
+}
+
+input:disabled {
+  background: var(--surface-variant);
+  color: var(--on-surface-variant);
+  cursor: not-allowed;
 }
 
 input[aria-invalid="true"] {
   border-color: var(--error);
 }
 
+input[aria-invalid="true"]:focus-visible {
+  outline-color: color-mix(in srgb, var(--error) 30%, transparent);
+}
+
 a {
   color: var(--primary);
+  font-weight: var(--font-weight-medium);
+}
+
+a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
