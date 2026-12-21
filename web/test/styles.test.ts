@@ -20,10 +20,12 @@ const tsxFiles = filesUnder(srcDir, /\.tsx$/).map((path) => ({
   path,
   text: readFileSync(path, "utf8"),
 }));
+const css = (name: string) => cssFiles.find((f) => f.path.replace(/\\/g, "/").endsWith(name))!.text;
 const global = cssFiles.find((f) => f.path.replace(/\\/g, "/").endsWith("src/global.css"))!.text;
 
 // Material 3 baseline light scheme = lightColorScheme() of the Compose material3 library
-// (ColorLightTokens, checked against the library jar).
+// (ColorLightTokens, checked against the library jar; surface-container-lowest = Neutral100,
+// surface-container-low = Neutral96).
 const BASELINE: Record<string, string> = {
   primary: "#6750a4",
   "on-primary": "#ffffff",
@@ -36,6 +38,8 @@ const BASELINE: Record<string, string> = {
   "on-background": "#1d1b20",
   surface: "#fef7ff",
   "on-surface": "#1d1b20",
+  "surface-container-lowest": "#ffffff",
+  "surface-container-low": "#f7f2fa",
   "surface-variant": "#e7e0ec",
   "on-surface-variant": "#49454f",
   outline: "#79747e",
@@ -81,5 +85,104 @@ describe("web styling", () => {
         path: f.path,
         hit: undefined,
       });
+  });
+});
+
+describe("web styling (owner request 2026-12-21)", () => {
+  it("AC-12: global.css has the spacing, radius, shadow and type tokens", () => {
+    for (const token of [
+      "--space-1: 8px;",
+      "--space-2: 16px;",
+      "--space-3: 24px;",
+      "--space-4: 32px;",
+      "--radius-sm: 8px;",
+      "--radius-md: 12px;",
+      "--radius-lg: 16px;",
+      "--font-size-sm:",
+      "--font-size-xl:",
+      "--font-weight-bold:",
+    ]) {
+      expect(global).toContain(token);
+    }
+    expect(/--shadow-card:\s*0 /.test(global)).toBe(true);
+  });
+
+  it("AC-12: the font is a system stack and nothing is loaded from the internet", () => {
+    const stack = /--font-family:\s*([^;]+);/.exec(global)![1]!;
+    expect(stack).toContain('"Segoe UI"');
+    expect(stack).toContain("Heebo");
+    expect(stack).toContain("system-ui");
+    expect(global).toMatch(/font-family:\s*var\(--font-family\)/);
+    for (const f of cssFiles) {
+      expect({
+        path: f.path,
+        hit: /@font-face|@import|https?:|\/\/[a-z]|url\s*\(/i.exec(f.text),
+      }).toEqual({
+        path: f.path,
+        hit: null,
+      });
+    }
+    const html = readFileSync(resolve(process.cwd(), "index.html"), "utf8");
+    expect(html).not.toMatch(/<link|https?:\/\/|@import/i);
+  });
+
+  it("AC-12: module CSS uses the tokens, no hex color", () => {
+    for (const f of cssFiles.filter((c) => c.path.endsWith(".module.css")))
+      expect({ path: f.path, hit: /#[0-9a-fA-F]{3,8}\b/.exec(f.text)?.[0] }).toEqual({
+        path: f.path,
+        hit: undefined,
+      });
+  });
+
+  it("AC-3: the auth card is centered, 420px, 16px radius, bordered, shadowed on a tinted page", () => {
+    const auth = css("AuthForm.module.css");
+    expect(auth).toMatch(/\.card\s*{[^}]*max-inline-size:\s*420px/);
+    expect(auth).toMatch(/\.card\s*{[^}]*inline-size:\s*100%/);
+    expect(auth).toMatch(/\.card\s*{[^}]*border:\s*1px solid var\(--outline-variant\)/);
+    expect(auth).toMatch(/\.card\s*{[^}]*border-radius:\s*var\(--radius-lg\)/);
+    expect(auth).toMatch(/\.card\s*{[^}]*box-shadow:\s*var\(--shadow-card\)/);
+    expect(auth).toMatch(/\.card\s*{[^}]*background:\s*var\(--surface-container-lowest\)/);
+    expect(auth).toMatch(/\.page\s*{[^}]*background:\s*var\(--surface-container-low\)/);
+    expect(auth).toMatch(/\.page\s*{[^}]*justify-content:\s*center/);
+  });
+
+  it("AC-4: the dashboard content sits in a centered container of at most 960px", () => {
+    const dashboard = css("DashboardScreen.module.css");
+    expect(dashboard).toMatch(/\.page\s*{[^}]*max-inline-size:\s*960px/);
+    expect(dashboard).toMatch(/\.page\s*{[^}]*margin-inline:\s*auto/);
+    expect(dashboard).toMatch(/\.arrow\s*{[^}]*inline-size:\s*var\(--space-5\)/);
+    expect(global).toContain("--space-5: 40px;");
+  });
+
+  it("AC-14: the password toggle sits inside the input at the inline end", () => {
+    const auth = css("AuthForm.module.css");
+    expect(auth).toMatch(/\.toggle\s*{[^}]*position:\s*absolute/);
+    expect(auth).toMatch(/\.toggle\s*{[^}]*inset-inline-end:/);
+    expect(auth).toMatch(/\.inputWrap input\s*{[^}]*padding-inline-end:/);
+  });
+
+  it("AC-15: buttons and inputs have hover, active, focus and disabled states", () => {
+    const auth = css("AuthForm.module.css");
+    for (const state of [":hover", ":active", ":focus-visible", ":disabled"])
+      expect(auth).toContain(`.submit${state}`);
+    for (const state of [":hover", ":active", ":focus-visible", ":disabled"])
+      expect(global).toContain(`button${state}`);
+    for (const state of [":hover", ":focus-visible", ":disabled"])
+      expect(global).toContain(`input${state}`);
+    expect(global).toContain('input[aria-invalid="true"]');
+    for (const f of cssFiles) expect(f.text).not.toMatch(/outline:\s*(?:none|0)\b/);
+  });
+
+  it("AC-16: the credit badge is a subtle pill from the variant tokens", () => {
+    const dashboard = css("DashboardScreen.module.css");
+    expect(dashboard).toMatch(/\.badge\s*{[^}]*background:\s*var\(--surface-variant\)/);
+    expect(dashboard).toMatch(/\.badge\s*{[^}]*color:\s*var\(--on-surface-variant\)/);
+    expect(dashboard).toMatch(/\.badge\s*{[^}]*border-radius:\s*var\(--radius-full\)/);
+  });
+
+  it("AC-17: the empty and error state card centers its content", () => {
+    const dashboard = css("DashboardScreen.module.css");
+    expect(dashboard).toMatch(/\.stateCard\s*{[^}]*text-align:\s*center/);
+    expect(dashboard).toMatch(/\.stateCard\s*{[^}]*align-items:\s*center/);
   });
 });
