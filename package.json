@@ -2,7 +2,8 @@
   "name": "smartspend",
   "private": true,
   "workspaces": [
-    "server"
+    "server",
+    "web"
   ],
   "engines": {
     "node": ">=22.13"
