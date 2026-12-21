@@ -1,82 +1,20 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearToken, setToken } from "../src/api/client";
+import { formatDateTime } from "../src/format";
 import { he } from "../src/i18n/he";
 import { apiError, button, currentPath, fetchMock, json, renderAt, settle } from "./helpers";
-
-const SOURCE = {
-  id: "s1",
-  name: "Card A",
-  provider: "isracard",
-  createdAt: "2026-01-01T00:00:00Z",
-};
-
-const detail = (overrides: Record<string, unknown> = {}) => ({
-  id: "i1",
-  sourceId: "s1",
-  status: "previewed",
-  createdAt: "2026-12-01T10:00:00.000Z",
-  expiresAt: "2026-12-02T10:00:00.000Z",
-  dateRange: { from: "2026-11-02", to: "2026-11-20" },
-  counts: { totalRows: 6, accepted: 3, rejected: 2, duplicates: 1, imported: 0 },
-  rejectedRows: [
-    { rowNumber: 7, reason: "ROW_INVALID_DATE" },
-    { rowNumber: 9, reason: "ROW_INVALID_DATE" },
-  ],
-  sample: [
-    {
-      transactionDate: "2026-11-02",
-      description: "<b>Synthetic Shop</b>",
-      amountMinor: -4590,
-      currency: "ILS",
-      isDuplicate: false,
-    },
-    {
-      transactionDate: "2026-11-03",
-      description: "Synthetic Refund",
-      amountMinor: 1200,
-      currency: "ILS",
-      isDuplicate: false,
-    },
-  ],
-  ...overrides,
-});
-
-type Route = (init: RequestInit) => Response | Promise<Response>;
-
-function serve(routes: Record<string, Route>) {
-  fetchMock.mockImplementation((url: string, init: RequestInit) => {
-    const key = `${init.method} ${url.replace("/api/v1", "")}`;
-    const route = routes[key];
-    if (!route) throw new Error(`unexpected ${key}`);
-    return Promise.resolve(route(init));
-  });
-}
-
-const sources =
-  (items: unknown[] = [SOURCE]) =>
-  () =>
-    json(200, { items });
-
-const fileOf = (size: number, name = "synthetic.xlsx") => {
-  const file = new File(["x"], name);
-  Object.defineProperty(file, "size", { value: size });
-  return file;
-};
-
-async function toUploadStep() {
-  renderAt("/import");
-  fireEvent.click(await screen.findByLabelText("Card A"));
-  fireEvent.click(button(he.importNextButton));
-}
-
-const posts = () =>
-  fetchMock.mock.calls.filter((call) => (call[1] as RequestInit).method === "POST");
-
-const pick = (file: File) =>
-  settle(() => {
-    fireEvent.change(screen.getByLabelText(he.importPickFile), { target: { files: [file] } });
-  });
+import {
+  SOURCE,
+  detail,
+  fileOf,
+  pick,
+  posts,
+  serve,
+  sources,
+  toPreview,
+  toUploadStep,
+} from "./importHelpers";
 
 beforeEach(() => {
   vi.unstubAllGlobals();
@@ -233,20 +171,6 @@ describe("upload", () => {
   });
 });
 
-async function toPreview(
-  overrides: Record<string, unknown> = {},
-  extra: Record<string, Route> = {},
-) {
-  serve({
-    "GET /import-sources": sources(),
-    "POST /imports": () => json(201, detail(overrides)),
-    ...extra,
-  });
-  await toUploadStep();
-  await pick(fileOf(100));
-  await screen.findByRole("heading", { name: he.importPreviewTitle });
-}
-
 describe("preview", () => {
   it("shows counters equal to the response and the date range", async () => {
     await toPreview();
@@ -284,22 +208,19 @@ describe("preview", () => {
 
   it("shows when the preview expires", async () => {
     await toPreview();
-    const expected = new Intl.DateTimeFormat("he-IL", {
-      dateStyle: "short",
-      timeStyle: "short",
-    }).format(new Date("2026-12-02T10:00:00.000Z"));
+    const expected = formatDateTime("2026-12-02T10:00:00.000Z");
     expect(screen.getByText(/התצוגה המקדימה תפוג ב-/).textContent).toBe(
       he.importExpiresAt.replace("{{when}}", expected),
     );
   });
 
-  it("confirms with a plain confirmation", async () => {
+  it("confirms by calling commit and leaving the preview", async () => {
     await toPreview(
       {},
       { "POST /imports/i1/commit": () => json(200, detail({ status: "completed" })) },
     );
     await settle(() => fireEvent.click(button(he.importConfirm)));
-    expect((await screen.findByRole("status")).textContent).toBe(he.importCompleted);
+    await screen.findByRole("heading", { name: he.importCompleted });
     expect(fetchMock.mock.calls.some((c) => String(c[0]).endsWith("/imports/i1/commit"))).toBe(
       true,
     );

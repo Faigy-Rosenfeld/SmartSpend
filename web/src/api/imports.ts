@@ -1,15 +1,18 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { request } from "./client";
 import type { components } from "./schema";
 
 export type ImportSource = components["schemas"]["ImportSource"];
 export type ImportDetail = components["schemas"]["ImportDetail"];
+export type ImportPage = components["schemas"]["ImportPage"];
+export type ImportSummary = components["schemas"]["ImportSummary"];
 export type ImportSampleRow = components["schemas"]["ImportSampleRow"];
 export type RowReason = components["schemas"]["RowReason"];
 
 export const MAX_FILE_BYTES = 5_000_000;
 
 const SOURCES_KEY = ["import-sources"];
+const IMPORTS_KEY = ["imports"];
 
 export function useImportSources() {
   return useQuery({
@@ -49,5 +52,27 @@ export function useCommitImport() {
 export function useCancelImport() {
   return useMutation({
     mutationFn: (id: string) => request<ImportDetail>("DELETE", `/imports/${id}`),
+  });
+}
+
+export function useImportHistory() {
+  return useInfiniteQuery({
+    queryKey: [...IMPORTS_KEY, "history"],
+    queryFn: ({ pageParam }) =>
+      request<ImportPage>(
+        "GET",
+        pageParam ? `/imports?cursor=${encodeURIComponent(pageParam)}` : "/imports",
+      ),
+    initialPageParam: "",
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    retry: false,
+  });
+}
+
+export function useImportDetail(id: string) {
+  return useQuery({
+    queryKey: [...IMPORTS_KEY, id],
+    queryFn: () => request<ImportDetail>("GET", `/imports/${encodeURIComponent(id)}`),
+    retry: false,
   });
 }
