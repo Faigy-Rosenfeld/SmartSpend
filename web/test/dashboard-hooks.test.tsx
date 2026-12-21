@@ -101,11 +101,11 @@ describe("AC-A4 hook states", () => {
     await waitFor(() => expect(result.current.data?.firstMonth).toBe("2026-09"));
   });
 
-  it("gives the same error on a network failure", async () => {
+  it("gives the network error text on a network failure", async () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
     const { result } = renderHook(() => useDashboard("2026-11"), { wrapper: wrapper().Wrapper });
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(errorMessage(result.current.error)).toBe(he.errorGeneric);
+    expect(errorMessage(result.current.error)).toBe(he.errorNetwork);
   });
 });
 
