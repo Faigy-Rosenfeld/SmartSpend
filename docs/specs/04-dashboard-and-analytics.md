@@ -24,6 +24,8 @@ Sources: ADR-0009 (calculation rules; the refund rule is replaced by ADR-0016 §
 
 Week-over-week comparison; custom date range and arbitrary period comparison; time-series chart (B8); drill-down from a category to its transactions; text summaries of charts and accessibility improvements beyond standard Android behaviour plus the content descriptions above (B9); AI insights (they stay in the slice-2 epic, Q22); multiple currencies; PDF reports (Mini-Spec 07); the web dashboard and Android/web parity.
 
+**Temporary demo scope (ADR-0027):** a web dashboard is built for the 2026-12-23 demo only, with the same display scope as the Android S1-21 demo scope: a chart of spending categories only, the credit label, and previous/next month arrows. It uses the same `GET /api/v1/dashboard` endpoint, and has no previous-month comparison, no transfers line and no month picker. See `docs/decisions/0027-web-demo-client.md`. Approved by owner, 2026-12-21, relayed by ceo: "Add ADR-0027, a short note in Spec 10 and Spec 04, the backlog rows and the ADR index row. Reviewer is Odelia. Do not merge."
+
 ### Acceptance criteria (slice 1)
 
 - **AC-04.1** For the month-picker month, `GET` of the dashboard returns total income, total expenses, net cash flow (income minus expenses), and per-category totals, as integer agorot with currency `ILS`. Request: `GET /api/v1/dashboard?month=YYYY-MM` (ADR-0012); `month` is optional and defaults to the current month in `Asia/Jerusalem`; a malformed month returns HTTP 400 `VALIDATION_FAILED`. The response also holds the previous month's figures (AC-04.7) and the transfers total (AC-04.5).
