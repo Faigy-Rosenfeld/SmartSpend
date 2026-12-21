@@ -1,4 +1,5 @@
 import type { components } from "../api/schema";
+import { formatIls, LOCALE } from "../format";
 import { he } from "../i18n/he";
 
 type DashboardMonth = components["schemas"]["DashboardMonth"];
@@ -27,13 +28,6 @@ export interface MonthFigures {
   isEmpty: boolean;
 }
 
-export function formatIls(amountMinor: number): string {
-  const sign = amountMinor < 0 ? "-" : "";
-  const absolute = Math.abs(amountMinor);
-  const agorot = String(absolute % 100).padStart(2, "0");
-  return `‎${sign}₪${Math.floor(absolute / 100)}.${agorot}`;
-}
-
 const creditAware = (amountMinor: number): AmountText => ({
   text: formatIls(Math.abs(amountMinor)),
   credit: amountMinor < 0,
@@ -52,7 +46,7 @@ export function categoryLabel(categoryId: string, categories: Category[]): strin
   return Object.hasOwn(systemNames, categoryId) ? systemNames[categoryId]! : he.categoryUnknown;
 }
 
-const collator = new Intl.Collator("he-IL");
+const collator = new Intl.Collator(LOCALE);
 
 function sortedRows(
   amounts: CategoryAmount[],
