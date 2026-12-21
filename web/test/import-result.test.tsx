@@ -117,6 +117,13 @@ describe("restart after a 409 on confirm", () => {
     await screen.findByRole("alert");
     expect(screen.queryByRole("button", { name: he.importUploadAgain })).toBeNull();
   });
+
+  it("disables confirm while upload again is shown", async () => {
+    await toPreview({}, { "POST /imports/i1/commit": () => apiError(409, "IMPORT_EXPIRED") });
+    await settle(() => fireEvent.click(button(he.importConfirm)));
+    await screen.findByRole("button", { name: he.importUploadAgain });
+    expect(button(he.importConfirm).disabled).toBe(true);
+  });
 });
 
 describe("preview edge cases", () => {
@@ -228,6 +235,14 @@ describe("history", () => {
     expect(screen.queryByRole("button", { name: he.historyLoadMore })).toBeNull();
   });
 
+  it("says there are no new rows for an import without a date range", async () => {
+    serve({ "GET /imports": () => page([summary("i1", { dateRange: null })], null) });
+    renderAt("/import/history");
+    const item = (await screen.findAllByRole("listitem"))[0]!;
+    expect(within(item).getByText(he.importNoAccepted)).toBeTruthy();
+    expect(item.textContent).not.toContain("טווח תאריכים");
+  });
+
   it("shows the empty text when there are no imports", async () => {
     serve({ "GET /imports": () => page([], null) });
     renderAt("/import/history");
@@ -307,6 +322,13 @@ describe("month URL parameter", () => {
       expect(requested()).toEqual(["/api/v1/dashboard"]);
     },
   );
+
+  it("falls back to the current month when the month is before the first month with data", async () => {
+    await openAt("/dashboard?month=2020-01");
+    await waitFor(() =>
+      expect(requested()).toEqual(["/api/v1/dashboard?month=2020-01", "/api/v1/dashboard"]),
+    );
+  });
 
   it("keeps the arrow limits: the next month is not available after the current one", async () => {
     await openAt(`/dashboard?month=${currentMonth()}`);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  currentMonth,
   formatDate,
   formatIls,
   formatMonth,
@@ -36,5 +37,14 @@ describe("AC-B2 month helpers", () => {
     expect(shiftMonth("2026-01", -1)).toBe("2025-12");
     expect(shiftMonth("2025-12", 1)).toBe("2026-01");
     expect(shiftMonth("2026-10", 1)).toBe("2026-11");
+  });
+});
+
+describe("currentMonth uses the Israel month boundary", () => {
+  it.each([
+    ["2026-12-31T21:59:00Z", "2026-12"],
+    ["2026-12-31T22:01:00Z", "2027-01"],
+  ])("%s gives %s", (instant, month) => {
+    expect(currentMonth(new Date(instant))).toBe(month);
   });
 });
