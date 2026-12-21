@@ -20,23 +20,27 @@ function PasswordField(props: {
   return (
     <div className={styles.field}>
       <label htmlFor="password">{t("passwordLabel")}</label>
-      <input
-        id="password"
-        type={visible ? "text" : "password"}
-        autoComplete={props.autoComplete}
-        value={props.value}
-        disabled={props.disabled}
-        aria-invalid={props.error !== undefined}
-        aria-describedby={props.error === undefined ? undefined : "password-error"}
-        onChange={(event) => props.onChange(event.target.value)}
-      />
-      <button
-        type="button"
-        aria-label={t(visible ? "hidePasswordLabel" : "showPasswordLabel")}
-        onClick={() => setVisible(!visible)}
-      >
-        {t(visible ? "hidePasswordText" : "showPasswordText")}
-      </button>
+      <div className={styles.inputWrap}>
+        <input
+          id="password"
+          type={visible ? "text" : "password"}
+          autoComplete={props.autoComplete}
+          value={props.value}
+          disabled={props.disabled}
+          aria-invalid={props.error !== undefined}
+          aria-describedby={props.error === undefined ? undefined : "password-error"}
+          onChange={(event) => props.onChange(event.target.value)}
+        />
+        <button
+          type="button"
+          className={styles.toggle}
+          disabled={props.disabled}
+          aria-label={t(visible ? "hidePasswordLabel" : "showPasswordLabel")}
+          onClick={() => setVisible(!visible)}
+        >
+          {t(visible ? "hidePasswordText" : "showPasswordText")}
+        </button>
+      </div>
       {props.error !== undefined && (
         <p id="password-error" className={styles.error}>
           {props.error}
@@ -109,71 +113,83 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   return (
     <main className={styles.page}>
-      <h1>{t(register ? "registerTitle" : "loginTitle")}</h1>
-      {notice !== null && (
-        <p role="status" className={styles.notice}>
-          {t(notice)}
-        </p>
-      )}
-      <form className={styles.form} onSubmit={(event) => void submit(event)} noValidate>
-        <div className={styles.field}>
-          <label htmlFor="email">{t("emailLabel")}</label>
-          <input
-            id="email"
-            type="email"
-            autoComplete="email"
-            value={email}
-            disabled={pending}
-            aria-invalid={errors.email !== undefined}
-            aria-describedby={errors.email === undefined ? undefined : "email-error"}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-          {errors.email !== undefined && (
-            <p id="email-error" className={styles.error}>
-              {errors.email}
-            </p>
-          )}
+      <div className={styles.card}>
+        <div className={styles.brand}>
+          <p className={styles.wordmark}>{t("appName")}</p>
+          <p className={styles.subtitle}>{t("authSubtitle")}</p>
         </div>
-        <PasswordField
-          autoComplete={register ? "new-password" : "current-password"}
-          value={password}
-          error={errors.password}
-          disabled={pending}
-          onChange={setPassword}
-        />
-        {register && (
+        <h1 className={styles.title}>{t(register ? "registerTitle" : "loginTitle")}</h1>
+        {notice !== null && (
+          <p role="status" className={styles.notice}>
+            {t(notice)}
+          </p>
+        )}
+        <form className={styles.form} onSubmit={(event) => void submit(event)} noValidate>
           <div className={styles.field}>
-            <label htmlFor="displayName">{t("displayNameLabel")}</label>
+            <label htmlFor="email">{t("emailLabel")}</label>
             <input
-              id="displayName"
-              type="text"
-              autoComplete="nickname"
-              value={displayName}
+              id="email"
+              type="email"
+              autoComplete="email"
+              value={email}
               disabled={pending}
-              aria-invalid={errors.displayName !== undefined}
-              aria-describedby={errors.displayName === undefined ? undefined : "displayName-error"}
-              onChange={(event) => setDisplayName(event.target.value)}
+              aria-invalid={errors.email !== undefined}
+              aria-describedby={errors.email === undefined ? undefined : "email-error"}
+              onChange={(event) => setEmail(event.target.value)}
             />
-            {errors.displayName !== undefined && (
-              <p id="displayName-error" className={styles.error}>
-                {errors.displayName}
+            {errors.email !== undefined && (
+              <p id="email-error" className={styles.error}>
+                {errors.email}
               </p>
             )}
           </div>
-        )}
-        {formError !== null && (
-          <p role="alert" className={styles.error}>
-            {formError}
-          </p>
-        )}
-        {pending && <p role="status">{t("loading")}</p>}
-        <button type="submit" className={styles.submit} disabled={pending}>
-          {t(register ? "registerButton" : "loginButton")}
-        </button>
-      </form>
-      <Link to={register ? "/login" : "/register"}>
-        {t(register ? "goToLogin" : "goToRegister")}
-      </Link>
+          <PasswordField
+            autoComplete={register ? "new-password" : "current-password"}
+            value={password}
+            error={errors.password}
+            disabled={pending}
+            onChange={setPassword}
+          />
+          {register && (
+            <div className={styles.field}>
+              <label htmlFor="displayName">{t("displayNameLabel")}</label>
+              <input
+                id="displayName"
+                type="text"
+                autoComplete="nickname"
+                value={displayName}
+                disabled={pending}
+                aria-invalid={errors.displayName !== undefined}
+                aria-describedby={
+                  errors.displayName === undefined ? undefined : "displayName-error"
+                }
+                onChange={(event) => setDisplayName(event.target.value)}
+              />
+              {errors.displayName !== undefined && (
+                <p id="displayName-error" className={styles.error}>
+                  {errors.displayName}
+                </p>
+              )}
+            </div>
+          )}
+          {formError !== null && (
+            <p role="alert" className={styles.error}>
+              {formError}
+            </p>
+          )}
+          {pending && (
+            <p role="status" className={styles.pending}>
+              {t("loading")}
+            </p>
+          )}
+          <button type="submit" className={styles.submit} disabled={pending}>
+            {t(register ? "registerButton" : "loginButton")}
+          </button>
+        </form>
+        <Link className={styles.switch} to={register ? "/login" : "/register"}>
+          {t(register ? "goToLogin" : "goToRegister")}
+        </Link>
+      </div>
     </main>
   );
 }
