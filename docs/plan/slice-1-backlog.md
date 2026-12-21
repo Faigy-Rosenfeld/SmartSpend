@@ -41,7 +41,7 @@ The server cards (Odelia) and the Android cards (Faigy) run in parallel. If one 
 
 Web cut-off (owner rule, ADR-0027): if S1-38 or S1-39 is not merged by Tuesday 2026-12-22 18:00, the demo shows Android only and the web is shown as "in progress". The S1-22 rehearsal is never shortened for the web. If S1-40 is not merged by the same time, the demo shows the web without the S1-40 styling.
 
-**After the demo** (not started before 2026-12-23 unless both owners decide otherwise): S1-15, S1-18, S1-20, S1-23, S1-24, S1-25, S1-26, S1-27, S1-28, S1-29, S1-30, S1-31, S1-33, S1-35, the rest of S1-22 (docs update and retrospective), and the web epics (beyond the S1-37 to S1-39 demo scope of ADR-0027). S1-15 is deferred as a suite only: every card above still enforces and tests its own ownership checks (Spec 09 §5, ADR-0012).
+**After the demo** (not started before 2026-12-23 unless both owners decide otherwise): S1-15, S1-18, S1-20, S1-23, S1-24, S1-25, S1-26, S1-27, S1-28, S1-29, S1-30, S1-31, S1-33, S1-35, the rest of S1-22 (docs update and retrospective), and the web epics (beyond the S1-37 to S1-40 demo scope of ADR-0027). S1-15 is deferred as a suite only: every card above still enforces and tests its own ownership checks (Spec 09 §5, ADR-0012).
 
 **Before the demo, outside the cards:**
 - Real file check: as soon as S1-10's parser can be run locally, an owner runs it on a real Isracard export on her own computer and checks the counts and errors. The real file, its rows and the output never go into the repo, a fixture, a prompt or a card (ADR-0003).
@@ -218,4 +218,4 @@ The **Owner** column above matches the **Owner:** line on each Trello card; the 
 - S1-14 moved from Faigy to Odelia on 2026-12-10 by agreement: it aggregates the transactions collection built in S1-13.
 - S1-21 moved from Faigy to Odelia on 2026-12-20 by owner decision; Faigy (`faigyrosenfeld`) reviews it.
 - Change an owner only by agreement of both partners: update this file in a PR first, then the Trello card.
-- The web client is not in slice 1 (ADR-0011) except the demo cards S1-36 to S1-39 (ADR-0027); the rest is tracked as an EPIC in `Future / Out of Scope`.
+- The web client is not in slice 1 (ADR-0011) except the demo cards S1-36 to S1-40 (ADR-0027); the rest is tracked as an EPIC in `Future / Out of Scope`.
