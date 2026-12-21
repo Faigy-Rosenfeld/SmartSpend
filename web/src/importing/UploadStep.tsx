@@ -1,6 +1,6 @@
-import { useState, type DragEvent } from "react";
+import { useRef, useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { errorMessage } from "../api/client";
+import { ApiError, errorMessage } from "../api/client";
 import { MAX_FILE_BYTES, useUploadImport, type ImportDetail } from "../api/imports";
 import styles from "./ImportScreen.module.css";
 
@@ -10,11 +10,21 @@ interface Props {
   onPreview: (detail: ImportDetail) => void;
 }
 
+function uploadErrorMessage(error: unknown, t: (key: string, options?: object) => string): string {
+  if (error instanceof ApiError && error.code === "RATE_LIMITED") {
+    return error.retryAfterSeconds === undefined
+      ? t("importErrorRateLimited")
+      : t("importErrorRateLimitedSeconds", { seconds: error.retryAfterSeconds });
+  }
+  return errorMessage(error);
+}
+
 export function UploadStep({ sourceId, onBack, onPreview }: Props) {
   const { t } = useTranslation();
   const upload = useUploadImport();
   const [tooLarge, setTooLarge] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
 
   function send(file: File | undefined) {
     if (file === undefined) return;
@@ -29,20 +39,16 @@ export function UploadStep({ sourceId, onBack, onPreview }: Props) {
     send(event.dataTransfer.files[0]);
   }
 
-  function openPicker(event: { currentTarget: HTMLElement }) {
-    event.currentTarget.querySelector("input")?.click();
-  }
-
   const message = tooLarge
     ? t("importErrorFileTooLarge")
-    : upload.error && errorMessage(upload.error);
+    : upload.error && uploadErrorMessage(upload.error, t);
   return (
     <section className={styles.card}>
       <button
         type="button"
         className={dragging ? styles.dropzoneActive : styles.dropzone}
         disabled={upload.isPending}
-        onClick={openPicker}
+        onClick={() => picker.current?.click()}
         onDragOver={(event) => {
           event.preventDefault();
           setDragging(true);
@@ -50,19 +56,19 @@ export function UploadStep({ sourceId, onBack, onPreview }: Props) {
         onDragLeave={() => setDragging(false)}
         onDrop={drop}
       >
-        {upload.isPending ? t("importUploading") : t("importDropHint")}
-        <input
-          type="file"
-          hidden
-          aria-label={t("importPickFile")}
-          accept=".xlsx,.xls"
-          onClick={(event) => event.stopPropagation()}
-          onChange={(event) => {
-            send(event.target.files?.[0]);
-            event.target.value = "";
-          }}
-        />
+        {t("importDropHint")}
       </button>
+      <input
+        ref={picker}
+        type="file"
+        hidden
+        aria-label={t("importPickFile")}
+        accept=".xlsx,.xls"
+        onChange={(event) => {
+          send(event.target.files?.[0]);
+          event.target.value = "";
+        }}
+      />
       {upload.isPending && <p role="status">{t("importUploading")}</p>}
       {message && (
         <p role="alert" className={styles.error}>

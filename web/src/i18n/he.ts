@@ -77,6 +77,9 @@ export const he = {
   importSourceNameTooLong: "השם ארוך מדי. מותרים עד 40 תווים",
   importNextButton: "המשך",
   importDropHint: "גררו לכאן את קובץ האקסל שהורד מישראכרט, בדיוק כפי שהורד, או לחצו לבחירת קובץ",
+  importErrorRateLimited: "הועלו יותר מדי קבצים בשעה האחרונה. נסו שוב מאוחר יותר",
+  importErrorRateLimitedSeconds:
+    "הועלו יותר מדי קבצים בשעה האחרונה. נסו שוב בעוד {{seconds}} שניות",
   importPickFile: "בחירת קובץ",
   importUploading: "מעלים את הקובץ ובודקים אותו…",
   importPreviewTitle: "תצוגה מקדימה",
