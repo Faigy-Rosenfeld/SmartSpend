@@ -34,11 +34,12 @@ Until the demo, the ceo plans and runs only the cards below, in dependency order
 | 12b | S1-37 Web shell | faigyrosenfeld | S1-36 merged |
 | 12c | S1-38 Web register / login / logout | faigyrosenfeld | S1-37 |
 | 12d | S1-39 Web dashboard (PR A: API + mapping, PR B: screen) | odelianakache | S1-37 (PR A may branch from the S1-37 branch) |
+| 12e | S1-40 Web demo styling (global CSS + CSS modules) | faigyrosenfeld | S1-39 |
 | 13 | S1-22, demo part only: demo script and one full rehearsal on the demo machine | both | the cards above |
 
 The server cards (Odelia) and the Android cards (Faigy) run in parallel. If one partner finishes her part first, she may take a card from the other's remaining list by agreement (the Owner line changes here first).
 
-Web cut-off (owner rule, ADR-0027): if S1-38 or S1-39 is not merged by Tuesday 2026-12-22 18:00, the demo shows Android only and the web is shown as "in progress". The S1-22 rehearsal is never shortened for the web.
+Web cut-off (owner rule, ADR-0027): if S1-38 or S1-39 is not merged by Tuesday 2026-12-22 18:00, the demo shows Android only and the web is shown as "in progress". The S1-22 rehearsal is never shortened for the web. If S1-40 is not merged by the same time, the demo shows the web without the S1-40 styling.
 
 **After the demo** (not started before 2026-12-23 unless both owners decide otherwise): S1-15, S1-18, S1-20, S1-23, S1-24, S1-25, S1-26, S1-27, S1-28, S1-29, S1-30, S1-31, S1-33, S1-35, the rest of S1-22 (docs update and retrospective), and the web epics (beyond the S1-37 to S1-39 demo scope of ADR-0027). S1-15 is deferred as a suite only: every card above still enforces and tests its own ownership checks (Spec 09 §5, ADR-0012).
 
@@ -163,6 +164,7 @@ Temporary exception to ADR-0011 for the 2026-12-23 demo: register / login / logo
 | S1-37 | Web shell: `web` workspace (Vite + React + TS), RTL Hebrew, router, i18n (he only), `openapi-typescript` types with a stale check, API client with the error envelope, Vite `/api` proxy, CI job | faigyrosenfeld | `web` | S1-36 | ADR-0005, ADR-0012, ADR-0015, ADR-0027 |
 | S1-38 | Web register / login / logout; token in memory only; protected route to the dashboard; Hebrew messages per error code | faigyrosenfeld | `web` | S1-37 | Spec 01, ADR-0004, ADR-0012, ADR-0027 §2 |
 | S1-39 | Web dashboard: totals, one Recharts chart of spending categories, category list, credit label, previous/next arrows, loading/empty/error + retry | odelianakache | `web` | S1-37 (S1-38 for the manual run) | Spec 04 (S1-21 demo scope), ADR-0009, ADR-0016, ADR-0027 §1 |
+| S1-40 | Web demo styling: global CSS with the Material 3 baseline light colors, CSS modules for login / register / dashboard, RTL-safe logical properties | faigyrosenfeld | `web` | S1-39 | ADR-0005 §Web, ADR-0027, Spec 10 |
 
 **S1-36 (docs only, ~150 lines):** adds ADR-0027 (Proposed → both accept), a short "Temporary demo scope (ADR-0027)" note under Spec 10 §Slice 1 and Spec 04 §Out of slice 1 (one note each, not a rewrite; owner approval of the spec change quoted per Ground Rule 2), the rows above, and ADR index row 0027. No code.
 
@@ -174,6 +176,8 @@ Temporary exception to ADR-0011 for the 2026-12-23 demo: register / login / logo
 - PR A (~250): `GET /dashboard?month=` and `GET /categories` hooks (TanStack Query), mapping to display rows (category names by key, credit rule on spending only, sort by absolute amount) with unit tests ported from the Android mapper tests.
 - PR B (~350): the screen: totals, Recharts bar chart of spending only (RTL: first category on the right, value axis on the right, minus sign on the left), list with "זיכוי", arrows limited by `firstMonth` and the current month, four states. Manual check: same figures as Android for the same user and month.
 - Out of scope: the S1-35 items, import, transactions.
+
+**S1-40 (~200 lines):** one global CSS file with the Material 3 baseline light colors, matching Android's `ui/theme/Theme.kt` (`lightColorScheme` defaults; the chart uses the primary color like Android); CSS modules for the login, register and dashboard pages (spacing, a card for each total, chart color, month header). RTL-safe logical properties only (`margin-inline`, `padding-inline`, `inset-inline`), no left/right. Replaces the inline styles in `DashboardScreen.tsx` and `CategoryChart.tsx`. Demo cut-off: merged by Tuesday 2026-12-22 18:00 (ADR-0027 cut-off rule above). Out of scope: any UI kit or CSS framework, dark mode, per-category colors (ADR-0017, values come in S1-18), new screens or behavior, server or contract changes.
 
 **After the demo (cards not created yet):** web cookie transport + CSRF (contract → server → web, ends ADR-0027 §2); web English + language switch (with S1-26); web import, transactions + correction, categories screen.
 
