@@ -184,7 +184,8 @@ class ImportScreensTest {
         description(R.string.count_rejected, rejected).assertIsDisplayed()
         description(R.string.count_duplicates, duplicates).assertIsDisplayed()
         description(R.string.date_range, "2000-01-03", "2000-01-08").assertIsDisplayed()
-        description(R.string.rejected_row, 12, string(R.string.row_reason_invalid_installment)).assertIsDisplayed()
+        description(R.string.rejected_row, 12, string(R.string.row_reason_invalid_installment)).performScrollTo()
+            .assertIsDisplayed()
         description(R.string.sample_row, "2000-01-03", "חנות לדוגמה", "\u200E-₪40.00").assertExists()
         description(R.string.sample_row, "2000-01-08", "קפה לדוגמה", "\u200E-₪20.00").assertExists()
         assertEquals("expected.json lists two accepted rows", 2, accepted)
@@ -245,14 +246,29 @@ class ImportScreensTest {
         var confirmed = 0
         var cancelled = 0
         flow(preview(), ImportFlowActions(onConfirm = { confirmed++ }, onCancel = { cancelled++ }))
-        description(R.string.confirm_import_button).assertIsEnabled().performScrollTo().performClick()
-        description(R.string.cancel_import_button).assertIsEnabled().performScrollTo().performClick()
+        description(R.string.confirm_import_button).assertIsEnabled().performClick()
+        description(R.string.cancel_import_button).assertIsEnabled().performClick()
         assertEquals(1, confirmed)
         assertEquals(1, cancelled)
         flow(preview(busy = true))
         description(R.string.confirm_import_button).assertIsNotEnabled()
         description(R.string.cancel_import_button).assertIsNotEnabled()
         description(R.string.loading_description).assertIsDisplayed()
+    }
+
+    @Test
+    fun confirmAndCancelStayDisplayedTogetherWithALongListWithoutScrolling() {
+        val detail = ImportFixtures.detail("installment-invalid").let {
+            it.copy(
+                rejectedRows = List(100) { index -> RejectedRow(index + 11, RowReason.ROW_INVALID_DATE) },
+                counts = it.counts.copy(totalRows = 250, rejected = 248, accepted = 2),
+            )
+        }
+        flow(ImportFlowState(step = FlowStep.PREVIEW, detail = detail))
+        description(R.string.confirm_import_button).assertIsDisplayed()
+        description(R.string.cancel_import_button).assertIsDisplayed()
+        description(R.string.rejected_row, 110, string(R.string.row_reason_invalid_date)).assertExists()
+        assertEveryElementIsDescribed()
     }
 
     @Test

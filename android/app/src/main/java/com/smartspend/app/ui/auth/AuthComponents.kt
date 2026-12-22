@@ -42,9 +42,14 @@ internal fun AuthColumn(title: String, content: @Composable ColumnScope.() -> Un
             .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(text = title, style = MaterialTheme.typography.headlineMedium, modifier = withDescription(title))
+        ScreenTitle(title)
         content()
     }
+}
+
+@Composable
+internal fun ScreenTitle(title: String) {
+    Text(text = title, style = MaterialTheme.typography.headlineMedium, modifier = withDescription(title))
 }
 
 @Composable

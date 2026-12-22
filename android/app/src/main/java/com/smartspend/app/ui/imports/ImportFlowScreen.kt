@@ -6,9 +6,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -34,6 +37,7 @@ import com.smartspend.app.ui.auth.AuthTextField
 import com.smartspend.app.ui.auth.LinkButton
 import com.smartspend.app.ui.auth.LoadingIndicator
 import com.smartspend.app.ui.auth.MessageText
+import com.smartspend.app.ui.auth.ScreenTitle
 
 class ImportFlowActions(
     val onSelect: (String) -> Unit = {},
@@ -145,9 +149,13 @@ private fun PreviewStep(state: ImportFlowState, actions: ImportFlowActions) {
     var leaving by rememberSaveable { mutableStateOf(false) }
     // Backing out is not silent: the user must confirm, cancel or stay (AC-02.7). The import stays previewed 24 hours.
     BackHandler(enabled = !state.busy) { leaving = true }
-    AuthColumn(stringResource(R.string.preview_title)) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        ScreenTitle(stringResource(R.string.preview_title))
         state.error?.let { MessageText(it, isError = true) }
-        ImportDetailBody(detail)
+        Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) { ImportDetailBody(detail) }
         if (state.busy) LoadingIndicator()
         ActionButton(stringResource(R.string.confirm_import_button), !state.busy, actions.onConfirm)
         ActionButton(stringResource(R.string.cancel_import_button), !state.busy, actions.onCancel, primary = false)
