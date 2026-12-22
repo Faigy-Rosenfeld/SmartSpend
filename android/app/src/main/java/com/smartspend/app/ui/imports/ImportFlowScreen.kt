@@ -173,9 +173,9 @@ private fun PreviewStep(state: ImportFlowState, actions: ImportFlowActions) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ScreenTitle(stringResource(R.string.preview_title))
+            state.error?.let { MessageText(it, isError = true) }
             ImportDetailBody(detail)
         }
-        state.error?.let { MessageText(it, isError = true) }
         if (state.busy) LoadingIndicator()
         ActionButton(stringResource(R.string.confirm_import_button), !state.busy, actions.onConfirm)
         ActionButton(stringResource(R.string.cancel_import_button), !state.busy, actions.onCancel, primary = false)
