@@ -2,8 +2,6 @@ package com.smartspend.app
 
 import android.view.View
 import androidx.activity.compose.setContent
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertCountEquals
@@ -98,12 +96,12 @@ class AppShellTest {
     @Test
     @Config(qualifiers = "night")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun scaffoldBackgroundIsStandardDarkInNight() = assertEquals(darkColorScheme().background, scaffoldBackground())
+    fun scaffoldBackgroundIsAdr0028DarkInNight() = assertEquals(Color(0xFF030D0A), scaffoldBackground())
 
     @Test
     @Config(qualifiers = "notnight")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun scaffoldBackgroundIsStandardLightInDay() = assertEquals(lightColorScheme().background, scaffoldBackground())
+    fun scaffoldBackgroundIsAdr0028LightInDay() = assertEquals(Color(0xFFF7F8F7), scaffoldBackground())
 
     /** A pixel in the bottom end corner: no text and no top bar there, only the scaffold's own background. */
     private fun scaffoldBackground(): Color {

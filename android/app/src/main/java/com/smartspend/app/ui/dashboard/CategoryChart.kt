@@ -33,6 +33,7 @@ import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.common.component.LineComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
 import com.patrykandpatrick.vico.compose.common.data.ExtraStore
+import com.smartspend.app.ui.theme.AppTheme
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -55,14 +56,14 @@ internal fun CategoryChart(
         }
     }
     val ticks = remember { CartesianValueFormatter { _, value, _ -> chartAxisTick(value) } }
-    val highest = remember(rows) { rows.indices.maxByOrNull { rows[it].amountMinor } }
+    val highest = remember(rows) { highestColumnIndex(rows) }
     val topColumn = rememberLineComponent(
-        fill = Fill(MaterialTheme.colorScheme.primary),
+        fill = Fill(AppTheme.colors.chartTop),
         thickness = COLUMN_THICKNESS,
         shape = COLUMN_SHAPE,
     )
     val otherColumn = rememberLineComponent(
-        fill = Fill(MaterialTheme.colorScheme.secondary),
+        fill = Fill(AppTheme.colors.chartOther),
         thickness = COLUMN_THICKNESS,
         shape = COLUMN_SHAPE,
     )
@@ -109,6 +110,9 @@ private class HighestColumnProvider(
 
     override fun getWidestSeriesColumn(seriesKey: Any, seriesIndex: Int, extraStore: ExtraStore) = top
 }
+
+/** The row with the greatest amountMinor gets the highlighted column; the first one on a tie; null for no rows. */
+internal fun highestColumnIndex(rows: List<CategoryRow>): Int? = rows.indices.maxByOrNull { rows[it].amountMinor }
 
 /** The axis label of a row; a credit row (negative amount) is marked like in the lists (AC-04.20). */
 internal fun chartAxisLabel(row: CategoryRow, creditLabel: String): String =

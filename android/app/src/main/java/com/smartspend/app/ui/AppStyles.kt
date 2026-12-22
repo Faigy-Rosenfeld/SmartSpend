@@ -1,5 +1,6 @@
 package com.smartspend.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,8 +13,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.smartspend.app.ui.imports.described
+import com.smartspend.app.ui.theme.AppTheme
 
 /** The one card style; the main variant is the large highlighted card. Colors come from MaterialTheme only. */
 @Composable
@@ -22,17 +25,20 @@ internal fun AppCard(
     main: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
+    val colors = AppTheme.colors
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(
-            containerColor = if (main) colors.primaryContainer else colors.surfaceVariant,
-            contentColor = if (main) colors.onPrimaryContainer else colors.onSurfaceVariant,
+            containerColor = if (main) Color.Transparent else colors.card,
+            contentColor = if (main) colors.onMainCard else colors.onCard,
         ),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(if (main) 24.dp else 16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (main) Modifier.background(colors.mainCard) else Modifier)
+                .padding(if (main) 24.dp else 16.dp),
         ) { content() }
     }
 }

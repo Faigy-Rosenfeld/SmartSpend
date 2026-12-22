@@ -1,8 +1,6 @@
 package com.smartspend.app
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -31,13 +29,13 @@ class ThemeTest {
 
     @Test
     @Config(qualifiers = "night")
-    fun darkPhoneUsesStandardDarkScheme() {
-        assertEquals(darkColorScheme().background, backgroundInTheme())
+    fun darkPhoneUsesTheAdr0028DarkScheme() {
+        assertEquals(Color(0xFF030D0A), backgroundInTheme())
     }
 
     @Test
     @Config(qualifiers = "notnight")
-    fun lightPhoneUsesStandardLightScheme() {
-        assertEquals(lightColorScheme().background, backgroundInTheme())
+    fun lightPhoneUsesTheAdr0028LightScheme() {
+        assertEquals(Color(0xFFF7F8F7), backgroundInTheme())
     }
 }
