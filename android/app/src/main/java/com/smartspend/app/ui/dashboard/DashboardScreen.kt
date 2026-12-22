@@ -32,6 +32,7 @@ import com.smartspend.app.ui.auth.MessageText
 import com.smartspend.app.ui.categories.CategoryNames
 import com.smartspend.app.ui.imports.DescribedText
 import com.smartspend.app.ui.imports.described
+import com.smartspend.app.ui.theme.AppTheme
 
 @Composable
 fun DashboardScreen(onBack: () -> Unit, viewModel: DashboardViewModel = hiltViewModel()) {
@@ -125,7 +126,11 @@ private fun MonthBody(state: DashboardState.Content) {
 private fun Totals(figures: MonthFigures, credit: String) {
     val expenses = "${stringResource(R.string.dashboard_total_expenses)}: ${figures.totalExpenses.display(credit)}"
     AppCard(main = true, modifier = Modifier.described(expenses)) {
-        Text(stringResource(R.string.dashboard_total_expenses), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.dashboard_total_expenses),
+            style = MaterialTheme.typography.titleMedium,
+            color = AppTheme.colors.onMainCardVariant,
+        )
         Text(figures.totalExpenses.display(credit), style = MaterialTheme.typography.displaySmall)
     }
     SideBySideOrStacked(gap = 12.dp) {

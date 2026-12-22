@@ -132,7 +132,7 @@ internal const val LABEL_SPACING = 1
 internal const val LABEL_MAX_LINES = 3
 private const val LRM = "\u200E"
 private val LABEL_TEXT_SIZE = 11.sp
-private val COLUMN_THICKNESS = 24.dp
+private val COLUMN_THICKNESS = 48.dp
 private val COLUMN_SHAPE = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
-private val COLUMN_SPACING = 64.dp
+private val COLUMN_SPACING = 40.dp
 private const val MINOR_PER_UNIT = 100.0
