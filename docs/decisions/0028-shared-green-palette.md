@@ -1,8 +1,9 @@
 # ADR-0028 — Shared Green Palette for Web and Android
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Accepted-by:** owner, 2026-12-22, relayed by ceo: "I accept ADR-0028" (Faigy Rosenfeld, comment on PR #82, https://github.com/Faigy-Rosenfeld/SmartSpend/pull/82#issuecomment-7943501161); "I accept ADR-0028" (Odelia Nakache, comment on PR #82, https://github.com/Faigy-Rosenfeld/SmartSpend/pull/82#issuecomment-7943511018)
 - **Date:** 2026-12-22
-- **Resolves:** Owner request 2026-12-22 (faigyrosenfeld: shared green palette for the approved look, text must meet WCAG AA) and the owner decisions of 2026-12-22 on the first draft (system light/dark on Android, main-card gradients, derived values, chart columns, dashboard mapping). When Accepted, replaces the "Material 3 baseline colors / `lightColorScheme()` defaults" rule of S1-40 (`docs/plan/slice-1-backlog.md`) and of Android `ui/theme/Theme.kt`. ADR-0011, ADR-0017 and ADR-0027 are not changed.
+- **Resolves:** Owner request 2026-12-22 (faigyrosenfeld: shared green palette for the approved look, text must meet WCAG AA) and the owner decisions of 2026-12-22 on the first draft (system light/dark on Android, main-card gradients, derived values, chart columns, dashboard mapping). Replaces the "Material 3 baseline colors / `lightColorScheme()` defaults" rule of S1-40 (`docs/plan/slice-1-backlog.md`) and of Android `ui/theme/Theme.kt`. ADR-0011, ADR-0017 and ADR-0027 are not changed.
 
 ## Context
 The owners approved a new look: the web is light (background #F7F8F7, white cards, dark green primary, a flat dark green main-total card with subtle shapes), Android has a light and a dark scheme, and the dark scheme has a dark green gradient on the main-total card. Today both clients use the Material 3 baseline purple scheme: `web/src/global.css` copies the `lightColorScheme()` defaults (S1-40 wording "matching Android's Theme.kt lightColorScheme defaults"), `web/test/styles.test.ts` pins those hex values, and Android `Theme.kt` calls `lightColorScheme()` / `darkColorScheme()` with no arguments and follows the phone's light/dark setting. The owner gave five values: primary #1B4D3E, light green #B9F2A1, mint #2DD4A7, web background #F7F8F7, app dark background #030D0A. Two of them fail as text on light backgrounds (see the contrast table), so the decision must say where each value may be used.
@@ -37,9 +38,9 @@ Values marked **(d)** are a *derivation* by the cto from the owner's values; the
 | outline (input borders, 3:1) | #6F7C75 (d) | #8FA39A (d) |
 | outline-variant (dividers, decorative) | #C3CEC7 (d) | #2E3D37 (d) |
 | error / on-error | #B3261E / #FFFFFF (unchanged) | #F2B8B5 / #601410 (Material 3 dark default, unchanged) |
-| chart-bar-1 (highest column) | #1B4D3E | #2DD4A7 (d, open item) |
-| chart-bar-2 (all other columns, pill-bar fills) | #3B806B | #22A884 (d, open item) |
-| chart-track (track behind columns and pill bars) | #B9F2A1 | #2E3D37 (d, open item) |
+| chart-bar-1 (highest column) | #1B4D3E | #2DD4A7 (d) |
+| chart-bar-2 (all other columns, pill-bar fills) | #3B806B | #22A884 (d) |
+| chart-track (track behind columns and pill bars) | #B9F2A1 | #2E3D37 (d) |
 | chart value label | on-surface #14201B | on-surface #E1EBE5 |
 
 - Web stays **light only**: no `prefers-color-scheme` rule (current S1-40 rule, kept).
@@ -64,7 +65,7 @@ Values marked **(d)** are a *derivation* by the cto from the owner's values; the
 - **Mint #2DD4A7 and light green #B9F2A1 are never text, icons or chart bars on light surfaces** (1.2–1.9:1). On light, mint is a fill only (containers, `--accent`), and light green is a container fill (primary-container) and the chart track behind columns and pill bars. Text on them is #1B4D3E or on-surface #14201B.
 - On the dark scheme and on #1B4D3E, mint and light green may be text and graphics, except on the Android dark main card (section 2).
 - Web charts: the highest column uses chart-bar-1 #1B4D3E (equal to `--primary`, so S1-40 AC-5 "the chart color comes from the primary variable" still holds for the highest column), all other columns and the pill-bar fills use chart-bar-2 #3B806B, and the track behind them is chart-track #B9F2A1. Each column carries its value as text, so the two bar colors do not need 3:1 against each other (2.06:1).
-- Android dark chart colors are a cto proposal (open item for odelianakache, Android owner): chart-bar-1 mint #2DD4A7, chart-bar-2 #22A884 (d), chart-track #2E3D37 (d). Light green is not used as a bar here, to follow the owner's rule that light green is only the track. Android light scheme charts use the light column.
+- Android dark chart colors (cto proposal, accepted with this ADR by both owners, including odelianakache, Android owner, on 2026-12-22): chart-bar-1 mint #2DD4A7, chart-bar-2 #22A884 (d), chart-track #2E3D37 (d). Light green is not used as a bar here, to follow the owner's rule that light green is only the track. Android light scheme charts use the light column.
 - Category colors (ADR-0017) are not changed here: the ten names and the system-category table stay as written; S1-18 still picks their hex values and must check them against the surfaces above.
 
 ### 4. What changes once Accepted (no color code in this change)
@@ -196,7 +197,7 @@ Accepted by both owners → this docs PR merged → one card per platform applie
 | #B7C7BF on-surface-variant dark (d) | #1C6F58 end | 3.45 | text | **fails** (not used on this card; use #D8E1DC) |
 | #2DD4A7 mint | #1C6F58 end | 3.20 | text | **fails** (not used on this card; use #A5EDD9) |
 
-### Android dark charts (proposal, open item for odelianakache)
+### Android dark charts (accepted with this ADR on 2026-12-22)
 | Foreground | Background | Ratio | Use | Result |
 |---|---|---|---|---|
 | #2DD4A7 chart-bar-1 dark (d) | #030D0A | 10.40 | graphic 3:1 | pass |
