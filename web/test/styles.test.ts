@@ -231,6 +231,31 @@ describe("web styling (owner request 2026-12-21)", () => {
   });
 });
 
+describe("web styling (S1-42 PR B round 2)", () => {
+  it("radios and checkboxes are 20px, primary accent, and not the full-width text input", () => {
+    expect(global).toMatch(
+      /input\[type="radio"\],\s*input\[type="checkbox"\]\s*{[^}]*inline-size:\s*20px;[^}]*block-size:\s*20px;[^}]*accent-color:\s*var\(--primary\)/,
+    );
+    expect(global).toMatch(/input\[type="radio"\][^{]*{[^}]*min-block-size:\s*0/);
+  });
+
+  it("the source row is a clickable bordered row with hover, selected and focus states", () => {
+    const imports = css("ImportScreen.module.css");
+    expect(imports).toMatch(/\.option\s*{[^}]*cursor:\s*pointer/);
+    expect(imports).toContain(".option:hover");
+    expect(imports).toContain(".option:has(input:checked)");
+    expect(imports).toContain(".option:has(input:focus-visible)");
+  });
+
+  it("the continue button is content width, and full width only in the 720px mobile query", () => {
+    const imports = css("ImportScreen.module.css");
+    expect(imports).toMatch(/\.next\s*{[^}]*align-self:\s*flex-start/);
+    const mobile = /@media \(max-width: 720px\)\s*{([\s\S]*)$/.exec(imports)![1]!;
+    expect(mobile).toMatch(/\.next\s*{[^}]*align-self:\s*stretch/);
+    expect(mobile).toMatch(/\.form\s*{[^}]*flex-direction:\s*column/);
+  });
+});
+
 describe("web styling (S1-42 shared styles)", () => {
   const selectors = (text: string) =>
     [...text.matchAll(/^\.([A-Za-z]+)\s*{/gm)].map((match) => match[1]!);

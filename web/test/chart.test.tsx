@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CategoryChart } from "../src/dashboard/CategoryChart";
 import { axisTick, chartData } from "../src/dashboard/chartData";
 import { toFigures } from "../src/dashboard/figures";
+import { wrapLabel } from "../src/dashboard/wrapLabel";
 import { he } from "../src/i18n/he";
 import "../src/i18n";
 import { CATEGORIES, DASHBOARD, month } from "./fixtures";
@@ -86,6 +87,32 @@ describe("ADR-0028 chart track", () => {
       expect(track.getAttribute("fill")).toBe("var(--chart-track)");
       expect(track.getAttribute("d")).toMatch(/A/);
     }
+  });
+
+  it("softens the track with opacity, keeping the token color", () => {
+    const { container } = render(<CategoryChart rows={spendingRows(MIXED)} />);
+    for (const track of container.querySelectorAll(".recharts-bar-background-rectangle"))
+      expect(track.getAttribute("fill-opacity")).toBe("0.35");
+  });
+});
+
+describe("chart X axis labels", () => {
+  it("wraps short, long and very long names without changing the words", () => {
+    expect(wrapLabel("הכנסות")).toEqual(["הכנסות"]);
+    expect(wrapLabel("קטגוריה לא מוכרת")).toEqual(["קטגוריה לא", "מוכרת"]);
+    expect(wrapLabel("a b c d e f g h i j k l m n")).toEqual(["a b c d e f", "g h i j k l", "m n"]);
+    expect(wrapLabel("x".repeat(25))).toEqual(["x".repeat(11), "x".repeat(11), "xxx"]);
+    expect(wrapLabel("")).toEqual([""]);
+  });
+
+  it("draws the label as tspans centered under the column, with the same text", () => {
+    const { container } = render(<CategoryChart rows={spendingRows(MIXED)} />);
+    const ticks = [...container.querySelectorAll(".recharts-xAxis-tick-labels text")];
+    expect(ticks).toHaveLength(2);
+    for (const tick of ticks) expect(tick.getAttribute("text-anchor")).toBe("middle");
+    const texts = ticks.map((tick) => tick.textContent);
+    expect(texts).toContain(he.categories.shopping);
+    expect(ticks.some((tick) => tick.querySelectorAll("tspan").length >= 2)).toBe(true);
   });
 });
 

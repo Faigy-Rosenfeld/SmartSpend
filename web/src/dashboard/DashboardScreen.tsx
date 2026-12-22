@@ -137,16 +137,19 @@ function Body({ figures }: { figures: MonthFigures }) {
           <Separator />
           <span className={styles.totalAmount}>{figures.totalIncome}</span>
         </p>
-        <p className={`${shared.card} ${styles.total}`}>
-          <span className={styles.totalLabel}>
-            <span className={styles.icon} aria-hidden="true">
-              <NetIcon />
+        <div className={`${shared.card} ${styles.total} ${styles.netTotal}`}>
+          <p className={styles.netInner}>
+            <span className={styles.totalLabel}>
+              <span className={styles.icon} aria-hidden="true">
+                <NetIcon />
+              </span>
+              {t("dashboardNetCashFlow")}
             </span>
-            {t("dashboardNetCashFlow")}
-          </span>
-          <Separator />
-          <span className={styles.totalAmount}>{figures.netCashFlow}</span>
-        </p>
+            <Separator />
+            <span className={styles.totalAmount}>{figures.netCashFlow}</span>
+          </p>
+          <span className={styles.totalHint}>{t("dashboardNetCashFlowHint")}</span>
+        </div>
       </div>
       <CategoryChart rows={figures.spending} />
       <div className={styles.sections}>

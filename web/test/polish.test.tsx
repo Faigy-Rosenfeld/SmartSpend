@@ -110,6 +110,44 @@ describe("S1-42 dashboard", () => {
   });
 });
 
+describe("S1-42 PR B round 2 texts", () => {
+  it("shows the net cash flow hint under its label", async () => {
+    await openDashboard(DASHBOARD.current);
+    const hint = screen.getByText(he.dashboardNetCashFlowHint);
+    expect(hint.textContent).toBe("הכנסות פחות הוצאות");
+    expect(hint.parentElement!.textContent).toContain(he.dashboardNetCashFlow);
+  });
+
+  it("shows the source help always and the continue hint only while no source is selected", async () => {
+    setToken("synthetic-token");
+    serve({ "GET /import-sources": sources() });
+    renderAt("/import");
+    const radio = await screen.findByLabelText<HTMLInputElement>("Card A");
+    expect(screen.getByText(he.importSourceHelp)).toBeTruthy();
+    const next = screen.getByRole("button", { name: he.importNextButton });
+    expect((next as HTMLButtonElement).disabled).toBe(true);
+    const hint = screen.getByText(he.importNextHint);
+    expect(hint.textContent).toBe("כדי להמשיך, יש לבחור מקור.");
+    expect(next.getAttribute("aria-describedby")).toBe(hint.id);
+    fireEvent.click(radio);
+    expect(screen.queryByText(he.importNextHint)).toBeNull();
+    expect((next as HTMLButtonElement).disabled).toBe(false);
+    expect(next.getAttribute("aria-describedby")).toBeNull();
+    expect(screen.getByText(he.importSourceHelp)).toBeTruthy();
+  });
+
+  it("makes the whole source row one label around a radio", async () => {
+    setToken("synthetic-token");
+    serve({ "GET /import-sources": sources() });
+    renderAt("/import");
+    const radio = await screen.findByLabelText<HTMLInputElement>("Card A");
+    const label = radio.closest("label")!;
+    expect(label.firstElementChild).toBe(radio);
+    fireEvent.click(label);
+    expect(radio.checked).toBe(true);
+  });
+});
+
 describe("S1-42 import", () => {
   it("marks the drag state on the drop area and clears it on leave and drop", async () => {
     setToken("synthetic-token");
