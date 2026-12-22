@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -25,6 +24,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.smartspend.app.R
+import com.smartspend.app.ui.PrimaryButton
 
 /** Every element below gets a Hebrew description that TalkBack reads (card scope, Definition of Done). */
 private fun withDescription(text: String, modifier: Modifier = Modifier): Modifier =
@@ -119,9 +119,7 @@ internal fun PasswordField(
 
 @Composable
 internal fun SubmitButton(label: String, busy: Boolean, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = !busy, modifier = withDescription(label, Modifier.fillMaxWidth())) {
-        Text(label)
-    }
+    PrimaryButton(label, onClick, enabled = !busy)
     if (busy) LoadingIndicator()
 }
 

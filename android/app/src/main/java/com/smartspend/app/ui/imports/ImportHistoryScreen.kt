@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,6 +19,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartspend.app.R
 import com.smartspend.app.api.model.ImportSummary
+import com.smartspend.app.ui.AppCard
 import com.smartspend.app.ui.auth.AuthColumn
 import com.smartspend.app.ui.auth.LinkButton
 import com.smartspend.app.ui.auth.LoadingIndicator
@@ -76,11 +76,10 @@ private fun HistoryItem(item: ImportSummary, onOpen: (String) -> Unit) {
         counts.duplicates,
     )
     val openLabel = stringResource(R.string.history_item_open_label)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClickLabel = openLabel) { onOpen(item.id) }
-            .described("$title. $range. $totals"),
+    AppCard(
+        modifier = Modifier.clickable(onClickLabel = openLabel) {
+            onOpen(item.id)
+        }.described("$title. $range. $totals"),
     ) {
         Text(text = title, style = MaterialTheme.typography.titleMedium)
         Text(text = range)
@@ -105,8 +104,10 @@ fun DetailContent(state: DetailState, onRetry: () -> Unit, onBack: () -> Unit) {
         val detail = state.detail
         if (detail == null && state.error == null) LoadingIndicator()
         if (detail != null) {
-            DescribedText(stringResource(R.string.detail_status, stringResource(detail.status.label())))
-            DescribedText(stringResource(R.string.detail_created, detail.createdAt.dateOnly()))
+            AppCard {
+                DescribedText(stringResource(R.string.detail_status, stringResource(detail.status.label())))
+                DescribedText(stringResource(R.string.detail_created, detail.createdAt.dateOnly()))
+            }
             ImportDetailBody(detail)
         }
     }

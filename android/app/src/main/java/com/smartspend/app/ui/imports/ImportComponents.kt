@@ -4,11 +4,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +19,8 @@ import com.smartspend.app.api.model.ImportDetail
 import com.smartspend.app.api.model.ImportSampleRow
 import com.smartspend.app.api.model.ImportStatus
 import com.smartspend.app.ui.AppCard
+import com.smartspend.app.ui.PrimaryButton
+import com.smartspend.app.ui.TonalButton
 
 /** Every element of the flow gets a Hebrew description that TalkBack reads (card scope, Definition of Done). */
 internal fun Modifier.described(text: String): Modifier = semantics(mergeDescendants = true) {
@@ -45,12 +44,7 @@ internal fun SectionTitle(@StringRes title: Int) {
 
 @Composable
 internal fun ActionButton(label: String, enabled: Boolean, onClick: () -> Unit, primary: Boolean = true) {
-    val modifier = Modifier.fillMaxWidth().described(label)
-    if (primary) {
-        Button(onClick = onClick, enabled = enabled, modifier = modifier) { Text(label) }
-    } else {
-        TextButton(onClick = onClick, enabled = enabled, modifier = modifier) { Text(label) }
-    }
+    if (primary) PrimaryButton(label, onClick, enabled) else TonalButton(label, onClick, enabled)
 }
 
 /** The three disjoint preview counts and the total, from the response (AC-02.19). */

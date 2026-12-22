@@ -18,9 +18,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartspend.app.R
+import com.smartspend.app.ui.AppCard
 import com.smartspend.app.ui.PrimaryButton
 import com.smartspend.app.ui.TonalButton
 import com.smartspend.app.ui.auth.LinkButton
+import com.smartspend.app.ui.theme.AppTheme
 
 @Composable
 fun HomeScreen(
@@ -62,12 +64,18 @@ fun HomeContent(
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            text = stringResource(state.titleRes),
-            style = MaterialTheme.typography.headlineLarge,
-            modifier = Modifier.semantics { contentDescription = titleDescription },
-        )
-        Text(text = signedIn, modifier = Modifier.semantics { contentDescription = signedIn })
+        AppCard(main = true) {
+            Text(
+                text = stringResource(state.titleRes),
+                style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.semantics { contentDescription = titleDescription },
+            )
+            Text(
+                text = signedIn,
+                color = AppTheme.colors.onMainCardVariant,
+                modifier = Modifier.semantics { contentDescription = signedIn },
+            )
+        }
         PrimaryButton(importLabel, onImport)
         TonalButton(historyLabel, onHistory)
         TonalButton(dashboardLabel, onDashboard)

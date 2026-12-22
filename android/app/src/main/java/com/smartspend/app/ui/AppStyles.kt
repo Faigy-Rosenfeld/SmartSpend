@@ -44,11 +44,13 @@ internal fun AppCard(
 }
 
 @Composable
-internal fun PrimaryButton(label: String, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = Modifier.fillMaxWidth().described(label)) { Text(label) }
+internal fun PrimaryButton(label: String, onClick: () -> Unit, enabled: Boolean = true) {
+    Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().described(label)) { Text(label) }
 }
 
 @Composable
-internal fun TonalButton(label: String, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick, modifier = Modifier.fillMaxWidth().described(label)) { Text(label) }
+internal fun TonalButton(label: String, onClick: () -> Unit, enabled: Boolean = true) {
+    FilledTonalButton(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().described(label)) {
+        Text(label)
+    }
 }
