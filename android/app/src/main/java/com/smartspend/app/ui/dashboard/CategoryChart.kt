@@ -95,7 +95,10 @@ internal fun CategoryChart(
             ),
             zoomState = rememberVicoZoomState(
                 zoomEnabled = false,
-                initialZoom = Zoom.x(visibleColumns(rows.size).toDouble()),
+                initialZoom = remember(rows.size) {
+                    val k = visibleColumns(rows.size)
+                    Zoom { _, d, b -> columnsZoom(b.width, d.unscalablePadding, d.xSpacing, d.scalablePadding, k) }
+                },
             ),
             modelProducer = modelProducer,
         )
@@ -128,6 +131,15 @@ internal fun chartAxisTick(value: Double): String {
 
 /** At most this many columns fit the width at once, so each label gets room; the chart scrolls for the rest. */
 internal fun visibleColumns(rowCount: Int): Int = rowCount.coerceIn(1, MAX_VISIBLE_COLUMNS)
+
+/** The zoom that fits exactly [columns] whole columns in [width]; the scalable padding is never zero, so one column is safe. */
+internal fun columnsZoom(
+    width: Float,
+    unscalablePadding: Float,
+    xSpacing: Float,
+    scalablePadding: Float,
+    columns: Int,
+): Float = (width - unscalablePadding) / (xSpacing * (columns - 1) + scalablePadding)
 
 internal const val MAX_VISIBLE_COLUMNS = 4
 internal const val LABEL_SPACING = 1
