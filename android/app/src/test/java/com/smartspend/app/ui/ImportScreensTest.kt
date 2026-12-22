@@ -40,6 +40,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** Hebrew RTL Compose tests of the import flow and the history screens (AC-02.18, AC-02.19, AC-02.12, AC-02.16). */
@@ -268,6 +269,25 @@ class ImportScreensTest {
         description(R.string.confirm_import_button).assertIsDisplayed()
         description(R.string.cancel_import_button).assertIsDisplayed()
         description(R.string.rejected_row, 110, string(R.string.row_reason_invalid_date)).assertExists()
+        assertEveryElementIsDescribed()
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land")
+    fun confirmAndCancelStayReachableInLandscapeAtDoubleFontScaleWithALongList() {
+        RuntimeEnvironment.setFontScale(2f)
+        val detail = ImportFixtures.detail("installment-invalid").let {
+            it.copy(
+                rejectedRows = List(100) { index -> RejectedRow(index + 11, RowReason.ROW_INVALID_DATE) },
+                counts = it.counts.copy(totalRows = 250, rejected = 248, accepted = 2),
+            )
+        }
+        flow(ImportFlowState(step = FlowStep.PREVIEW, detail = detail))
+        description(R.string.confirm_import_button).assertIsDisplayed()
+        description(R.string.cancel_import_button).assertIsDisplayed()
+        description(R.string.rejected_row, 110, string(R.string.row_reason_invalid_date))
+            .performScrollTo()
+            .assertIsDisplayed()
         assertEveryElementIsDescribed()
     }
 
