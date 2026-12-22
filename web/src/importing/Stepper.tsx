@@ -10,7 +10,9 @@ export function Stepper({ current }: { current: number }) {
       {STEPS.map((key, index) => (
         <li
           key={key}
-          className={index === current ? styles.stepCurrent : styles.step}
+          className={
+            index === current ? styles.stepCurrent : index < current ? styles.stepDone : styles.step
+          }
           aria-current={index === current ? "step" : undefined}
         >
           <span className={styles.stepNumber}>{index + 1}</span>

@@ -1,0 +1,41 @@
+/* The shared styles: one card, one badge, one error and one primary button, used by every screen.
+   The secondary button is the global `button` rule in global.css. Screens add layout in their own
+   module and never redefine these. */
+.card {
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.badge {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--surface-variant);
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.5;
+}
+
+.error {
+  margin: 0;
+  color: var(--error);
+}
+
+.primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--on-primary) var(--state-hover), var(--primary));
+}
+
+.primary:active:not(:disabled) {
+  background: color-mix(in srgb, var(--on-primary) var(--state-pressed), var(--primary));
+}

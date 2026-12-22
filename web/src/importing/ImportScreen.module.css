@@ -7,6 +7,7 @@
 }
 
 .step,
+.stepDone,
 .stepCurrent {
   flex: 1;
   padding: var(--space-1);
@@ -17,30 +18,44 @@
   color: var(--on-surface-variant);
 }
 
+.stepDone {
+  border-block-end-color: var(--primary);
+}
+
 .stepCurrent {
   border-block-end-color: var(--primary);
   color: var(--primary);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
 }
 
 .stepNumber {
   inline-size: var(--space-3);
   block-size: var(--space-3);
+  flex: none;
   display: grid;
   place-items: center;
   border-radius: 50%;
   background: var(--surface-variant);
 }
 
-.card {
-  padding: var(--space-2);
+.stepDone .stepNumber {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.stepCurrent .stepNumber {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.stack {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-  background: var(--surface-container-lowest);
-  box-shadow: var(--shadow-card);
+}
+
+.historyItem {
+  align-items: flex-start;
 }
 
 .sectionTitle {
@@ -73,16 +88,25 @@
 
 .dropzone,
 .dropzoneActive {
-  min-block-size: 160px;
-  border: 2px dashed var(--outline-variant);
+  min-block-size: 240px;
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  border: 2px dashed var(--outline);
   border-radius: var(--radius-lg);
   background: var(--surface-container-low);
   color: var(--on-surface-variant);
+  font-size: var(--font-size-lg);
 }
 
 .dropzoneActive {
+  border-style: solid;
   border-color: var(--primary);
-  color: var(--primary);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
 }
 
 .counters {
@@ -121,15 +145,6 @@
   border-block-end: 1px solid var(--outline-variant);
 }
 
-.badge {
-  margin-inline-start: var(--space-1);
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-full);
-  background: var(--surface-variant);
-  color: var(--on-surface-variant);
-  font-size: var(--font-size-sm);
-}
-
 .actions {
   display: flex;
   gap: var(--space-1);
@@ -137,15 +152,4 @@
 
 .notice {
   margin: 0;
-}
-
-.error {
-  margin: 0;
-  color: var(--error);
-}
-
-.primary {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--on-primary);
 }
