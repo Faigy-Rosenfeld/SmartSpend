@@ -292,6 +292,26 @@ class ImportScreensTest {
     }
 
     @Test
+    @Config(qualifiers = "w640dp-h360dp-land")
+    fun aLongErrorScrollsWithTheBodyAndKeepsTheButtonsReachableInLandscapeAtDoubleFontScale() {
+        RuntimeEnvironment.setFontScale(2f)
+        val detail = ImportFixtures.detail("installment-invalid").let {
+            it.copy(
+                rejectedRows = List(100) { index -> RejectedRow(index + 11, RowReason.ROW_INVALID_DATE) },
+                counts = it.counts.copy(totalRows = 250, rejected = 248, accepted = 2),
+            )
+        }
+        flow(ImportFlowState(step = FlowStep.PREVIEW, detail = detail, error = UiText(R.string.error_network)))
+        description(R.string.confirm_import_button).assertIsDisplayed()
+        description(R.string.cancel_import_button).assertIsDisplayed()
+        description(R.string.error_network).performScrollTo().assertIsDisplayed()
+        description(R.string.rejected_row, 110, string(R.string.row_reason_invalid_date))
+            .performScrollTo()
+            .assertIsDisplayed()
+        assertEveryElementIsDescribed()
+    }
+
+    @Test
     fun aCommitErrorIsShownOnThePreviewAndTheConfirmButtonStaysAvailableForARetry() {
         flow(preview().copy(error = UiText(R.string.error_internal)))
         description(R.string.error_internal).assertIsDisplayed()
