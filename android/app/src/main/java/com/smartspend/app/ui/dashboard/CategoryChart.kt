@@ -25,6 +25,7 @@ import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProdu
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.ColumnCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.data.columnModel
+import com.patrykandpatrick.vico.compose.cartesian.layer.CartesianLayerPadding
 import com.patrykandpatrick.vico.compose.cartesian.layer.ColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
@@ -84,6 +85,7 @@ internal fun CategoryChart(
                     columns,
                     columnCollectionSpacing = COLUMN_SPACING,
                 ),
+                layerPadding = LAYER_PADDING,
                 startAxis = VerticalAxis.rememberStart(valueFormatter = ticks),
                 bottomAxis = HorizontalAxis.rememberBottom(
                     label = label,
@@ -135,4 +137,7 @@ private val LABEL_TEXT_SIZE = 11.sp
 private val COLUMN_THICKNESS = 48.dp
 private val COLUMN_SHAPE = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
 private val COLUMN_SPACING = 40.dp
+private val LAYER_PADDING: (ExtraStore) -> CartesianLayerPadding = {
+    CartesianLayerPadding(unscalableStart = COLUMN_THICKNESS / 2, unscalableEnd = COLUMN_THICKNESS / 2)
+}
 private const val MINOR_PER_UNIT = 100.0
