@@ -50,6 +50,45 @@ describe("AC-B4 chart render", () => {
   });
 });
 
+describe("ADR-0028 highest column colour", () => {
+  const fills = (rows: { categoryId: string; amountMinor: number }[]) => {
+    const { container } = render(<CategoryChart rows={spendingRows(rows)} />);
+    return [...container.querySelectorAll(".recharts-bar-rectangle path")].map((p) =>
+      p.getAttribute("fill"),
+    );
+  };
+
+  it("marks the highest column of the mixed fixture chart-bar-1 and the others chart-bar-2", () => {
+    expect(fills(MIXED)).toEqual(["var(--chart-bar-2)", "var(--chart-bar-1)"]);
+  });
+
+  it("marks only the first of two equal maxima chart-bar-1", () => {
+    expect(
+      fills([
+        { categoryId: "groceries", amountMinor: 500 },
+        { categoryId: "shopping", amountMinor: 500 },
+        { categoryId: "health", amountMinor: 100 },
+      ]),
+    ).toEqual(["var(--chart-bar-1)", "var(--chart-bar-2)", "var(--chart-bar-2)"]);
+  });
+
+  it("marks the only column chart-bar-1", () => {
+    expect(fills([{ categoryId: "groceries", amountMinor: 500 }])).toEqual(["var(--chart-bar-1)"]);
+  });
+});
+
+describe("ADR-0028 chart track", () => {
+  it("draws a chart-track behind every column with the same rounded top as the columns", () => {
+    const { container } = render(<CategoryChart rows={spendingRows(MIXED)} />);
+    const tracks = [...container.querySelectorAll(".recharts-bar-background-rectangle")];
+    expect(tracks).toHaveLength(2);
+    for (const track of tracks) {
+      expect(track.getAttribute("fill")).toBe("var(--chart-track)");
+      expect(track.getAttribute("d")).toMatch(/A/);
+    }
+  });
+});
+
 describe("AC-B5 chart in RTL", () => {
   it("prefixes ticks with the LRM escape and never shows -0", () => {
     expect(axisTick(-5)).toBe("‎-5");

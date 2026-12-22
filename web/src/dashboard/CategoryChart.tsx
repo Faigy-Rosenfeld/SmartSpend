@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, Rectangle, XAxis, YAxis } from "recharts";
 import shared from "../shared.module.css";
 import { axisTick, chartData } from "./chartData";
 import styles from "./CategoryChart.module.css";
@@ -19,6 +19,7 @@ export function CategoryChart({ rows }: { rows: CategoryRow[] }) {
   }, [rows]);
   if (data.length === 0) return null;
   // ADR-0028: the highest column is chart-bar-1, all others chart-bar-2, on a chart-track behind them.
+  // When every value is a credit, the least negative column is the highest by value; kept on purpose.
   const highest = data.reduce(
     (best, point, index) => (point.value > data[best]!.value ? index : best),
     0,
@@ -48,7 +49,9 @@ export function CategoryChart({ rows }: { rows: CategoryRow[] }) {
           <Bar
             dataKey="value"
             fill="var(--chart-bar-2)"
-            background={{ fill: "var(--chart-track)" }}
+            background={(props) => (
+              <Rectangle {...props} fill="var(--chart-track)" radius={[8, 8, 0, 0]} />
+            )}
             radius={[8, 8, 0, 0]}
             isAnimationActive={false}
           >
