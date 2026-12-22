@@ -3,7 +3,14 @@ package com.smartspend.app.ui.imports
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,15 +54,29 @@ internal fun ActionButton(label: String, enabled: Boolean, onClick: () -> Unit, 
     if (primary) PrimaryButton(label, onClick, enabled) else TonalButton(label, onClick, enabled)
 }
 
-/** The three disjoint preview counts and the total, from the response (AC-02.19). */
+/** The disjoint preview counts and the total in a two-column grid, from the response (AC-02.19). */
 @Composable
 internal fun CountLines(detail: ImportDetail) {
     val counts = detail.counts
-    DescribedText(stringResource(R.string.count_total, counts.totalRows))
-    DescribedText(stringResource(R.string.count_accepted, counts.accepted))
-    DescribedText(stringResource(R.string.count_rejected, counts.rejected))
-    DescribedText(stringResource(R.string.count_duplicates, counts.duplicates))
-    if (detail.status == ImportStatus.completed) DescribedText(stringResource(R.string.count_imported, counts.imported))
+    val cells = buildList {
+        add(R.string.count_total to counts.totalRows)
+        add(R.string.count_accepted to counts.accepted)
+        add(R.string.count_rejected to counts.rejected)
+        add(R.string.count_duplicates to counts.duplicates)
+        if (detail.status == ImportStatus.completed) add(R.string.count_imported to counts.imported)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        cells.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(IntrinsicSize.Max)) {
+                pair.forEach { (label, value) ->
+                    AppCard(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        DescribedText(stringResource(label, value))
+                    }
+                }
+                if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+    }
 }
 
 @Composable
@@ -75,7 +96,7 @@ internal fun DateRangeLine(from: String?, to: String?) {
 @Composable
 internal fun ImportDetailBody(detail: ImportDetail) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppCard { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { CountLines(detail) } }
+        CountLines(detail)
         DateRangeLine(detail.dateRange?.from, detail.dateRange?.to)
         if (detail.rejectedRows.isNotEmpty()) {
             SectionTitle(R.string.rejected_title)
@@ -91,7 +112,12 @@ internal fun ImportDetailBody(detail: ImportDetail) {
         val sample = detail.sample.orEmpty()
         if (detail.status == ImportStatus.previewed && sample.isNotEmpty()) {
             SectionTitle(R.string.sample_title)
-            sample.forEach { SampleRowItem(it) }
+            AppCard {
+                sample.forEachIndexed { index, row ->
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SampleRowItem(row)
+                }
+            }
         }
     }
 }
@@ -100,17 +126,15 @@ internal fun ImportDetailBody(detail: ImportDetail) {
 private fun SampleRowItem(row: ImportSampleRow) {
     val amount = formatIls(row.amountMinor)
     val text = stringResource(R.string.sample_row, row.transactionDate, row.description, amount)
-    AppCard {
-        Row(
-            modifier = Modifier.described(text),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = row.description, style = MaterialTheme.typography.bodyLarge)
-                Text(text = row.transactionDate, style = MaterialTheme.typography.bodyMedium)
-            }
-            Text(text = amount, style = MaterialTheme.typography.titleMedium)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).described(text),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = row.description, style = MaterialTheme.typography.bodyLarge)
+            Text(text = row.transactionDate, style = MaterialTheme.typography.bodyMedium)
         }
+        Text(text = amount, style = MaterialTheme.typography.titleMedium)
     }
 }

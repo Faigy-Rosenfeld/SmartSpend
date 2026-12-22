@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.navigation.NavHostController
@@ -59,9 +60,18 @@ class AppShellTest {
     }
 
     @Test
-    fun topBarHasNoButtonsOrMenu() {
+    fun theLoginTopBarHasNoBackArrowButtonsOrMenu() {
         composeRule.onAllNodes(hasClickAction() and hasAnyAncestor(hasContentDescription(topBarDescription)))
             .assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription(string(R.string.back_button)).assertCountEquals(0)
+    }
+
+    @Test
+    fun onlyTheScreensWithTheirOwnTopBarAreLeftOutOfTheShellBar() {
+        assertEquals(
+            setOf(Routes.IMPORT, Routes.HISTORY, Routes.DASHBOARD, Routes.HISTORY_DETAIL),
+            Routes.WITH_OWN_TOP_BAR,
+        )
     }
 
     @Test
