@@ -7,3 +7,13 @@
 .chart text {
   fill: var(--on-surface-variant);
 }
+
+/* Centered when narrower than the card, and still scrollable when wider. */
+.chart :global(.recharts-wrapper) {
+  margin-inline: auto;
+}
+
+/* The SVG text anchors are physical (start = left), so the chart itself is laid out left to right. */
+.chart svg {
+  direction: ltr;
+}

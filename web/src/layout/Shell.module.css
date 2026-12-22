@@ -67,7 +67,7 @@
 }
 
 .navLink {
-  padding-block: var(--space-2);
+  padding-block: var(--space-1);
   color: var(--on-surface-variant);
   text-decoration: none;
 }

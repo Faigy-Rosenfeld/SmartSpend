@@ -50,6 +50,10 @@
   .totals {
     grid-template-columns: 1fr;
   }
+
+  .total {
+    min-block-size: 120px;
+  }
 }
 
 .total {
