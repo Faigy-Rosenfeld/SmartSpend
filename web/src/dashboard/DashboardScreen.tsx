@@ -120,13 +120,16 @@ function Body({ figures }: { figures: MonthFigures }) {
   return (
     <>
       <div className={styles.totals}>
-        <p className={`${styles.total} ${styles.mainTotal}`}>
-          <span className={styles.totalLabel}>{t("dashboardTotalExpenses")}</span>
-          <Separator />
-          <span className={styles.totalAmount}>
-            <Amount amount={figures.totalExpenses} credit={credit} />
-          </span>
-        </p>
+        <div className={`${styles.total} ${styles.mainTotal}`}>
+          <p className={styles.netInner}>
+            <span className={styles.totalLabel}>{t("dashboardTotalExpenses")}</span>
+            <Separator />
+            <span className={styles.totalAmount}>
+              <Amount amount={figures.totalExpenses} credit={credit} />
+            </span>
+          </p>
+          <span className={styles.totalHint}>{t("dashboardTotalExpensesHint")}</span>
+        </div>
         <p className={`${shared.card} ${styles.total}`}>
           <span className={styles.totalLabel}>
             <span className={styles.icon} aria-hidden="true">

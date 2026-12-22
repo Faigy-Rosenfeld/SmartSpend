@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearToken, setToken } from "../src/api/client";
 import { barPercent } from "../src/dashboard/chartData";
@@ -68,7 +68,7 @@ describe("S1-42 dashboard", () => {
         ],
       }),
     );
-    const totals = screen.getByText(he.dashboardTotalExpenses).parentElement!.parentElement!;
+    const totals = screen.getByText(he.dashboardTotalExpenses).closest("div")!.parentElement!;
     expect(totals.firstElementChild!.textContent).toContain(he.dashboardTotalExpenses);
     const income = screen
       .getByRole("heading", { name: he.dashboardIncomeTitle })
@@ -118,6 +118,34 @@ describe("S1-42 PR B round 2 texts", () => {
     expect(hint.parentElement!.textContent).toContain(he.dashboardNetCashFlow);
   });
 
+  it("shows the same continue hint when there are no sources yet", async () => {
+    setToken("synthetic-token");
+    serve({ "GET /import-sources": sources([]) });
+    renderAt("/import");
+    const hint = await screen.findByText(he.importNextHint);
+    expect(hint.textContent).toBe("כדי להמשיך, יש לבחור מקור או ליצור מקור חדש.");
+    const next = screen.getByRole("button", { name: he.importNextButton });
+    expect(next.getAttribute("aria-describedby")).toBe(hint.id);
+  });
+
+  it("shows the expenses hint under the label and before the amount, also for a credit", async () => {
+    await openDashboard(DASHBOARD.current);
+    const hint = screen.getByText(he.dashboardTotalExpensesHint);
+    expect(hint.textContent).toBe("לאחר קיזוז החזרים בקטגוריות הוצאה");
+    const card = hint.parentElement!;
+    expect(card.firstElementChild!.textContent).toContain(he.dashboardTotalExpenses);
+    expect(card.lastElementChild).toBe(hint);
+    cleanup();
+    await openDashboard(
+      month({
+        totalExpensesMinor: -1200,
+        spendingByCategory: [{ categoryId: "fees", amountMinor: -1200 }],
+      }),
+    );
+    expect(screen.getAllByText(he.dashboardCredit).length).toBeGreaterThan(0);
+    expect(screen.getByText(he.dashboardTotalExpensesHint)).toBeTruthy();
+  });
+
   it("shows the source help always and the continue hint only while no source is selected", async () => {
     setToken("synthetic-token");
     serve({ "GET /import-sources": sources() });
@@ -127,7 +155,7 @@ describe("S1-42 PR B round 2 texts", () => {
     const next = screen.getByRole("button", { name: he.importNextButton });
     expect((next as HTMLButtonElement).disabled).toBe(true);
     const hint = screen.getByText(he.importNextHint);
-    expect(hint.textContent).toBe("כדי להמשיך, יש לבחור מקור.");
+    expect(hint.textContent).toBe("כדי להמשיך, יש לבחור מקור או ליצור מקור חדש.");
     expect(next.getAttribute("aria-describedby")).toBe(hint.id);
     fireEvent.click(radio);
     expect(screen.queryByText(he.importNextHint)).toBeNull();

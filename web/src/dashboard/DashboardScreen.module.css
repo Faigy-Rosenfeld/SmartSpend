@@ -78,6 +78,7 @@
 }
 
 .mainTotal .totalLabel,
+.mainTotal .totalHint,
 .mainTotal .totalAmount {
   position: relative;
 }
@@ -86,7 +87,18 @@
   color: var(--primary-container);
 }
 
+.mainTotal .totalHint {
+  color: var(--primary-container);
+}
+
+/* Label, its hint under it, then the amount last (same pattern as the net card). */
+.mainTotal {
+  justify-content: flex-start;
+}
+
 .mainTotal .totalAmount {
+  order: 2;
+  margin-block-start: auto;
   font-size: calc(var(--font-size-xxl) * 1.5);
 }
 

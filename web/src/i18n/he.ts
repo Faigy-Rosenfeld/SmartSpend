@@ -55,6 +55,7 @@ export const he = {
   dashboardTotalIncome: "סך הכנסות",
   dashboardTotalExpenses: "סך הוצאות",
   dashboardNetCashFlow: "תזרים נטו",
+  dashboardTotalExpensesHint: "לאחר קיזוז החזרים בקטגוריות הוצאה",
   dashboardNetCashFlowHint: "הכנסות פחות הוצאות",
   dashboardSpendingTitle: "הוצאות לפי קטגוריה",
   dashboardIncomeTitle: "הכנסות לפי קטגוריה",
@@ -79,7 +80,7 @@ export const he = {
   importNextButton: "המשך",
   importSourceHelp:
     "מקור הוא הכרטיס או החשבון שממנו הגיע הקובץ, למשל ישראכרט. בוחרים מקור קיים או יוצרים חדש, ואז ממשיכים להעלאת הקובץ.",
-  importNextHint: "כדי להמשיך, יש לבחור מקור.",
+  importNextHint: "כדי להמשיך, יש לבחור מקור או ליצור מקור חדש.",
   importDropHint: "גררו לכאן את קובץ האקסל שהורד מישראכרט, בדיוק כפי שהורד, או לחצו לבחירת קובץ",
   importErrorRateLimited: "הועלו יותר מדי קבצים בשעה האחרונה. נסו שוב מאוחר יותר",
   importErrorRateLimitedSeconds:
