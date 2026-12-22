@@ -16,8 +16,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -125,9 +128,42 @@ private fun Totals(figures: MonthFigures, credit: String) {
         Text(stringResource(R.string.dashboard_total_expenses), style = MaterialTheme.typography.titleMedium)
         Text(figures.totalExpenses.display(credit), style = MaterialTheme.typography.displaySmall)
     }
-    AppCard {
-        Line(R.string.dashboard_total_income, figures.totalIncome)
-        Line(R.string.dashboard_net_cash_flow, figures.netCashFlow)
+    SideBySideOrStacked(gap = 12.dp) {
+        TotalCard(R.string.dashboard_total_income, figures.totalIncome)
+        TotalCard(R.string.dashboard_net_cash_flow, figures.netCashFlow)
+    }
+}
+
+@Composable
+private fun TotalCard(label: Int, value: String) {
+    val name = stringResource(label)
+    AppCard(modifier = Modifier.described("$name: $value")) {
+        Text(name, style = MaterialTheme.typography.titleMedium)
+        Text(value, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+/** Two cards share a row only when each one's single-line text fits its half; otherwise they stack. */
+@Composable
+private fun SideBySideOrStacked(gap: Dp, content: @Composable () -> Unit) {
+    Layout(content = content) { measurables, constraints ->
+        val gapPx = gap.roundToPx()
+        val half = (constraints.maxWidth - gapPx) / 2
+        val fits = measurables.all { it.maxIntrinsicWidth(Constraints.Infinity) <= half }
+        if (fits) {
+            val height = measurables.maxOf { it.minIntrinsicHeight(half) }
+            val placeables = measurables.map { it.measure(Constraints.fixed(half, height)) }
+            layout(constraints.maxWidth, height) {
+                placeables.forEachIndexed { i, p -> p.placeRelative(i * (half + gapPx), 0) }
+            }
+        } else {
+            val placeables = measurables.map { it.measure(constraints) }
+            val total = placeables.sumOf { it.height } + gapPx * (placeables.size - 1)
+            layout(constraints.maxWidth, total) {
+                var y = 0
+                placeables.forEach { p -> p.placeRelative(0, y).also { y += p.height + gapPx } }
+            }
+        }
     }
 }
 
@@ -140,9 +176,6 @@ private fun CategorySection(title: Int, rows: List<CategoryRow>, credit: String)
         rows.forEach { Line("${it.label}: ${it.amount.display(credit)}") }
     }
 }
-
-@Composable
-private fun Line(label: Int, value: String) = Line("${stringResource(label)}: $value")
 
 @Composable
 private fun Line(text: String) = Text(
