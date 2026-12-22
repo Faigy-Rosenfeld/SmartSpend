@@ -36,6 +36,7 @@ export function SourceStep({ sourceId, onSelect, onNext }: Props) {
 
   const items = sources.data?.items ?? [];
   const failure = sources.error ?? create.error;
+  const tooLong = nameError === t("importSourceNameTooLong");
   return (
     <section className={`${shared.card} ${styles.stack}`}>
       <h2 className={styles.sectionTitle}>{t("importSourcesTitle")}</h2>
@@ -62,16 +63,31 @@ export function SourceStep({ sourceId, onSelect, onNext }: Props) {
         </ul>
       )}
       <form className={styles.form} onSubmit={submit} noValidate>
-        <label className={styles.field}>
+        <label htmlFor="import-source-name" className={styles.fieldLabel}>
           {t("importSourceNameLabel")}
-          <input value={name} onChange={(event) => setName(event.target.value)} />
         </label>
-        <button type="submit" disabled={create.isPending}>
+        <input
+          id="import-source-name"
+          className={styles.fieldInput}
+          value={name}
+          aria-describedby={
+            tooLong ? "import-source-name-help import-source-name-error" : "import-source-name-help"
+          }
+          onChange={(event) => setName(event.target.value)}
+        />
+        <p id="import-source-name-help" className={`${styles.hint} ${styles.fieldHelp}`}>
+          {t("importSourceNameHelp")}
+        </p>
+        <button type="submit" className={styles.createButton} disabled={create.isPending}>
           {t("importCreateSource")}
         </button>
       </form>
       {(nameError ?? failure) && (
-        <p role="alert" className={shared.error}>
+        <p
+          role="alert"
+          id={tooLong ? "import-source-name-error" : undefined}
+          className={shared.error}
+        >
           {nameError ?? errorMessage(failure)}
         </p>
       )}

@@ -252,7 +252,8 @@ describe("web styling (S1-42 PR B round 2)", () => {
     expect(imports).toMatch(/\.next\s*{[^}]*align-self:\s*flex-start/);
     const mobile = /@media \(max-width: 720px\)\s*{([\s\S]*)$/.exec(imports)![1]!;
     expect(mobile).toMatch(/\.next\s*{[^}]*align-self:\s*stretch/);
-    expect(mobile).toMatch(/\.form\s*{[^}]*flex-direction:\s*column/);
+    // The create form stacks to a single column on mobile.
+    expect(mobile).toMatch(/\.form\s*{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*;/);
   });
 });
 

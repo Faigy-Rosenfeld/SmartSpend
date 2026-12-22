@@ -64,6 +64,32 @@ describe("source picker", () => {
     await waitFor(() => expect(radio.checked).toBe(true));
   });
 
+  it("labels the new-source field and links the 40-character helper text to it", async () => {
+    serve({ "GET /import-sources": sources() });
+    renderAt("/import");
+    await screen.findByLabelText("Card A");
+    expect(he.importSourceNameLabel).toBe("שם הכרטיס או החשבון (למשל: ישראכרט)");
+    expect(he.importSourceNameHelp).toBe("עד 40 תווים");
+    const input = screen.getByLabelText(he.importSourceNameLabel);
+    const helper = screen.getByText(he.importSourceNameHelp);
+    expect(input.getAttribute("aria-describedby")).toBe(helper.id);
+    expect(helper.id).not.toBe("");
+  });
+
+  it("keeps the too-long error announced and described together with the helper", async () => {
+    serve({ "GET /import-sources": sources() });
+    renderAt("/import");
+    await screen.findByLabelText("Card A");
+    const input = screen.getByLabelText(he.importSourceNameLabel);
+    fireEvent.change(input, { target: { value: "x".repeat(41) } });
+    await settle(() => fireEvent.click(button(he.importCreateSource)));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe(he.importSourceNameTooLong);
+    const helper = screen.getByText(he.importSourceNameHelp);
+    expect(input.getAttribute("aria-describedby")?.split(" ")).toEqual([helper.id, alert.id]);
+    expect(alert.id).not.toBe("");
+  });
+
   it.each([
     ["IMPORT_SOURCE_NAME_TAKEN", he.importErrorSourceNameTaken],
     ["IMPORT_SOURCE_LIMIT_REACHED", he.importErrorSourceLimitReached],
