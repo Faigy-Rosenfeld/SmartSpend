@@ -60,8 +60,8 @@ fun HomeContent(
     val historyLabel = stringResource(R.string.history_button)
     val dashboardLabel = stringResource(R.string.dashboard_button)
     Column(
-        modifier = modifier.fillMaxSize().padding(horizontal = 32.dp).semantics { contentDescription = description },
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        modifier = modifier.fillMaxSize().padding(24.dp, 16.dp).semantics { contentDescription = description },
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         AppCard(main = true) {

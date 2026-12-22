@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -57,7 +61,7 @@ fun DashboardContent(
 ) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val title = stringResource(R.string.dashboard_title)
@@ -90,17 +94,24 @@ private fun MonthHeader(nav: MonthNav, onPrevious: () -> Unit, onNext: () -> Uni
     val label = nav.month.hebrewLabel()
     val previous = stringResource(R.string.dashboard_previous_month)
     val next = stringResource(R.string.dashboard_next_month)
-    Row(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        shape = RoundedCornerShape(percent = 50),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     ) {
-        TextButton(onClick = onPrevious, enabled = nav.canPrevious, modifier = Modifier.described(previous)) {
-            Text(PREVIOUS_ARROW)
-        }
-        Text(text = label, style = MaterialTheme.typography.titleLarge, modifier = Modifier.described(label))
-        TextButton(onClick = onNext, enabled = nav.canNext, modifier = Modifier.described(next)) {
-            Text(NEXT_ARROW)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            TextButton(onClick = onPrevious, enabled = nav.canPrevious, modifier = Modifier.described(previous)) {
+                Text(PREVIOUS_ARROW)
+            }
+            Text(text = label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.described(label))
+            TextButton(onClick = onNext, enabled = nav.canNext, modifier = Modifier.described(next)) {
+                Text(NEXT_ARROW)
+            }
         }
     }
 }
@@ -178,16 +189,21 @@ private fun CategorySection(title: Int, rows: List<CategoryRow>, credit: String)
     val text = stringResource(title)
     AppCard {
         Text(text = text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.described(text))
-        rows.forEach { Line("${it.label}: ${it.amount.display(credit)}") }
+        rows.forEachIndexed { index, row ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Line(row.label, row.amount.display(credit))
+        }
     }
 }
 
 @Composable
-private fun Line(text: String) = Text(
-    text = text,
-    style = MaterialTheme.typography.bodyLarge,
-    modifier = Modifier.padding(vertical = 4.dp).described(text),
-)
+private fun Line(label: String, amount: String) = Row(
+    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).described("$label: $amount"),
+    horizontalArrangement = Arrangement.SpaceBetween,
+) {
+    Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+    Text(text = amount, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+}
 
 private fun AmountText.display(creditLabel: String) = if (credit) "$text $creditLabel" else text
 
