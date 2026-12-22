@@ -3,7 +3,7 @@ package com.smartspend.app.ui.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,6 +18,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartspend.app.R
+import com.smartspend.app.ui.PrimaryButton
+import com.smartspend.app.ui.TonalButton
+import com.smartspend.app.ui.auth.LinkButton
 
 @Composable
 fun HomeScreen(
@@ -55,7 +58,7 @@ fun HomeContent(
     val historyLabel = stringResource(R.string.history_button)
     val dashboardLabel = stringResource(R.string.dashboard_button)
     Column(
-        modifier = modifier.fillMaxSize().semantics { contentDescription = description },
+        modifier = modifier.fillMaxSize().padding(horizontal = 32.dp).semantics { contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -65,22 +68,10 @@ fun HomeContent(
             modifier = Modifier.semantics { contentDescription = titleDescription },
         )
         Text(text = signedIn, modifier = Modifier.semantics { contentDescription = signedIn })
-        Button(onClick = onImport, modifier = Modifier.semantics { contentDescription = importLabel }) {
-            Text(importLabel)
-        }
-        Button(onClick = onHistory, modifier = Modifier.semantics { contentDescription = historyLabel }) {
-            Text(historyLabel)
-        }
-        Button(onClick = onDashboard, modifier = Modifier.semantics { contentDescription = dashboardLabel }) {
-            Text(dashboardLabel)
-        }
-        Button(
-            onClick = onLogout,
-            enabled = !state.loggingOut,
-            modifier = Modifier.semantics { contentDescription = logout },
-        ) {
-            Text(logout)
-        }
+        PrimaryButton(importLabel, onImport)
+        TonalButton(historyLabel, onHistory)
+        TonalButton(dashboardLabel, onDashboard)
+        LinkButton(logout, enabled = !state.loggingOut, onClick = onLogout)
         if (state.loggingOut) {
             CircularProgressIndicator(
                 modifier = Modifier.semantics { contentDescription = loading },

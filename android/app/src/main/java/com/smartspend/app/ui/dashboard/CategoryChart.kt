@@ -3,6 +3,7 @@ package com.smartspend.app.ui.dashboard
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,18 +23,21 @@ import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLabelComponent
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
+import com.patrykandpatrick.vico.compose.cartesian.data.ColumnCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.data.columnModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.ColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
 import com.patrykandpatrick.vico.compose.common.Fill
+import com.patrykandpatrick.vico.compose.common.component.LineComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
+import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 
-/** One column per category in the given order, all in one theme color (per-category colors belong to S1-18). */
+/** One column per category in the given order; the highest one has its own theme color (per-category colors belong to S1-18). */
 @Composable
 internal fun CategoryChart(
     rows: List<CategoryRow>,
@@ -51,7 +55,18 @@ internal fun CategoryChart(
         }
     }
     val ticks = remember { CartesianValueFormatter { _, value, _ -> chartAxisTick(value) } }
-    val column = rememberLineComponent(fill = Fill(MaterialTheme.colorScheme.primary), thickness = COLUMN_THICKNESS)
+    val highest = remember(rows) { rows.indices.maxByOrNull { rows[it].amountMinor } }
+    val topColumn = rememberLineComponent(
+        fill = Fill(MaterialTheme.colorScheme.primary),
+        thickness = COLUMN_THICKNESS,
+        shape = COLUMN_SHAPE,
+    )
+    val otherColumn = rememberLineComponent(
+        fill = Fill(MaterialTheme.colorScheme.secondary),
+        thickness = COLUMN_THICKNESS,
+        shape = COLUMN_SHAPE,
+    )
+    val columns = remember(highest, topColumn, otherColumn) { HighestColumnProvider(highest, topColumn, otherColumn) }
     val label = rememberAxisLabelComponent(
         style = TextStyle(
             color = MaterialTheme.colorScheme.onSurface,
@@ -65,7 +80,7 @@ internal fun CategoryChart(
         CartesianChartHost(
             chart = rememberCartesianChart(
                 rememberColumnCartesianLayer(
-                    ColumnCartesianLayer.ColumnProvider.series(column),
+                    columns,
                     columnCollectionSpacing = COLUMN_SPACING,
                 ),
                 startAxis = VerticalAxis.rememberStart(valueFormatter = ticks),
@@ -82,6 +97,17 @@ internal fun CategoryChart(
             modelProducer = modelProducer,
         )
     }
+}
+
+private class HighestColumnProvider(
+    private val highest: Int?,
+    private val top: LineComponent,
+    private val other: LineComponent,
+) : ColumnCartesianLayer.ColumnProvider {
+    override fun getColumn(entry: ColumnCartesianLayerModel.Entry, extraStore: ExtraStore) =
+        if (entry.x.toInt() == highest) top else other
+
+    override fun getWidestSeriesColumn(seriesKey: Any, seriesIndex: Int, extraStore: ExtraStore) = top
 }
 
 /** The axis label of a row; a credit row (negative amount) is marked like in the lists (AC-04.20). */
@@ -103,5 +129,6 @@ internal const val LABEL_MAX_LINES = 3
 private const val LRM = "\u200E"
 private val LABEL_TEXT_SIZE = 11.sp
 private val COLUMN_THICKNESS = 24.dp
+private val COLUMN_SHAPE = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
 private val COLUMN_SPACING = 64.dp
 private const val MINOR_PER_UNIT = 100.0
