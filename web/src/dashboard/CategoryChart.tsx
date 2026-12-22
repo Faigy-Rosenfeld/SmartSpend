@@ -8,7 +8,7 @@ import type { CategoryRow } from "./figures";
 
 const HEIGHT = 240;
 const MIN_WIDTH = 320;
-const WIDTH_PER_BAR = 96;
+const WIDTH_PER_BAR = 120;
 
 export function CategoryChart({ rows }: { rows: CategoryRow[] }) {
   const { t } = useTranslation();
