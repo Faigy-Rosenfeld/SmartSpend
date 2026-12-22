@@ -76,11 +76,39 @@
   gap: var(--space-1);
 }
 
-.option,
-.field {
+.hint {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-sm);
+}
+
+/* The whole row is the label, so the whole row is clickable. In RTL the radio is the first, right-most item. */
+.option {
   display: flex;
   gap: var(--space-1);
   align-items: center;
+  min-block-size: var(--space-5);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.option:hover {
+  background: var(--surface-container-low);
+}
+
+.option:has(input:checked) {
+  border-color: var(--primary);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.option:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .form {
@@ -88,6 +116,38 @@
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-1);
+}
+
+.field {
+  flex: 1 1 220px;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Normal width on desktop; full width only on mobile (the project breakpoint, 720px). */
+.next {
+  align-self: flex-start;
+}
+
+@media (max-width: 720px) {
+  .form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .field {
+    flex: none;
+  }
+
+  .form button {
+    align-self: flex-start;
+  }
+
+  .next {
+    align-self: stretch;
+  }
 }
 
 .dropzone,

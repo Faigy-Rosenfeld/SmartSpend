@@ -39,10 +39,13 @@ export function SourceStep({ sourceId, onSelect, onNext }: Props) {
   return (
     <section className={`${shared.card} ${styles.stack}`}>
       <h2 className={styles.sectionTitle}>{t("importSourcesTitle")}</h2>
+      <p id="import-source-help" className={styles.hint}>
+        {t("importSourceHelp")}
+      </p>
       {sources.isLoading && <p role="status">{t("loading")}</p>}
       {sources.data && items.length === 0 && <p>{t("importNoSources")}</p>}
       {items.length > 0 && (
-        <ul className={styles.list}>
+        <ul className={styles.list} aria-describedby="import-source-help">
           {items.map((source) => (
             <li key={source.id}>
               <label className={styles.option}>
@@ -72,10 +75,16 @@ export function SourceStep({ sourceId, onSelect, onNext }: Props) {
           {nameError ?? errorMessage(failure)}
         </p>
       )}
+      {sourceId === null && (
+        <p id="import-next-hint" className={styles.hint}>
+          {t("importNextHint")}
+        </p>
+      )}
       <button
         type="button"
-        className={shared.primary}
+        className={`${shared.primary} ${styles.next}`}
         disabled={sourceId === null}
+        aria-describedby={sourceId === null ? "import-next-hint" : undefined}
         onClick={onNext}
       >
         {t("importNextButton")}

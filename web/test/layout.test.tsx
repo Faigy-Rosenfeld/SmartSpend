@@ -89,7 +89,9 @@ describe("AC-4 dashboard layout", () => {
     const income = screen.getByText(he.dashboardTotalIncome).parentElement!;
     const totals = income.parentElement!;
     expect(totals.children).toHaveLength(3);
-    for (const total of Array.from(totals.children)) expect(total.children).toHaveLength(3);
+    // The net card wraps its label: amount paragraph and the hint under the label (S1-42 PR B).
+    for (const total of Array.from(totals.children))
+      expect((total.querySelector(":scope > p") ?? total).children).toHaveLength(3);
     expect(income.children[2]!.textContent).toBe("‎₪10000.00");
   });
 

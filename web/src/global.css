@@ -156,6 +156,19 @@ input:disabled {
   cursor: not-allowed;
 }
 
+/* Radios and checkboxes are small controls, not text fields: 20px, in the primary color. */
+input[type="radio"],
+input[type="checkbox"] {
+  inline-size: 20px;
+  block-size: 20px;
+  min-block-size: 0;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
 input[aria-invalid="true"] {
   border-color: var(--error);
 }

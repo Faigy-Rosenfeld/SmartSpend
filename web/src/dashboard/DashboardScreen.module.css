@@ -131,6 +131,28 @@
   font-size: var(--font-size-sm);
 }
 
+/* The net card: the label, its hint under it, then the amount. The inner paragraph (label: amount)
+   keeps its text and lets its children join the card's flex column. */
+.netTotal {
+  justify-content: flex-start;
+}
+
+.netInner {
+  margin: 0;
+  display: contents;
+}
+
+.netTotal .totalAmount {
+  order: 2;
+  margin-block-start: auto;
+}
+
+.totalHint {
+  order: 1;
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-sm);
+}
+
 .totalAmount {
   display: inline-flex;
   flex-wrap: wrap;

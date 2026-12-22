@@ -5,10 +5,35 @@ import shared from "../shared.module.css";
 import { axisTick, chartData } from "./chartData";
 import styles from "./CategoryChart.module.css";
 import type { CategoryRow } from "./figures";
+import { wrapLabel } from "./wrapLabel";
 
-const HEIGHT = 240;
+const HEIGHT = 260;
 const MIN_WIDTH = 320;
 const WIDTH_PER_BAR = 120;
+
+const LINE_HEIGHT = 16;
+// The track is the ADR-0028 chart-track token, softened with opacity so the columns stand out.
+const TRACK_OPACITY = 0.35;
+
+interface TickProps {
+  x?: number;
+  y?: number;
+  payload?: { value: string };
+}
+
+// X axis label wrapped into lines (SVG tspans), centered under its column.
+function WrappedTick({ x = 0, y = 0, payload }: TickProps) {
+  const lines = wrapLabel(String(payload?.value ?? ""));
+  return (
+    <text x={x} y={y} textAnchor="middle" fill="var(--on-surface-variant)">
+      {lines.map((line, index) => (
+        <tspan key={index} x={x} dy={LINE_HEIGHT}>
+          {line}
+        </tspan>
+      ))}
+    </text>
+  );
+}
 
 export function CategoryChart({ rows }: { rows: CategoryRow[] }) {
   const { t } = useTranslation();
@@ -35,12 +60,7 @@ export function CategoryChart({ rows }: { rows: CategoryRow[] }) {
           barCategoryGap="12%"
         >
           <CartesianGrid vertical={false} stroke="currentColor" strokeOpacity={0.12} />
-          <XAxis
-            dataKey="label"
-            reversed
-            interval={0}
-            tick={{ fill: "var(--on-surface-variant)" }}
-          />
+          <XAxis dataKey="label" reversed interval={0} height={72} tick={<WrappedTick />} />
           <YAxis
             orientation="right"
             tickFormatter={axisTick}
@@ -50,7 +70,12 @@ export function CategoryChart({ rows }: { rows: CategoryRow[] }) {
             dataKey="value"
             fill="var(--chart-bar-2)"
             background={(props) => (
-              <Rectangle {...props} fill="var(--chart-track)" radius={[8, 8, 0, 0]} />
+              <Rectangle
+                {...props}
+                fill="var(--chart-track)"
+                fillOpacity={TRACK_OPACITY}
+                radius={[8, 8, 0, 0]}
+              />
             )}
             radius={[8, 8, 0, 0]}
             isAnimationActive={false}
