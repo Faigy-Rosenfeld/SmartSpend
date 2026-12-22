@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, XAxis, YAxis } from "recharts";
 import shared from "../shared.module.css";
 import { axisTick, chartData } from "./chartData";
 import styles from "./CategoryChart.module.css";
@@ -18,6 +18,11 @@ export function CategoryChart({ rows }: { rows: CategoryRow[] }) {
     return chartData(rows).map((point, index) => ({ ...point, text: shown[index]!.amount.text }));
   }, [rows]);
   if (data.length === 0) return null;
+  // ADR-0028: the highest column is chart-bar-1, all others chart-bar-2, on a chart-track behind them.
+  const highest = data.reduce(
+    (best, point, index) => (point.value > data[best]!.value ? index : best),
+    0,
+  );
   return (
     <div className={shared.card}>
       <div role="img" aria-label={t("dashboardChartDescription")} className={styles.chart}>
@@ -29,10 +34,31 @@ export function CategoryChart({ rows }: { rows: CategoryRow[] }) {
           barCategoryGap="12%"
         >
           <CartesianGrid vertical={false} stroke="currentColor" strokeOpacity={0.12} />
-          <XAxis dataKey="label" reversed interval={0} />
-          <YAxis orientation="right" tickFormatter={axisTick} />
-          <Bar dataKey="value" fill="currentColor" radius={[8, 8, 0, 0]} isAnimationActive={false}>
-            <LabelList dataKey="text" position="top" />
+          <XAxis
+            dataKey="label"
+            reversed
+            interval={0}
+            tick={{ fill: "var(--on-surface-variant)" }}
+          />
+          <YAxis
+            orientation="right"
+            tickFormatter={axisTick}
+            tick={{ fill: "var(--on-surface-variant)" }}
+          />
+          <Bar
+            dataKey="value"
+            fill="var(--chart-bar-2)"
+            background={{ fill: "var(--chart-track)" }}
+            radius={[8, 8, 0, 0]}
+            isAnimationActive={false}
+          >
+            {data.map((point, index) => (
+              <Cell
+                key={point.label}
+                fill={index === highest ? "var(--chart-bar-1)" : "var(--chart-bar-2)"}
+              />
+            ))}
+            <LabelList dataKey="text" position="top" fill="var(--on-surface)" />
           </Bar>
         </BarChart>
       </div>

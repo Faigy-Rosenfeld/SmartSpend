@@ -1,25 +1,31 @@
-/* The one global tokens file. Material 3 baseline light colors = the lightColorScheme() defaults of
-   the Compose material3 library that Android Theme.kt uses unchanged (checked in material3 1.4.0).
-   Light only (no dark mode in the web demo). Everything else is a CSS module that uses these tokens.
+/* The one global tokens file. Colors = the ADR-0028 shared green palette, light column (web stays light
+   only, no dark mode in the web demo). Everything else is a CSS module that uses these tokens.
+   Mint (--accent) and light green are fills only, never text, icons or chart bars on light surfaces.
    Nothing is loaded from the internet: a system font stack only (Heebo is only named, used if installed). */
 :root {
-  --primary: #6750a4;
+  --primary: #1b4d3e;
   --on-primary: #ffffff;
-  --primary-container: #eaddff;
-  --on-primary-container: #21005d;
-  --secondary: #625b71;
+  --primary-container: #b9f2a1;
+  --on-primary-container: #1b4d3e;
+  --secondary: #0f6e55;
   --error: #b3261e;
   --on-error: #ffffff;
-  --background: #fef7ff;
-  --on-background: #1d1b20;
-  --surface: #fef7ff;
-  --on-surface: #1d1b20;
+  --background: #f7f8f7;
+  --on-background: #14201b;
+  --surface: #f7f8f7;
+  --on-surface: #14201b;
   --surface-container-lowest: #ffffff;
-  --surface-container-low: #f7f2fa;
-  --surface-variant: #e7e0ec;
-  --on-surface-variant: #49454f;
-  --outline: #79747e;
-  --outline-variant: #cac4d0;
+  --surface-container-low: #eef2ef;
+  --surface-variant: #dde5e0;
+  --on-surface-variant: #43514a;
+  --outline: #6f7c75;
+  --outline-variant: #c3cec7;
+  --accent: #2dd4a7;
+  --chart-bar-1: #1b4d3e;
+  --chart-bar-2: #3b806b;
+  --chart-track: #b9f2a1;
+  --main-card: #1b4d3e;
+  --main-card-shape: #2d5b4d;
 
   /* Spacing: an 8px scale */
   --space-1: 8px;
@@ -35,9 +41,9 @@
   --radius-full: 999px;
 
   /* One soft shadow with a zero horizontal offset, so it looks the same in RTL */
-  --shadow-card: 0 1px 2px rgb(29 27 32 / 0.06), 0 8px 24px rgb(29 27 32 / 0.08);
-  --shadow-button: 0 1px 2px rgb(29 27 32 / 0.2);
-  --shadow-button-hover: 0 2px 6px rgb(29 27 32 / 0.25);
+  --shadow-card: 0 1px 2px rgb(20 32 27 / 0.06), 0 8px 24px rgb(20 32 27 / 0.08);
+  --shadow-button: 0 1px 2px rgb(20 32 27 / 0.2);
+  --shadow-button-hover: 0 2px 6px rgb(20 32 27 / 0.25);
 
   /* Type scale */
   --font-family: "Segoe UI", Heebo, system-ui, -apple-system, Roboto, Arial, sans-serif;
