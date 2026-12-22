@@ -1,5 +1,6 @@
 package com.smartspend.app
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -16,6 +17,16 @@ import org.robolectric.annotation.Config
 class ThemeTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    private fun schemeInTheme(): ColorScheme {
+        lateinit var scheme: ColorScheme
+        composeRule.setContent { SmartSpendTheme { scheme = currentScheme() } }
+        composeRule.waitForIdle()
+        return scheme
+    }
+
+    @Composable
+    private fun currentScheme(): ColorScheme = MaterialTheme.colorScheme
 
     private fun backgroundInTheme(): Color {
         var background = Color.Unspecified
@@ -37,5 +48,23 @@ class ThemeTest {
     @Config(qualifiers = "notnight")
     fun lightPhoneUsesTheAdr0028LightScheme() {
         assertEquals(Color(0xFFF7F8F7), backgroundInTheme())
+    }
+
+    @Test
+    @Config(qualifiers = "night")
+    fun darkSchemeSetsSecondaryContainerAndHighSurface() {
+        val scheme = schemeInTheme()
+        assertEquals(Color(0xFF1B4D3E), scheme.secondaryContainer)
+        assertEquals(Color(0xFFB9F2A1), scheme.onSecondaryContainer)
+        assertEquals(Color(0xFF13261F), scheme.surfaceContainerHigh)
+    }
+
+    @Test
+    @Config(qualifiers = "notnight")
+    fun lightSchemeSetsSecondaryContainerAndHighSurface() {
+        val scheme = schemeInTheme()
+        assertEquals(Color(0xFFB9F2A1), scheme.secondaryContainer)
+        assertEquals(Color(0xFF1B4D3E), scheme.onSecondaryContainer)
+        assertEquals(Color(0xFFFFFFFF), scheme.surfaceContainerHigh)
     }
 }

@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.smartspend.app.ui.imports.described
 import com.smartspend.app.ui.theme.AppTheme
 
-/** The one card style; the main variant is the large highlighted card. Colors come from MaterialTheme only. */
+/** The one card style; the main variant is the large highlighted card. Colors come from MaterialTheme and AppTheme.colors (card fill and main-card brush). */
 @Composable
 internal fun AppCard(
     modifier: Modifier = Modifier,

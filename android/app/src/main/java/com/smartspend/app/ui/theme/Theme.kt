@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 
 private val Forest = Color(0xFF1B4D3E)
 private val LightGreen = Color(0xFFB9F2A1)
@@ -36,11 +37,16 @@ private val DarkMainCardStart = Color(0xFF0C3428)
 private val DarkMainCardEnd = Color(0xFF1C6F58)
 private val DarkOnMainCardVariant = Color(0xFFD8E1DC)
 
+private val LightChartOther = Color(0xFF3B806B)
+private val DarkChartOther = Color(0xFF22A884)
+
 private val LightColors = lightColorScheme(
     primary = Forest,
     onPrimary = White,
     primaryContainer = LightGreen,
     onPrimaryContainer = Forest,
+    secondaryContainer = LightGreen,
+    onSecondaryContainer = Forest,
     secondary = LightSecondary,
     onSecondary = White,
     background = LightBackground,
@@ -48,6 +54,7 @@ private val LightColors = lightColorScheme(
     surface = LightBackground,
     onSurface = LightOnSurface,
     surfaceContainerLowest = White,
+    surfaceContainerHigh = White,
     surfaceContainerLow = LightCard,
     surfaceVariant = LightSurfaceVariant,
     onSurfaceVariant = LightOnSurfaceVariant,
@@ -60,6 +67,8 @@ private val DarkColors = darkColorScheme(
     onPrimary = Forest,
     primaryContainer = Forest,
     onPrimaryContainer = LightGreen,
+    secondaryContainer = Forest,
+    onSecondaryContainer = LightGreen,
     secondary = Mint,
     onSecondary = DarkBackground,
     background = DarkBackground,
@@ -68,6 +77,7 @@ private val DarkColors = darkColorScheme(
     onSurface = DarkOnSurface,
     surfaceContainer = DarkCard,
     surfaceContainerLow = DarkCardLow,
+    surfaceContainerHigh = DarkCard,
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkOnSurfaceVariant,
     outline = DarkOutline,
@@ -88,11 +98,11 @@ internal class AppColors(
 private val LightAppColors = AppColors(
     card = White,
     onCard = LightOnSurface,
-    mainCard = Brush.verticalGradient(listOf(Forest, Forest)),
+    mainCard = SolidColor(Forest),
     onMainCard = White,
     onMainCardVariant = LightGreen,
     chartTop = Forest,
-    chartOther = Color(0xFF3B806B),
+    chartOther = LightChartOther,
 )
 
 private val DarkAppColors = AppColors(
@@ -102,7 +112,7 @@ private val DarkAppColors = AppColors(
     onMainCard = White,
     onMainCardVariant = DarkOnMainCardVariant,
     chartTop = Mint,
-    chartOther = Color(0xFF22A884),
+    chartOther = DarkChartOther,
 )
 
 internal val LocalAppColors = staticCompositionLocalOf { LightAppColors }
