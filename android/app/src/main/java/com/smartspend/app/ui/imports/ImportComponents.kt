@@ -3,20 +3,25 @@ package com.smartspend.app.ui.imports
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.smartspend.app.R
 import com.smartspend.app.api.model.ImportDetail
+import com.smartspend.app.api.model.ImportSampleRow
 import com.smartspend.app.api.model.ImportStatus
+import com.smartspend.app.ui.AppCard
 
 /** Every element of the flow gets a Hebrew description that TalkBack reads (card scope, Definition of Done). */
 internal fun Modifier.described(text: String): Modifier = semantics(mergeDescendants = true) {
@@ -27,7 +32,7 @@ internal fun Modifier.described(text: String): Modifier = semantics(mergeDescend
 internal fun DescribedText(text: String, modifier: Modifier = Modifier, isError: Boolean = false) {
     Text(
         text = text,
-        color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        color = if (isError) MaterialTheme.colorScheme.error else Color.Unspecified,
         modifier = modifier.described(text),
     )
 }
@@ -76,7 +81,7 @@ internal fun DateRangeLine(from: String?, to: String?) {
 @Composable
 internal fun ImportDetailBody(detail: ImportDetail) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        CountLines(detail)
+        AppCard { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { CountLines(detail) } }
         DateRangeLine(detail.dateRange?.from, detail.dateRange?.to)
         if (detail.rejectedRows.isNotEmpty()) {
             SectionTitle(R.string.rejected_title)
@@ -92,11 +97,26 @@ internal fun ImportDetailBody(detail: ImportDetail) {
         val sample = detail.sample.orEmpty()
         if (detail.status == ImportStatus.previewed && sample.isNotEmpty()) {
             SectionTitle(R.string.sample_title)
-            sample.forEach {
-                DescribedText(
-                    stringResource(R.string.sample_row, it.transactionDate, it.description, formatIls(it.amountMinor)),
-                )
+            sample.forEach { SampleRowItem(it) }
+        }
+    }
+}
+
+@Composable
+private fun SampleRowItem(row: ImportSampleRow) {
+    val amount = formatIls(row.amountMinor)
+    val text = stringResource(R.string.sample_row, row.transactionDate, row.description, amount)
+    AppCard {
+        Row(
+            modifier = Modifier.described(text),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = row.description, style = MaterialTheme.typography.bodyLarge)
+                Text(text = row.transactionDate, style = MaterialTheme.typography.bodyMedium)
             }
+            Text(text = amount, style = MaterialTheme.typography.titleMedium)
         }
     }
 }
