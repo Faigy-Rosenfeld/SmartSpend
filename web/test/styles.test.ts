@@ -302,6 +302,9 @@ describe("web styling (S1-42 shared styles)", () => {
     expect(dashboard).toMatch(
       /\.mainTotal \.totalLabel\s*{[^}]*color:\s*var\(--primary-container\)/,
     );
+    expect(dashboard).toMatch(
+      /\.mainTotal \.totalHint\s*{[^}]*color:\s*var\(--primary-container\)/,
+    );
   });
 
   it("ADR-0028: pill bars use chart-bar-2 on the chart-track, chart columns use the chart tokens", () => {
