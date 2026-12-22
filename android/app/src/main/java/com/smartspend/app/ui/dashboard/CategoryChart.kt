@@ -86,10 +86,11 @@ internal fun CategoryChart(
                     columnCollectionSpacing = COLUMN_SPACING,
                 ),
                 layerPadding = LAYER_PADDING,
-                startAxis = VerticalAxis.rememberStart(valueFormatter = ticks),
+                startAxis = VerticalAxis.rememberStart(valueFormatter = ticks, guideline = null),
                 bottomAxis = HorizontalAxis.rememberBottom(
                     label = label,
                     valueFormatter = labels,
+                    guideline = null,
                     itemPlacer = remember { HorizontalAxis.ItemPlacer.aligned(spacing = { LABEL_SPACING }) },
                 ),
             ),
@@ -146,9 +147,9 @@ internal const val LABEL_SPACING = 1
 internal const val LABEL_MAX_LINES = 3
 private const val LRM = "\u200E"
 private val LABEL_TEXT_SIZE = 11.sp
-private val COLUMN_THICKNESS = 48.dp
-private val COLUMN_SHAPE = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
-private val COLUMN_SPACING = 40.dp
+private val COLUMN_THICKNESS = 32.dp
+private val COLUMN_SHAPE = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)
+private val COLUMN_SPACING = 32.dp
 private val LAYER_PADDING: (ExtraStore) -> CartesianLayerPadding = {
     CartesianLayerPadding(unscalableStart = COLUMN_THICKNESS / 2, unscalableEnd = COLUMN_THICKNESS / 2)
 }

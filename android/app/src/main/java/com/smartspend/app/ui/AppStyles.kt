@@ -1,15 +1,18 @@
 package com.smartspend.app.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -28,7 +31,8 @@ internal fun AppCard(
     val colors = AppTheme.colors
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = CARD_SHAPE,
+        border = if (main) null else BorderStroke(CARD_BORDER, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.cardColors(
             containerColor = if (main) Color.Transparent else colors.card,
             contentColor = if (main) colors.onMainCard else colors.onCard,
@@ -38,19 +42,23 @@ internal fun AppCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (main) Modifier.background(colors.mainCard) else Modifier)
-                .padding(if (main) 24.dp else 16.dp),
+                .padding(if (main) 20.dp else 16.dp),
         ) { content() }
     }
 }
 
 @Composable
 internal fun PrimaryButton(label: String, onClick: () -> Unit, enabled: Boolean = true) {
-    Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().described(label)) { Text(label) }
+    Button(onClick = onClick, enabled = enabled, modifier = buttonModifier(label)) { Text(label) }
 }
 
 @Composable
 internal fun TonalButton(label: String, onClick: () -> Unit, enabled: Boolean = true) {
-    FilledTonalButton(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().described(label)) {
-        Text(label)
-    }
+    OutlinedButton(onClick = onClick, enabled = enabled, modifier = buttonModifier(label)) { Text(label) }
 }
+
+private fun buttonModifier(label: String) = Modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT).described(label)
+
+private val CARD_SHAPE = RoundedCornerShape(14.dp)
+private val CARD_BORDER = 1.dp
+private val BUTTON_HEIGHT = 48.dp
