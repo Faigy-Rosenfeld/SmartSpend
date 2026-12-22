@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "../api/client";
 import { useCreateSource, useImportSources } from "../api/imports";
+import shared from "../shared.module.css";
 import styles from "./ImportScreen.module.css";
 
 const MAX_NAME_LENGTH = 40;
@@ -36,7 +37,7 @@ export function SourceStep({ sourceId, onSelect, onNext }: Props) {
   const items = sources.data?.items ?? [];
   const failure = sources.error ?? create.error;
   return (
-    <section className={styles.card}>
+    <section className={`${shared.card} ${styles.stack}`}>
       <h2 className={styles.sectionTitle}>{t("importSourcesTitle")}</h2>
       {sources.isLoading && <p role="status">{t("loading")}</p>}
       {sources.data && items.length === 0 && <p>{t("importNoSources")}</p>}
@@ -67,13 +68,13 @@ export function SourceStep({ sourceId, onSelect, onNext }: Props) {
         </button>
       </form>
       {(nameError ?? failure) && (
-        <p role="alert" className={styles.error}>
+        <p role="alert" className={shared.error}>
           {nameError ?? errorMessage(failure)}
         </p>
       )}
       <button
         type="button"
-        className={styles.primary}
+        className={shared.primary}
         disabled={sourceId === null}
         onClick={onNext}
       >

@@ -179,15 +179,59 @@ describe("web styling (owner request 2026-12-21)", () => {
   });
 
   it("AC-16: the credit badge is a subtle pill from the variant tokens", () => {
-    const dashboard = css("DashboardScreen.module.css");
-    expect(dashboard).toMatch(/\.badge\s*{[^}]*background:\s*var\(--surface-variant\)/);
-    expect(dashboard).toMatch(/\.badge\s*{[^}]*color:\s*var\(--on-surface-variant\)/);
-    expect(dashboard).toMatch(/\.badge\s*{[^}]*border-radius:\s*var\(--radius-full\)/);
+    const shared = css("shared.module.css");
+    expect(shared).toMatch(/\.badge\s*{[^}]*background:\s*var\(--surface-variant\)/);
+    expect(shared).toMatch(/\.badge\s*{[^}]*color:\s*var\(--on-surface-variant\)/);
+    expect(shared).toMatch(/\.badge\s*{[^}]*border-radius:\s*var\(--radius-full\)/);
   });
 
   it("AC-17: the empty and error state card centers its content", () => {
     const dashboard = css("DashboardScreen.module.css");
     expect(dashboard).toMatch(/\.stateCard\s*{[^}]*text-align:\s*center/);
     expect(dashboard).toMatch(/\.stateCard\s*{[^}]*align-items:\s*center/);
+  });
+});
+
+describe("web styling (S1-42 shared styles)", () => {
+  const selectors = (text: string) =>
+    [...text.matchAll(/^\.([A-Za-z]+)\s*{/gm)].map((match) => match[1]!);
+  const SHARED = ["card", "badge", "error", "primary"];
+
+  it("AC-13: the shared module defines the card, badge, error and primary button once", () => {
+    const shared = selectors(css("shared.module.css"));
+    for (const name of SHARED) expect(shared.filter((s) => s === name)).toHaveLength(1);
+  });
+
+  it("AC-13: the dashboard, chart, import and shell modules do not redefine them", () => {
+    for (const name of [
+      "DashboardScreen.module.css",
+      "CategoryChart.module.css",
+      "ImportScreen.module.css",
+      "Shell.module.css",
+    ])
+      for (const shared of SHARED) expect(selectors(css(name))).not.toContain(shared);
+  });
+
+  it("AC-13: every screen uses the shared card from shared.module.css", () => {
+    for (const name of [
+      "dashboard/DashboardScreen.tsx",
+      "dashboard/CategoryChart.tsx",
+      "importing/SourceStep.tsx",
+      "importing/UploadStep.tsx",
+      "importing/PreviewStep.tsx",
+      "importing/ImportResult.tsx",
+      "importing/HistoryScreen.tsx",
+      "importing/ImportDetailScreen.tsx",
+    ]) {
+      const file = tsxFiles.find((f) => f.path.replace(/\\/g, "/").endsWith(name))!;
+      expect(file.text).toContain('"../shared.module.css"');
+      expect(file.text).toContain("shared.card");
+    }
+  });
+
+  it("AC-14: the decorative main-card shapes only use existing tokens", () => {
+    expect(css("DashboardScreen.module.css")).toMatch(
+      /\.mainTotal\s*{[^}]*background:\s*var\(--primary\)/,
+    );
   });
 });

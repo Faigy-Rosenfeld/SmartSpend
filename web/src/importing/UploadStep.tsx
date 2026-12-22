@@ -1,8 +1,10 @@
 import { useRef, useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, errorMessage } from "../api/client";
+import { UploadIcon } from "../icons";
 import i18n from "../i18n";
 import { MAX_FILE_BYTES, useUploadImport, type ImportDetail } from "../api/imports";
+import shared from "../shared.module.css";
 import styles from "./ImportScreen.module.css";
 
 interface Props {
@@ -44,7 +46,7 @@ export function UploadStep({ sourceId, onBack, onPreview }: Props) {
     ? t("importErrorFileTooLarge")
     : upload.error && uploadErrorMessage(upload.error);
   return (
-    <section className={styles.card}>
+    <section className={`${shared.card} ${styles.stack}`}>
       <button
         type="button"
         className={dragging ? styles.dropzoneActive : styles.dropzone}
@@ -57,6 +59,7 @@ export function UploadStep({ sourceId, onBack, onPreview }: Props) {
         onDragLeave={() => setDragging(false)}
         onDrop={drop}
       >
+        <UploadIcon />
         {t("importDropHint")}
       </button>
       <input
@@ -72,7 +75,7 @@ export function UploadStep({ sourceId, onBack, onPreview }: Props) {
       />
       {upload.isPending && <p role="status">{t("importUploading")}</p>}
       {message && (
-        <p role="alert" className={styles.error}>
+        <p role="alert" className={shared.error}>
           {message}
         </p>
       )}

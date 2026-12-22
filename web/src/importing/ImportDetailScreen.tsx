@@ -5,14 +5,15 @@ import { useImportDetail, type ImportDetail } from "../api/imports";
 import { formatDateTime } from "../format";
 import { Shell } from "../layout/Shell";
 import { ImportFigures } from "./ImportFigures";
+import shared from "../shared.module.css";
 import styles from "./ImportScreen.module.css";
 
 function Detail({ detail }: { detail: ImportDetail }) {
   const { t } = useTranslation();
   return (
-    <section className={styles.card}>
+    <section className={`${shared.card} ${styles.stack}`}>
       <p>
-        <span className={styles.badge}>{t(`importStatus.${detail.status}`)}</span>
+        <span className={shared.badge}>{t(`importStatus.${detail.status}`)}</span>
       </p>
       <p>{t("detailCreated", { date: formatDateTime(detail.createdAt) })}</p>
       <ImportFigures detail={detail} />
@@ -30,7 +31,7 @@ export function ImportDetailScreen() {
   let body;
   if (error) {
     body = (
-      <p role="alert" className={styles.error}>
+      <p role="alert" className={shared.error}>
         {errorMessage(error)}
       </p>
     );

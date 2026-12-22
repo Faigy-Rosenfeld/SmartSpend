@@ -18,6 +18,13 @@ export function chartData(spending: CategoryRow[]): ChartPoint[] {
     }));
 }
 
+// The length of a pill bar (0 to 100) relative to the largest amount of its section. A zero amount,
+// a zero largest amount and a credit (negative) amount never give NaN or more than 100.
+export function barPercent(amountMinor: number, largestMinor: number): number {
+  if (!(largestMinor > 0)) return 0;
+  return Math.min(100, Math.max(0, (Math.abs(amountMinor) / largestMinor) * 100));
+}
+
 export function axisTick(value: number): string {
   return `${LRM}${Math.round(value * 100) / 100 + 0}`;
 }

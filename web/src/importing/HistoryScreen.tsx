@@ -5,17 +5,18 @@ import { useImportHistory, type ImportSummary } from "../api/imports";
 import { formatDateOnly } from "../format";
 import { Shell } from "../layout/Shell";
 import { DateRangeText } from "./ImportFigures";
+import shared from "../shared.module.css";
 import styles from "./ImportScreen.module.css";
 
 function Item({ item }: { item: ImportSummary }) {
   const { t } = useTranslation();
   const { counts, dateRange } = item;
   return (
-    <li className={styles.card}>
+    <li className={`${shared.card} ${styles.stack} ${styles.historyItem}`}>
       <strong>
         {t("historyItemTitle", { date: formatDateOnly(item.createdAt.slice(0, 10)) })}
       </strong>
-      <span className={styles.badge}>{t(`importStatus.${item.status}`)}</span>
+      <span className={shared.badge}>{t(`importStatus.${item.status}`)}</span>
       <DateRangeText dateRange={dateRange} />
       <p>
         {t("historyItemCounts", {
@@ -40,7 +41,7 @@ export function HistoryScreen() {
   if (error) {
     body = (
       <>
-        <p role="alert" className={styles.error}>
+        <p role="alert" className={shared.error}>
           {errorMessage(error)}
         </p>
         <button type="button" onClick={() => void refetch()}>

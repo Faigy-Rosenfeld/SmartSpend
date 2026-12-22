@@ -1,12 +1,19 @@
+/* The existing month control, only restyled: a rounded pill around the same arrows and month. */
 .monthHeader {
-  display: flex;
-  justify-content: space-between;
+  align-self: flex-end;
+  display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  padding: 4px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-full);
+  background: var(--surface-container-lowest);
+  box-shadow: var(--shadow-card);
 }
 
 .monthHeader h2 {
-  font-size: var(--font-size-lg);
+  min-inline-size: 120px;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
   text-align: center;
 }
@@ -16,24 +23,12 @@
   padding: 0;
   display: grid;
   place-items: center;
+  border: none;
   border-radius: 50%;
   font-size: var(--font-size-lg);
 }
 
-.card,
-.stateCard,
-.total {
-  margin: 0;
-  padding: var(--space-2);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-  background: var(--surface-container-lowest);
-  color: var(--on-surface);
-  box-shadow: var(--shadow-card);
-}
-
 .stateCard {
-  padding: var(--space-4) var(--space-2);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -47,14 +42,84 @@
 
 .totals {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  grid-template-columns: 2fr 1fr 1fr;
   gap: var(--space-2);
 }
 
+@media (max-width: 720px) {
+  .totals {
+    grid-template-columns: 1fr;
+  }
+}
+
 .total {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: var(--space-1);
+  min-block-size: 160px;
+  min-inline-size: 0;
+}
+
+/* The large main card: the primary token, with two subtle decorative shapes. */
+.mainTotal {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-card);
+}
+
+.mainTotal .totalLabel,
+.mainTotal .totalAmount {
+  position: relative;
+}
+
+.mainTotal .totalLabel {
+  color: var(--on-primary);
+}
+
+.mainTotal .totalAmount {
+  font-size: calc(var(--font-size-xxl) * 1.5);
+}
+
+/* The decorative shapes are pseudo-elements, so they are not in the DOM or the accessibility tree. */
+.mainTotal::before,
+.mainTotal::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  background: color-mix(in srgb, var(--on-primary) 12%, transparent);
+  transform: skewX(-20deg);
+  pointer-events: none;
+}
+
+.mainTotal::before {
+  inset-inline-end: 12%;
+  inline-size: 28%;
+  block-size: 70%;
+}
+
+.mainTotal::after {
+  inset-inline-end: 2%;
+  inline-size: 18%;
+  block-size: 45%;
+}
+
+.icon {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
 }
 
 .totalLabel {
@@ -70,6 +135,13 @@
   font-size: var(--font-size-xxl);
   font-weight: var(--font-weight-bold);
   line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-2);
 }
 
 .sectionTitle {
@@ -88,9 +160,10 @@
   position: relative;
   padding-block: var(--space-1);
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
   border-block-end: 1px solid var(--outline-variant);
 }
 
@@ -105,14 +178,19 @@
   font-weight: var(--font-weight-medium);
 }
 
-.badge {
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-full);
-  background: var(--surface-variant);
-  color: var(--on-surface-variant);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-regular);
-  line-height: 1.5;
+/* Slim pill bar: a track and a fill, both drawn in SVG so the length is an attribute, not a style. */
+.pill {
+  flex-basis: 100%;
+  inline-size: 100%;
+  block-size: 8px;
+}
+
+.pillTrack {
+  fill: var(--surface-variant);
+}
+
+.pillFill {
+  fill: var(--primary);
 }
 
 .visuallyHidden {
@@ -124,9 +202,4 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.error {
-  margin: 0;
-  color: var(--error);
 }

@@ -3,6 +3,7 @@ import type { ImportDetail } from "../api/imports";
 import { formatDateOnly } from "../format";
 import { Counter } from "./Counter";
 import { groupRejected, sampleAmount } from "./importFormat";
+import shared from "../shared.module.css";
 import styles from "./ImportScreen.module.css";
 
 function Counters({ counts }: { counts: ImportDetail["counts"] }) {
@@ -49,7 +50,7 @@ function Sample({ rows }: { rows: NonNullable<ImportDetail["sample"]> }) {
               <td>{row.description}</td>
               <td>
                 {amount.text}
-                {amount.credit && <span className={styles.badge}>{t("dashboardCredit")}</span>}
+                {amount.credit && <span className={shared.badge}>{t("dashboardCredit")}</span>}
               </td>
             </tr>
           );
