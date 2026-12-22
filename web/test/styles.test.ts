@@ -23,35 +23,74 @@ const tsxFiles = filesUnder(srcDir, /\.tsx$/).map((path) => ({
 const css = (name: string) => cssFiles.find((f) => f.path.replace(/\\/g, "/").endsWith(name))!.text;
 const global = cssFiles.find((f) => f.path.replace(/\\/g, "/").endsWith("src/global.css"))!.text;
 
-// Material 3 baseline light scheme = lightColorScheme() of the Compose material3 library
-// (ColorLightTokens, checked against the library jar; surface-container-lowest = Neutral100,
-// surface-container-low = Neutral96).
+// ADR-0028 section 1, light column (the shared green palette), plus the chart and main-card tokens.
 const BASELINE: Record<string, string> = {
-  primary: "#6750a4",
+  primary: "#1b4d3e",
   "on-primary": "#ffffff",
-  "primary-container": "#eaddff",
-  "on-primary-container": "#21005d",
-  secondary: "#625b71",
+  "primary-container": "#b9f2a1",
+  "on-primary-container": "#1b4d3e",
+  secondary: "#0f6e55",
   error: "#b3261e",
   "on-error": "#ffffff",
-  background: "#fef7ff",
-  "on-background": "#1d1b20",
-  surface: "#fef7ff",
-  "on-surface": "#1d1b20",
+  background: "#f7f8f7",
+  "on-background": "#14201b",
+  surface: "#f7f8f7",
+  "on-surface": "#14201b",
   "surface-container-lowest": "#ffffff",
-  "surface-container-low": "#f7f2fa",
-  "surface-variant": "#e7e0ec",
-  "on-surface-variant": "#49454f",
-  outline: "#79747e",
-  "outline-variant": "#cac4d0",
+  "surface-container-low": "#eef2ef",
+  "surface-variant": "#dde5e0",
+  "on-surface-variant": "#43514a",
+  outline: "#6f7c75",
+  "outline-variant": "#c3cec7",
+  accent: "#2dd4a7",
+  "chart-bar-1": "#1b4d3e",
+  "chart-bar-2": "#3b806b",
+  "chart-track": "#b9f2a1",
+  "main-card": "#1b4d3e",
+  "main-card-shape": "#2d5b4d",
 };
 
+// The Material 3 baseline purple scheme that ADR-0028 replaced.
+const OLD_PURPLE = [
+  "#6750a4",
+  "#eaddff",
+  "#21005d",
+  "#625b71",
+  "#fef7ff",
+  "#1d1b20",
+  "#f7f2fa",
+  "#e7e0ec",
+  "#49454f",
+  "#79747e",
+  "#cac4d0",
+];
+
 describe("web styling", () => {
-  it("AC-1: global.css defines the Material 3 baseline light colors on :root", () => {
+  it("AC-1: global.css defines the ADR-0028 green light colors on :root", () => {
     for (const [name, hex] of Object.entries(BASELINE)) {
       expect(global.toLowerCase()).toContain(`--${name}: ${hex};`);
     }
     expect(global).toMatch(/body\s*{[^}]*var\(--background\)[^}]*var\(--on-background\)/);
+  });
+
+  it("AC-1: none of the old Material 3 purple colors remain in src, css or tsx", () => {
+    const files = [
+      ...cssFiles,
+      ...tsxFiles,
+      ...filesUnder(srcDir, /\.ts$/).map((path) => ({
+        path,
+        text: readFileSync(path, "utf8"),
+      })),
+    ];
+    for (const f of files)
+      expect({
+        path: f.path,
+        hits: OLD_PURPLE.filter((hex) => f.text.toLowerCase().includes(hex)),
+      }).toEqual({
+        path: f.path,
+        hits: [],
+      });
+    expect(global).not.toContain("lightColorScheme");
   });
 
   it("AC-2: no dark mode rule", () => {
@@ -229,9 +268,26 @@ describe("web styling (S1-42 shared styles)", () => {
     }
   });
 
-  it("AC-14: the decorative main-card shapes only use existing tokens", () => {
-    expect(css("DashboardScreen.module.css")).toMatch(
-      /\.mainTotal\s*{[^}]*background:\s*var\(--primary\)/,
+  it("AC-14: the main card is flat main-card with solid main-card-shape shapes and a light green label", () => {
+    const dashboard = css("DashboardScreen.module.css");
+    expect(dashboard).toMatch(/\.mainTotal\s*{[^}]*background:\s*var\(--main-card\)/);
+    expect(dashboard).toMatch(
+      /\.mainTotal::before,\s*\.mainTotal::after\s*{[^}]*background:\s*var\(--main-card-shape\);/,
     );
+    expect(dashboard).toMatch(
+      /\.mainTotal \.totalLabel\s*{[^}]*color:\s*var\(--primary-container\)/,
+    );
+  });
+
+  it("ADR-0028: pill bars use chart-bar-2 on the chart-track, chart columns use the chart tokens", () => {
+    const dashboard = css("DashboardScreen.module.css");
+    expect(dashboard).toMatch(/\.pillTrack\s*{[^}]*fill:\s*var\(--chart-track\)/);
+    expect(dashboard).toMatch(/\.pillFill\s*{[^}]*fill:\s*var\(--chart-bar-2\)/);
+    const chart = tsxFiles.find((f) => f.path.endsWith("CategoryChart.tsx"))!.text;
+    expect(chart).toContain("var(--chart-bar-1)");
+    expect(chart).toContain("var(--chart-bar-2)");
+    expect(chart).toContain("var(--chart-track)");
+    expect(chart).toContain('fill="var(--on-surface)"');
+    expect(chart).toContain('fill: "var(--on-surface-variant)"');
   });
 });
