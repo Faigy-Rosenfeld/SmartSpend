@@ -32,6 +32,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartspend.app.R
 import com.smartspend.app.imports.ImportFile
+import com.smartspend.app.ui.AppCard
 import com.smartspend.app.ui.auth.AuthColumn
 import com.smartspend.app.ui.auth.AuthTextField
 import com.smartspend.app.ui.auth.LinkButton
@@ -99,26 +100,40 @@ private fun SourceStep(state: ImportFlowState, actions: ImportFlowActions) {
             LinkButton(stringResource(R.string.retry_button), enabled = true, onClick = actions.onRetry)
         }
         if (state.sourcesLoaded) {
-            SectionTitle(R.string.import_sources_title)
-            if (state.sources.isEmpty()) DescribedText(stringResource(R.string.import_no_sources))
-            state.sources.forEach { SourceItem(it.name, it.id == state.selectedSourceId) { actions.onSelect(it.id) } }
-            // The repository trims the name before it is sent; the early hint only mirrors the 1 to 40 character rule.
-            AuthTextField(
-                label = stringResource(R.string.source_name_label),
-                value = name,
-                onValueChange = { name = it },
-                error = state.nameError,
-                enabled = !state.busy,
-                keyboardType = androidx.compose.ui.text.input.KeyboardType.Text,
-            )
-            ActionButton(stringResource(R.string.create_source_button), !state.busy, { actions.onCreateSource(name) })
-            DescribedText(stringResource(R.string.pick_file_hint))
-            if (state.selectedSourceId == null) DescribedText(stringResource(R.string.select_source_first))
-            ActionButton(
-                stringResource(R.string.pick_file_button),
-                enabled = !state.busy && state.selectedSourceId != null,
-                onClick = actions.onPickFile,
-            )
+            AppCard {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionTitle(R.string.import_sources_title)
+                    if (state.sources.isEmpty()) DescribedText(stringResource(R.string.import_no_sources))
+                    state.sources.forEach {
+                        SourceItem(it.name, it.id == state.selectedSourceId) { actions.onSelect(it.id) }
+                    }
+                    // The repository trims the name before it is sent; the early hint only mirrors the 1 to 40 character rule.
+                    AuthTextField(
+                        label = stringResource(R.string.source_name_label),
+                        value = name,
+                        onValueChange = { name = it },
+                        error = state.nameError,
+                        enabled = !state.busy,
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Text,
+                    )
+                    ActionButton(
+                        stringResource(R.string.create_source_button),
+                        !state.busy,
+                        { actions.onCreateSource(name) },
+                    )
+                }
+            }
+            AppCard {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DescribedText(stringResource(R.string.pick_file_hint))
+                    if (state.selectedSourceId == null) DescribedText(stringResource(R.string.select_source_first))
+                    ActionButton(
+                        stringResource(R.string.pick_file_button),
+                        enabled = !state.busy && state.selectedSourceId != null,
+                        onClick = actions.onPickFile,
+                    )
+                }
+            }
         }
         LinkButton(stringResource(R.string.back_button), enabled = true, onClick = actions.onClose)
     }
@@ -197,9 +212,13 @@ private fun DialogButton(label: Int, onClick: () -> Unit) {
 private fun SummaryStep(state: ImportFlowState, actions: ImportFlowActions) {
     val counts = state.detail?.counts ?: return
     AuthColumn(stringResource(R.string.summary_title)) {
-        DescribedText(stringResource(R.string.count_imported, counts.imported))
-        DescribedText(stringResource(R.string.count_duplicates, counts.duplicates))
-        DescribedText(stringResource(R.string.count_rejected, counts.rejected))
+        AppCard {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DescribedText(stringResource(R.string.count_imported, counts.imported))
+                DescribedText(stringResource(R.string.count_duplicates, counts.duplicates))
+                DescribedText(stringResource(R.string.count_rejected, counts.rejected))
+            }
+        }
         ActionButton(stringResource(R.string.import_another_button), true, actions.onStartOver)
         ActionButton(stringResource(R.string.done_button), true, actions.onClose, primary = false)
     }
