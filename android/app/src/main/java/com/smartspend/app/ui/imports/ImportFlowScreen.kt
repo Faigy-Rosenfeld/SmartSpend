@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartspend.app.R
 import com.smartspend.app.imports.ImportFile
 import com.smartspend.app.ui.AppCard
+import com.smartspend.app.ui.ScreenWithBackBar
 import com.smartspend.app.ui.auth.AuthColumn
 import com.smartspend.app.ui.auth.AuthTextField
 import com.smartspend.app.ui.auth.LinkButton
@@ -77,14 +79,23 @@ fun ImportFlowScreen(onClose: () -> Unit, viewModel: ImportFlowViewModel = hiltV
 /** Stateless: it only draws the state it is given. */
 @Composable
 fun ImportFlowContent(state: ImportFlowState, actions: ImportFlowActions) {
-    when (state.step) {
-        FlowStep.SOURCES -> SourceStep(state, actions)
-        FlowStep.UPLOADING -> AuthColumn(stringResource(R.string.import_title)) {
-            DescribedText(stringResource(R.string.uploading_message))
-            LoadingIndicator()
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    // On the preview the arrow opens the same leave dialog as the system back button, and waits while a call runs.
+    val onBack = when (state.step) {
+        FlowStep.SOURCES -> actions.onClose
+        FlowStep.PREVIEW -> ({ leaving = true })
+        else -> null
+    }
+    ScreenWithBackBar(onBack, backEnabled = !(state.step == FlowStep.PREVIEW && state.busy)) {
+        when (state.step) {
+            FlowStep.SOURCES -> SourceStep(state, actions)
+            FlowStep.UPLOADING -> AuthColumn(stringResource(R.string.import_title)) {
+                DescribedText(stringResource(R.string.uploading_message))
+                LoadingIndicator()
+            }
+            FlowStep.PREVIEW -> PreviewStep(state, actions, leaving) { leaving = it }
+            FlowStep.SUMMARY -> SummaryStep(state, actions)
         }
-        FlowStep.PREVIEW -> PreviewStep(state, actions)
-        FlowStep.SUMMARY -> SummaryStep(state, actions)
     }
 }
 
@@ -135,7 +146,6 @@ private fun SourceStep(state: ImportFlowState, actions: ImportFlowActions) {
                 }
             }
         }
-        LinkButton(stringResource(R.string.back_button), enabled = true, onClick = actions.onClose)
     }
 }
 
@@ -159,11 +169,15 @@ private fun SourceItem(name: String, selected: Boolean, onSelect: () -> Unit) {
 }
 
 @Composable
-private fun PreviewStep(state: ImportFlowState, actions: ImportFlowActions) {
+private fun PreviewStep(
+    state: ImportFlowState,
+    actions: ImportFlowActions,
+    leaving: Boolean,
+    setLeaving: (Boolean) -> Unit,
+) {
     val detail = state.detail ?: return
-    var leaving by rememberSaveable { mutableStateOf(false) }
     // Backing out is not silent: the user must confirm, cancel or stay (AC-02.7). The import stays previewed 24 hours.
-    BackHandler(enabled = !state.busy) { leaving = true }
+    BackHandler(enabled = !state.busy) { setLeaving(true) }
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -177,28 +191,34 @@ private fun PreviewStep(state: ImportFlowState, actions: ImportFlowActions) {
             ImportDetailBody(detail)
         }
         if (state.busy) LoadingIndicator()
-        ActionButton(stringResource(R.string.confirm_import_button), !state.busy, actions.onConfirm)
-        ActionButton(stringResource(R.string.cancel_import_button), !state.busy, actions.onCancel, primary = false)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Box(modifier = Modifier.weight(1f)) {
+                ActionButton(stringResource(R.string.confirm_import_button), !state.busy, actions.onConfirm)
+            }
+            Box(modifier = Modifier.weight(1f)) {
+                ActionButton(stringResource(R.string.cancel_import_button), !state.busy, actions.onCancel, false)
+            }
+        }
     }
     if (leaving) {
         AlertDialog(
-            onDismissRequest = { leaving = false },
+            onDismissRequest = { setLeaving(false) },
             title = { DescribedText(stringResource(R.string.leave_dialog_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     DescribedText(stringResource(R.string.leave_dialog_message))
-                    DialogButton(R.string.leave_dialog_stay) { leaving = false }
+                    DialogButton(R.string.leave_dialog_stay) { setLeaving(false) }
                 }
             },
             confirmButton = {
                 DialogButton(R.string.confirm_import_button) {
-                    leaving = false
+                    setLeaving(false)
                     actions.onConfirm()
                 }
             },
             dismissButton = {
                 DialogButton(R.string.cancel_import_button) {
-                    leaving = false
+                    setLeaving(false)
                     actions.onCancel()
                 }
             },

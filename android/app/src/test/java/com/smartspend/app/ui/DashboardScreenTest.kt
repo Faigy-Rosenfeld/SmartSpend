@@ -4,10 +4,12 @@ import android.view.View
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -196,6 +198,15 @@ class DashboardScreenTest {
         dashboard(content())
         description(R.string.dashboard_title).assertIsDisplayed()
         assertEquals(View.LAYOUT_DIRECTION_RTL, composeRule.activity.resources.configuration.layoutDirection)
+    }
+
+    @Test
+    fun theBackArrowReplacesTheTextButtonAndCallsBack() {
+        var backed = 0
+        show { DashboardContent(content(), {}, {}, {}, onBack = { backed++ }) }
+        description(R.string.back_button).assertIsDisplayed().performClick()
+        assertEquals(1, backed)
+        composeRule.onAllNodesWithText(string(R.string.back_button)).assertCountEquals(0)
     }
 
     @Test

@@ -30,6 +30,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartspend.app.R
 import com.smartspend.app.ui.AppCard
+import com.smartspend.app.ui.ScreenWithBackBar
 import com.smartspend.app.ui.auth.LinkButton
 import com.smartspend.app.ui.auth.LoadingIndicator
 import com.smartspend.app.ui.auth.MessageText
@@ -59,6 +60,11 @@ fun DashboardContent(
     onRetry: () -> Unit,
     onBack: () -> Unit,
 ) {
+    ScreenWithBackBar(onBack) { DashboardBody(state, onPrevious, onNext, onRetry) }
+}
+
+@Composable
+private fun DashboardBody(state: DashboardState, onPrevious: () -> Unit, onNext: () -> Unit, onRetry: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -66,7 +72,6 @@ fun DashboardContent(
     ) {
         val title = stringResource(R.string.dashboard_title)
         Text(text = title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.described(title))
-        LinkButton(stringResource(R.string.back_button), enabled = true, onClick = onBack)
         when (state) {
             is DashboardState.Loading -> {
                 state.month?.let { MonthHeader(MonthNav(it, canPrevious = false, canNext = false), onPrevious, onNext) }

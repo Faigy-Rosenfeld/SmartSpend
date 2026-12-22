@@ -1,8 +1,10 @@
 package com.smartspend.app
 
 import android.view.View
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -19,9 +21,10 @@ class MainActivityTest {
     private fun string(id: Int) = composeRule.activity.getString(id)
 
     @Test
-    fun showsAppNameInTheTopBarFromStringResource() {
+    fun showsAppNameInTheLoginTopBarFromStringResourceWithNoBackArrow() {
         composeRule.appNameUnder(string(R.string.top_bar_description)).assertIsDisplayed()
         assertEquals("SmartSpend", string(R.string.app_name))
+        composeRule.onAllNodesWithContentDescription(string(R.string.back_button)).assertCountEquals(0)
     }
 
     @Test

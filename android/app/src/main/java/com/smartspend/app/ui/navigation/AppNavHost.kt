@@ -34,6 +34,9 @@ object Routes {
     const val DASHBOARD = "dashboard"
     const val HISTORY_DETAIL = "history/{id}"
 
+    /** The screens that draw their own top bar with a back arrow; the others get the app-name bar from the shell. */
+    val WITH_OWN_TOP_BAR = setOf(IMPORT, HISTORY, DASHBOARD, HISTORY_DETAIL)
+
     fun historyDetail(id: String) = "history/$id"
 }
 

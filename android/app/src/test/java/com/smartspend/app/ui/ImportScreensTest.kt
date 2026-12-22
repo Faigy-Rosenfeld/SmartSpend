@@ -8,11 +8,13 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -73,6 +75,8 @@ class ImportScreensTest {
         val hebrew = Regex("[\\u05D0-\\u05EA]")
         val nodes = composeRule.onAllNodes(isRoot()).fetchSemanticsNodes().flatMap { it.allNodes() }
         val interactive = nodes.filter {
+            it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == "SmartSpend" } != true
+        }.filter {
             it.config.getOrNull(SemanticsProperties.Text) != null ||
                 it.config.getOrNull(SemanticsProperties.EditableText) != null ||
                 it.config.contains(SemanticsActions.OnClick)
@@ -123,7 +127,7 @@ class ImportScreensTest {
         flow(ImportFlowState(sourcesLoaded = true, sources = sources, selectedSourceId = "b".repeat(24)), actions)
         description(R.string.import_source_item, "  My <Card> 1  ").performClick()
         description(R.string.import_source_item_selected, "כרטיס שני").assertIsDisplayed()
-        description(R.string.pick_file_button).assertIsEnabled().performClick()
+        description(R.string.pick_file_button).performScrollTo().assertIsEnabled().performClick()
         assertEquals(listOf("a".repeat(24)), selected)
         assertEquals(1, picked)
         assertEveryElementIsDescribed()
@@ -337,6 +341,41 @@ class ImportScreensTest {
             .onLast().performClick()
         assertEquals(1, cancelled)
         assertEquals(0, confirmed)
+    }
+
+    @Test
+    fun theBackArrowOnThePreviewOpensTheSameLeaveDialogAndIsDisabledWhileBusy() {
+        var confirmed = 0
+        var cancelled = 0
+        flow(preview(), ImportFlowActions(onConfirm = { confirmed++ }, onCancel = { cancelled++ }))
+        description(R.string.back_button).performClick()
+        composeRule.waitForIdle()
+        description(R.string.leave_dialog_title).assertIsDisplayed()
+        assertEquals(0, confirmed + cancelled)
+        description(R.string.leave_dialog_stay).performClick()
+        composeRule.waitForIdle()
+        description(R.string.leave_dialog_title).assertDoesNotExist()
+        flow(preview(busy = true))
+        description(R.string.back_button).assertIsNotEnabled()
+    }
+
+    @Test
+    fun theBackArrowOnTheSourceStepCallsCloseAndThereIsNoTextBackButton() {
+        var closed = 0
+        flow(ImportFlowState(sourcesLoaded = true), ImportFlowActions(onClose = { closed++ }))
+        description(R.string.back_button).performClick()
+        assertEquals(1, closed)
+        composeRule.onAllNodesWithText(string(R.string.back_button)).assertCountEquals(0)
+    }
+
+    @Test
+    fun theHistoryAndDetailBackArrowsCallBack() {
+        var backed = 0
+        show { HistoryContent(HistoryState(loaded = true), onOpen = {}, onLoadMore = {}, onBack = { backed++ }) }
+        description(R.string.back_button).performClick()
+        show { DetailContent(DetailState(), onRetry = {}, onBack = { backed++ }) }
+        description(R.string.back_button).performClick()
+        assertEquals(2, backed)
     }
 
     @Test
