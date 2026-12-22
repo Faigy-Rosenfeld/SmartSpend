@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -24,6 +25,7 @@ import com.smartspend.app.ui.auth.AuthColumn
 import com.smartspend.app.ui.auth.LinkButton
 import com.smartspend.app.ui.auth.LoadingIndicator
 import com.smartspend.app.ui.auth.MessageText
+import com.smartspend.app.ui.auth.ScreenTitle
 
 @Composable
 fun ImportHistoryScreen(
@@ -39,8 +41,7 @@ fun ImportHistoryScreen(
 @Composable
 fun HistoryContent(state: HistoryState, onOpen: (String) -> Unit, onLoadMore: () -> Unit, onBack: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
-        val title = stringResource(R.string.history_title)
-        Text(text = title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.described(title))
+        ScreenTitle(stringResource(R.string.history_title))
         LinkButton(stringResource(R.string.back_button), enabled = true, onClick = onBack)
         if (state.loaded && state.items.isEmpty() && state.error == null) {
             DescribedText(stringResource(R.string.history_empty))
@@ -77,7 +78,7 @@ private fun HistoryItem(item: ImportSummary, onOpen: (String) -> Unit) {
     )
     val openLabel = stringResource(R.string.history_item_open_label)
     AppCard(
-        modifier = Modifier.clickable(onClickLabel = openLabel) {
+        modifier = Modifier.clip(MaterialTheme.shapes.extraLarge).clickable(onClickLabel = openLabel) {
             onOpen(item.id)
         }.described("$title. $range. $totals"),
     ) {

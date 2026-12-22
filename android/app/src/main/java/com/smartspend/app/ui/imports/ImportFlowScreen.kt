@@ -168,9 +168,14 @@ private fun PreviewStep(state: ImportFlowState, actions: ImportFlowActions) {
         modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ScreenTitle(stringResource(R.string.preview_title))
+        Column(
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ScreenTitle(stringResource(R.string.preview_title))
+            ImportDetailBody(detail)
+        }
         state.error?.let { MessageText(it, isError = true) }
-        Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) { ImportDetailBody(detail) }
         if (state.busy) LoadingIndicator()
         ActionButton(stringResource(R.string.confirm_import_button), !state.busy, actions.onConfirm)
         ActionButton(stringResource(R.string.cancel_import_button), !state.busy, actions.onCancel, primary = false)
