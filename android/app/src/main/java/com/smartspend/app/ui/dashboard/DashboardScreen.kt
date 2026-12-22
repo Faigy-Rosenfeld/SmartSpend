@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartspend.app.R
+import com.smartspend.app.ui.AppCard
 import com.smartspend.app.ui.auth.LinkButton
 import com.smartspend.app.ui.auth.LoadingIndicator
 import com.smartspend.app.ui.auth.MessageText
@@ -109,7 +110,9 @@ private fun MonthBody(state: DashboardState.Content) {
     val credit = stringResource(R.string.dashboard_credit)
     Totals(figures, credit)
     if (figures.spending.isNotEmpty()) {
-        CategoryChart(figures.spending, stringResource(R.string.dashboard_chart_description), credit)
+        AppCard {
+            CategoryChart(figures.spending, stringResource(R.string.dashboard_chart_description), credit)
+        }
     }
     CategorySection(R.string.dashboard_spending_title, figures.spending, credit)
     CategorySection(R.string.dashboard_income_title, figures.income, credit)
@@ -117,21 +120,36 @@ private fun MonthBody(state: DashboardState.Content) {
 
 @Composable
 private fun Totals(figures: MonthFigures, credit: String) {
-    Line(R.string.dashboard_total_income, figures.totalIncome)
-    Line(R.string.dashboard_total_expenses, figures.totalExpenses.display(credit))
-    Line(R.string.dashboard_net_cash_flow, figures.netCashFlow)
+    val expenses = "${stringResource(R.string.dashboard_total_expenses)}: ${figures.totalExpenses.display(credit)}"
+    AppCard(main = true, modifier = Modifier.described(expenses)) {
+        Text(stringResource(R.string.dashboard_total_expenses), style = MaterialTheme.typography.titleMedium)
+        Text(figures.totalExpenses.display(credit), style = MaterialTheme.typography.displaySmall)
+    }
+    AppCard {
+        Line(R.string.dashboard_total_income, figures.totalIncome)
+        Line(R.string.dashboard_net_cash_flow, figures.netCashFlow)
+    }
 }
 
 @Composable
 private fun CategorySection(title: Int, rows: List<CategoryRow>, credit: String) {
     if (rows.isEmpty()) return
     val text = stringResource(title)
-    Text(text = text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.described(text))
-    rows.forEach { DescribedText("${it.label}: ${it.amount.display(credit)}") }
+    AppCard {
+        Text(text = text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.described(text))
+        rows.forEach { Line("${it.label}: ${it.amount.display(credit)}") }
+    }
 }
 
 @Composable
-private fun Line(label: Int, value: String) = DescribedText("${stringResource(label)}: $value")
+private fun Line(label: Int, value: String) = Line("${stringResource(label)}: $value")
+
+@Composable
+private fun Line(text: String) = Text(
+    text = text,
+    style = MaterialTheme.typography.bodyLarge,
+    modifier = Modifier.padding(vertical = 4.dp).described(text),
+)
 
 private fun AmountText.display(creditLabel: String) = if (credit) "$text $creditLabel" else text
 
