@@ -342,5 +342,7 @@ describe("web styling (S1-44 auth branded layout)", () => {
   it("R4: at 720px or less the panel becomes a header row", () => {
     const narrow = auth().slice(auth().indexOf("@media (max-width: 720px)"));
     expect(narrow).toMatch(/\.panel\s*{[^}]*flex-direction:\s*row/);
+    expect(narrow).toMatch(/\.page\s*{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    expect(narrow).toMatch(/\.card\s*{[^}]*inline-size:\s*calc\(100% - 2 \* var\(--space-2\)\)/);
   });
 });
