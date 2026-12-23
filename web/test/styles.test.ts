@@ -320,3 +320,27 @@ describe("web styling (S1-42 shared styles)", () => {
     expect(chart).toContain('fill: "var(--on-surface-variant)"');
   });
 });
+
+describe("web styling (S1-44 auth branded layout)", () => {
+  const auth = () => css("AuthForm.module.css");
+
+  it("R2/R3: the panel is flat main-card with two main-card-shape pseudo-element shapes", () => {
+    expect(auth()).toMatch(/\.panel\s*{[^}]*background:\s*var\(--main-card\)/);
+    expect(auth()).toMatch(/\.panel\s*{[^}]*overflow:\s*hidden/);
+    expect(auth()).toMatch(
+      /\.panel::before,\s*\.panel::after\s*{[^}]*background:\s*var\(--main-card-shape\);[^}]*pointer-events:\s*none/,
+    );
+  });
+
+  it("R2/R5: wordmark, subtitle and logo tile use the ADR-0028 tokens", () => {
+    expect(auth()).toMatch(/\.wordmark\s*{[^}]*color:\s*var\(--on-primary\)/);
+    expect(auth()).toMatch(/\.subtitle\s*{[^}]*color:\s*var\(--primary-container\)/);
+    expect(auth()).toMatch(/\.logo\s*{[^}]*background:\s*var\(--primary-container\)/);
+    expect(auth()).toMatch(/\.logo\s*{[^}]*color:\s*var\(--on-primary-container\)/);
+  });
+
+  it("R4: at 720px or less the panel becomes a header row", () => {
+    const narrow = auth().slice(auth().indexOf("@media (max-width: 720px)"));
+    expect(narrow).toMatch(/\.panel\s*{[^}]*flex-direction:\s*row/);
+  });
+});

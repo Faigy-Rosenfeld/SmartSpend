@@ -1,7 +1,7 @@
 .page {
   min-block-size: 100vh;
-  padding: var(--space-2);
-  display: flex;
+  display: grid;
+  grid-template-columns: 2fr 3fr;
   align-items: center;
   justify-content: center;
   background: var(--surface-container-low);
@@ -10,6 +10,8 @@
 .card {
   inline-size: 100%;
   max-inline-size: 420px;
+  margin: var(--space-2);
+  justify-self: center;
   padding: var(--space-4) var(--space-3);
   display: flex;
   flex-direction: column;
@@ -20,17 +22,67 @@
   box-shadow: var(--shadow-card);
 }
 
-.brand {
+.panel {
+  position: relative;
+  overflow: hidden;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-1);
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: var(--main-card);
   text-align: center;
+}
+
+.panel::before,
+.panel::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  background: var(--main-card-shape);
+  transform: skewX(-20deg);
+  pointer-events: none;
+}
+
+.panel::before {
+  inset-inline-end: 12%;
+  inline-size: 28%;
+  block-size: 70%;
+}
+
+.panel::after {
+  inset-inline-end: 2%;
+  inline-size: 18%;
+  block-size: 45%;
+}
+
+.logo,
+.brandText {
+  position: relative;
+}
+
+.logo {
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
 .wordmark {
   margin: 0;
-  color: var(--primary);
+  color: var(--on-primary);
   font-size: var(--font-size-xxl);
   font-weight: var(--font-weight-bold);
   letter-spacing: 0.02em;
@@ -38,8 +90,25 @@
 
 .subtitle {
   margin: 0;
-  color: var(--on-surface-variant);
+  color: var(--primary-container);
   font-size: var(--font-size-sm);
+}
+
+@media (max-width: 720px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .panel {
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: start;
+  }
+
+  .card {
+    margin-block: var(--space-2);
+  }
 }
 
 .title {
