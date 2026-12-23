@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { ApiError, errorMessage, request } from "../api/client";
+import { LogoIcon } from "../icons";
 import { useSession } from "../session";
 import styles from "./AuthForm.module.css";
 import { fieldMessage, isField, validate, type Field, type Mode } from "./validation";
@@ -113,11 +114,16 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   return (
     <main className={styles.page}>
-      <div className={styles.card}>
-        <div className={styles.brand}>
+      <div className={styles.panel}>
+        <div className={styles.logo}>
+          <LogoIcon />
+        </div>
+        <div className={styles.brandText}>
           <p className={styles.wordmark}>{t("appName")}</p>
           <p className={styles.subtitle}>{t("authSubtitle")}</p>
         </div>
+      </div>
+      <div className={styles.card}>
         <h1 className={styles.title}>{t(register ? "registerTitle" : "loginTitle")}</h1>
         {notice !== null && (
           <p role="status" className={styles.notice}>

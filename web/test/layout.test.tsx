@@ -29,6 +29,19 @@ describe.each(["/login", "/register"])("AC-13 and AC-14 on %s", (path) => {
     expect(wordmark.closest("h1, h2, h3, a")).toBeNull();
   });
 
+  it("puts the brand block first in main, outside the card, with the logo, wordmark and subtitle once", () => {
+    renderAt(path);
+    const main = screen.getByRole("main");
+    const brand = main.firstElementChild!;
+    const card = screen.getByRole("heading", { level: 1 }).parentElement!;
+    expect(brand).not.toBe(card);
+    expect(card.contains(brand)).toBe(false);
+    expect(position(brand, card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(brand.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
+    expect(within(brand as HTMLElement).getAllByText(he.appName)).toHaveLength(1);
+    expect(within(brand as HTMLElement).getAllByText(he.authSubtitle)).toHaveLength(1);
+  });
+
   it("puts the toggle in the same wrapper as the password input, before the error", async () => {
     renderAt(path);
     const field = screen.getByLabelText<HTMLInputElement>(he.passwordLabel);
