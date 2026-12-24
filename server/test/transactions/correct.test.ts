@@ -357,56 +357,200 @@ describe("AC-08.15 404 for foreign, unknown and malformed ids", () => {
   });
 });
 
-describe("the transaction update and the rule write do not fail separately", () => {
-  it("a failing rule write puts the transaction back and surfaces the error", async () => {
-    const { createTransactionService } = await import("../../src/transactions/service.js");
-    const { ObjectId } = await import("mongodb");
-    const userId = new ObjectId();
-    const id = new ObjectId();
-    let doc = {
-      _id: id,
-      userId,
-      sourceId: new ObjectId(),
-      importId: new ObjectId(),
-      transactionDate: "2026-01-15",
-      description: CAFE,
-      amountMinor: -100,
-      currency: "ILS",
-      categoryId: "uncategorized",
-      categorySource: "none",
-      needsReview: true,
-      createdAt: new Date(0),
-      updatedAt: new Date(0),
-    } as never as import("../../src/import/store.js").ImportedTransactionDocument;
-    const service = createTransactionService({
-      repository: {
-        list: vi.fn(),
-        findOne: () => Promise.resolve(doc),
-        setCategory: (_user, _id, state) => {
+type Doc = import("../../src/import/store.js").ImportedTransactionDocument;
+type Repository = import("../../src/transactions/repository.js").TransactionsRepository;
+
+// A service over an in-memory transaction; setCategory mirrors the real conditional filter.
+async function buildService(options: {
+  saveRule: () => Promise<void>;
+  failRollback?: Error;
+  beforeFailure?: (set: (state: Partial<Doc>) => void) => void;
+  logger: { error: (...args: unknown[]) => void };
+}) {
+  const { createTransactionService } = await import("../../src/transactions/service.js");
+  const { ObjectId } = await import("mongodb");
+  const userId = new ObjectId();
+  const id = new ObjectId();
+  let doc = {
+    _id: id,
+    userId,
+    sourceId: new ObjectId(),
+    importId: new ObjectId(),
+    transactionDate: "2026-01-15",
+    description: CAFE,
+    amountMinor: -100,
+    currency: "ILS",
+    categoryId: "uncategorized",
+    categorySource: "none",
+    needsReview: true,
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
+  } as never as Doc;
+  let calls = 0;
+  const repository: Repository = {
+    list: vi.fn(),
+    findOne: () => Promise.resolve(doc),
+    setCategory: (_user, _id, state, expectedUpdatedAt) => {
+      calls += 1;
+      if (calls > 1 && options.failRollback) return Promise.reject(options.failRollback);
+      if (expectedUpdatedAt && expectedUpdatedAt.getTime() !== doc.updatedAt.getTime()) {
+        return Promise.resolve(null);
+      }
+      doc = { ...doc, ...state };
+      return Promise.resolve(doc);
+    },
+  };
+  const service = createTransactionService({
+    repository,
+    categories: {
+      findVisible: () =>
+        Promise.resolve({ id: "groceries", kind: "system", type: "expense", archived: false }),
+    },
+    rules: {
+      saveRule: () => {
+        options.beforeFailure?.((state) => {
           doc = { ...doc, ...state };
-          return Promise.resolve(doc);
-        },
+        });
+        return options.saveRule();
       },
-      categories: {
-        findVisible: () =>
-          Promise.resolve({ id: "groceries", kind: "system", type: "expense", archived: false }),
-      },
-      rules: {
-        saveRule: () => Promise.reject(new AppError({ status: 503, code: "SERVICE_UNAVAILABLE" })),
-        deleteRule: vi.fn(),
-      },
-      clock: () => new Date(1000),
+      deleteRule: vi.fn(),
+    },
+    clock: () => new Date(1000),
+    logger: options.logger,
+  });
+  return { service, userId, id: id.toHexString(), current: () => doc };
+}
+
+const failingRule = () =>
+  Promise.reject(new AppError({ status: 503, code: "SERVICE_UNAVAILABLE" }));
+
+describe("the transaction update and the rule write do not fail separately", () => {
+  it("a failing rule write puts the transaction back, logs nothing and surfaces the error (AC-S1-31.3)", async () => {
+    const error = vi.fn();
+    const { service, userId, id, current } = await buildService({
+      saveRule: failingRule,
+      logger: { error },
     });
 
-    await expect(service.correct(userId, id.toHexString(), "groceries")).rejects.toMatchObject({
+    await expect(service.correct(userId, id, "groceries")).rejects.toMatchObject({
       code: "SERVICE_UNAVAILABLE",
     });
 
-    expect(doc).toMatchObject({
+    expect(current()).toMatchObject({
       categoryId: "uncategorized",
       categorySource: "none",
       needsReview: true,
       updatedAt: new Date(0),
     });
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("a failing rollback is logged with id, error class and code only (AC-S1-31.1, 31.2)", async () => {
+    const { default: Fastify } = await import("fastify");
+    const { captureLogs } = await import("../helpers/log-capture.js");
+    const logs = captureLogs();
+    const logger = Fastify({ logger: { level: "info", stream: logs.stream } }).log;
+    const rollbackError = Object.assign(new Error(`write failed for ${CAFE}`), { code: 11600 });
+    const { service, userId, id } = await buildService({
+      saveRule: failingRule,
+      failRollback: rollbackError,
+      logger,
+    });
+
+    await expect(service.correct(userId, id, "groceries")).rejects.toMatchObject({
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
+    });
+
+    const events = logs.entries().filter((entry) => entry.level === 50);
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ transactionId: id, errorClass: "Error", errorCode: 11600 });
+    const logged = logs.text();
+    expect(logged).not.toContain(CAFE);
+    expect(logged).not.toContain("groceries");
+    expect(logged).not.toContain(userId.toHexString());
+    expect(logged).not.toContain("stack");
+    expect(Object.keys(events[0] ?? {}).sort()).toEqual(
+      [
+        "errorClass",
+        "errorCode",
+        "hostname",
+        "level",
+        "msg",
+        "pid",
+        "time",
+        "transactionId",
+      ].sort(),
+    );
+  });
+
+  it("a rollback superseded by a later correction does not overwrite it and is not logged (AC-S1-31.4 to 31.6)", async () => {
+    const error = vi.fn();
+    const { service, userId, id, current } = await buildService({
+      saveRule: failingRule,
+      beforeFailure: (set) =>
+        set({
+          categoryId: "transfers",
+          categorySource: "user",
+          needsReview: false,
+          updatedAt: new Date(5000),
+        }),
+      logger: { error },
+    });
+
+    await expect(service.correct(userId, id, "groceries")).rejects.toMatchObject({
+      code: "SERVICE_UNAVAILABLE",
+    });
+
+    expect(current()).toMatchObject({
+      categoryId: "transfers",
+      categorySource: "user",
+      needsReview: false,
+      updatedAt: new Date(5000),
+    });
+    expect(error).not.toHaveBeenCalled();
+  });
+});
+
+describe("setCategory with an expected updatedAt (AC-S1-31.4)", () => {
+  it("applies only when the stored updatedAt matches, scoped by user and id", async () => {
+    const { createTransactionsRepository } = await import("../../src/transactions/repository.js");
+    const { createImportStore } = await import("../../src/import/store.js");
+    const { createDbAccess } = await import("../../src/db.js");
+    const { ObjectId } = await import("mongodb");
+    const { first, second, seed, stored, mongoClient, dbName } = await setup();
+    const repository = createTransactionsRepository(
+      createImportStore(createDbAccess(mongoClient, dbName)),
+    );
+    const id = await seed(first);
+    const objectId = new ObjectId(id);
+    const state = (updatedAt: Date) => ({
+      categoryId: "groceries",
+      categorySource: "user",
+      needsReview: false,
+      updatedAt,
+    });
+    const owner = new ObjectId(first.user.id);
+
+    const stale = await repository.setCategory(owner, objectId, state(new Date(9)), new Date(1));
+    expect(stale).toBeNull();
+    expect(await stored(id)).toMatchObject({ categoryId: "uncategorized", categorySource: "none" });
+
+    const stranger = new ObjectId(second.user.id);
+    const foreign = await repository.setCategory(
+      stranger,
+      objectId,
+      state(new Date(9)),
+      (await stored(id))?.updatedAt,
+    );
+    expect(foreign).toBeNull();
+
+    const matching = await repository.setCategory(
+      owner,
+      objectId,
+      state(new Date(9)),
+      (await stored(id))?.updatedAt,
+    );
+    expect(matching).toMatchObject({ categoryId: "groceries", updatedAt: new Date(9) });
   });
 });

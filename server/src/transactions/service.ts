@@ -1,3 +1,4 @@
+import type { FastifyBaseLogger } from "fastify";
 import type { ObjectId } from "mongodb";
 import { AppError } from "../errors.js";
 import type { Clock } from "../auth/sessions.js";
@@ -51,6 +52,7 @@ export interface TransactionServiceDependencies {
   categories: Pick<CategoryService, "findVisible">;
   rules: Pick<RulesRepository, "saveRule" | "deleteRule">;
   clock: Clock;
+  logger: Pick<FastifyBaseLogger, "error">;
 }
 
 const UNCATEGORIZED = "uncategorized";
@@ -86,8 +88,19 @@ const stateOf = (doc: ImportedTransactionDocument): CategoryState => ({
   updatedAt: doc.updatedAt,
 });
 
+// Only the transaction id and the error class and code are logged: never the description,
+// category, user or stack (AC-09.4, AC-09.5).
+const rollbackFailureFields = (id: ObjectId, error: unknown) => {
+  const code = (error as { code?: unknown } | null)?.code;
+  return {
+    transactionId: id.toHexString(),
+    errorClass: error instanceof Error ? error.constructor.name : typeof error,
+    ...(typeof code === "string" || typeof code === "number" ? { errorCode: code } : {}),
+  };
+};
+
 export function createTransactionService(deps: TransactionServiceDependencies): TransactionService {
-  const { repository, categories, rules, clock } = deps;
+  const { repository, categories, rules, clock, logger } = deps;
 
   const requireVisible = async (userId: ObjectId, categoryId: string) => {
     const category = await categories.findVisible(userId, categoryId);
@@ -141,7 +154,13 @@ export function createTransactionService(deps: TransactionServiceDependencies): 
         await syncRule(userId, current.description, categoryId);
       } catch (error) {
         // The rule is the second write; put the transaction back so neither change stays alone.
-        await repository.setCategory(userId, id, stateOf(current)).catch(() => undefined);
+        // The rollback applies only while updatedAt is still the value this correction wrote, so
+        // it cannot overwrite a later correction (null = superseded or deleted, not a failure).
+        await repository
+          .setCategory(userId, id, stateOf(current), updated.updatedAt)
+          .catch((rollbackError: unknown) => {
+            logger.error(rollbackFailureFields(id, rollbackError), "correction rollback failed");
+          });
         throw error;
       }
       return toTransactionView(updated);

@@ -21,11 +21,15 @@ export interface CategoryState {
 export interface TransactionsRepository {
   list(userId: ObjectId, filter: TransactionFilter): Promise<ImportedTransactionDocument[]>;
   findOne(userId: ObjectId, id: ObjectId): Promise<ImportedTransactionDocument | null>;
-  /** Sets the category state; returns the updated document, or null when the transaction is gone. */
+  /**
+   * Sets the category state; returns the updated document, or null when nothing matched: the
+   * transaction is gone or, when expectedUpdatedAt is given, its stored updatedAt differs.
+   */
   setCategory(
     userId: ObjectId,
     id: ObjectId,
     state: CategoryState,
+    expectedUpdatedAt?: Date,
   ): Promise<ImportedTransactionDocument | null>;
 }
 
@@ -59,10 +63,10 @@ export function createTransactionsRepository(store: ImportStore): TransactionsRe
       return transactions.findOne({ _id: id, userId });
     },
 
-    async setCategory(userId, id, state) {
+    async setCategory(userId, id, state, expectedUpdatedAt) {
       const { transactions } = await store.collections();
       return transactions.findOneAndUpdate(
-        { _id: id, userId },
+        { _id: id, userId, ...(expectedUpdatedAt ? { updatedAt: expectedUpdatedAt } : {}) },
         { $set: state },
         { returnDocument: "after" },
       );
