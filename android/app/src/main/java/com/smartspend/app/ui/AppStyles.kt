@@ -53,7 +53,7 @@ internal fun PrimaryButton(label: String, onClick: () -> Unit, enabled: Boolean 
 }
 
 @Composable
-internal fun TonalButton(label: String, onClick: () -> Unit, enabled: Boolean = true) {
+internal fun SecondaryButton(label: String, onClick: () -> Unit, enabled: Boolean = true) {
     OutlinedButton(onClick = onClick, enabled = enabled, modifier = buttonModifier(label)) { Text(label) }
 }
 

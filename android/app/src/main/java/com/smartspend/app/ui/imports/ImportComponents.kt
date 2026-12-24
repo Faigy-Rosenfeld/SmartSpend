@@ -27,7 +27,7 @@ import com.smartspend.app.api.model.ImportSampleRow
 import com.smartspend.app.api.model.ImportStatus
 import com.smartspend.app.ui.AppCard
 import com.smartspend.app.ui.PrimaryButton
-import com.smartspend.app.ui.TonalButton
+import com.smartspend.app.ui.SecondaryButton
 
 /** Every element of the flow gets a Hebrew description that TalkBack reads (card scope, Definition of Done). */
 internal fun Modifier.described(text: String): Modifier = semantics(mergeDescendants = true) {
@@ -51,7 +51,7 @@ internal fun SectionTitle(@StringRes title: Int) {
 
 @Composable
 internal fun ActionButton(label: String, enabled: Boolean, onClick: () -> Unit, primary: Boolean = true) {
-    if (primary) PrimaryButton(label, onClick, enabled) else TonalButton(label, onClick, enabled)
+    if (primary) PrimaryButton(label, onClick, enabled) else SecondaryButton(label, onClick, enabled)
 }
 
 /** The disjoint preview counts and the total in a two-column grid, from the response (AC-02.19). */
