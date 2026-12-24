@@ -96,6 +96,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     categories,
     rules: categorization.rules,
     clock,
+    logger: app.log,
   });
   const dashboard = createDashboardService({
     repository: createDashboardRepository(importStore),
