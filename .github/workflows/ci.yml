@@ -74,7 +74,45 @@ jobs:
           fi
           ./gitleaks git --redact --verbose --log-opts="${RANGE}" .
 
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Did android/**, api/openapi.yaml or ci.yml change
+        id: filter
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          ZERO=0000000000000000000000000000000000000000
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            RANGE="${PR_BASE}...${PR_HEAD}"
+          elif [ "${REF}" = "refs/heads/main" ] && [ "${BEFORE}" != "${ZERO}" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            RANGE="${BEFORE}..${SHA}"
+          else
+            RANGE="origin/main...${SHA}"
+          fi
+          FILES="$(git diff --name-only "${RANGE}")"
+          if printf '%s\n' "${FILES}" | grep -Eq '^(android/|api/openapi\.yaml$|\.github/workflows/ci\.yml$)'; then
+            echo "android=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "android=false" >> "${GITHUB_OUTPUT}"
+          fi
+
   android:
+    needs: changes
+    # Skipped only when changes succeeded and reported exactly "false"; if it failed, the output is empty and android runs.
+    if: ${{ always() && needs.changes.outputs.android != 'false' }}
     runs-on: ubuntu-latest
     defaults:
       run:
