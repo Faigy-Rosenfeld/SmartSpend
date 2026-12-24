@@ -150,4 +150,20 @@
   <string name="category_color_purple">סגול</string>
   <string name="category_color_pink">ורוד</string>
   <string name="category_color_grey">אפור</string>
+  <!-- Categories create and edit (S1-18 PR B); Hebrew only until S1-26 -->
+  <string name="categories_create_button">קטגוריה חדשה</string>
+  <string name="category_edit_button">עריכה</string>
+  <string name="category_edit_description">עריכת הקטגוריה %1$s</string>
+  <string name="category_form_create_title">יצירת קטגוריה</string>
+  <string name="category_form_edit_title">עריכת קטגוריה</string>
+  <string name="category_form_name_label">שם הקטגוריה (עד 40 תווים)</string>
+  <string name="category_form_type_title">סוג</string>
+  <string name="category_form_color_title">צבע (לא חובה)</string>
+  <string name="category_form_save">שמירה</string>
+  <string name="category_form_cancel">ביטול</string>
+  <string name="category_option_selected">%1$s, נבחר</string>
+  <string name="category_error_name_empty">יש להזין שם לקטגוריה</string>
+  <string name="category_error_name_too_long">השם ארוך מדי. מותרים עד 40 תווים</string>
+  <string name="category_error_name_taken">כבר קיימת קטגוריה בשם הזה</string>
+  <string name="category_error_limit_reached">הגעת למגבלה של 50 קטגוריות משלך, כולל קטגוריות בארכיון. אפשר למחוק קטגוריה כדי לפנות מקום</string>
 </resources>
