@@ -2,6 +2,7 @@ package com.smartspend.app.ui.categories
 
 import android.view.View
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -191,6 +192,31 @@ class CategoriesScreenTest {
             listOf(CategoriesFixtures.ACTIVE_ID, CategoriesFixtures.ARCHIVED_ID, CategoriesFixtures.NO_COLOR_ID),
             edited,
         )
+    }
+
+    @Test
+    fun theEditButtonsAreDisabledWhilePendingAndEnabledOtherwise() {
+        val original = CategoriesFixtures.FULL_LIST.first { it.id == CategoriesFixtures.ACTIVE_ID }
+        show(full, form = CategoryForm(editing = original, name = "New name"))
+        composeRule.onNodeWithContentDescription(editDescription("Synthetic old gigs")).assertIsEnabled()
+        show(full, form = CategoryForm(editing = original, name = "New name", pending = true))
+        listOf("Synthetic pets", "Synthetic old gigs", "חיות מחמד סינתטי").forEach {
+            composeRule.onNodeWithContentDescription(editDescription(it)).assertIsNotEnabled()
+        }
+    }
+
+    @Test
+    fun theFormIsBroughtIntoViewWhenEditOpensFromAScrolledPosition() {
+        val form = mutableStateOf<CategoryForm?>(null)
+        val actions = CategoriesActions({}, {}, {}, {}, CategoryFormActions({}, {}, {}, {}, {}))
+        composeRule.activity.setContent { SmartSpendTheme { CategoriesContent(full, form.value, actions) } }
+        composeRule.waitForIdle()
+        val last = row(string(R.string.category_income), R.string.category_type_income, R.string.category_color_green)
+        composeRule.onNodeWithContentDescription(last).performScrollTo()
+        val original = CategoriesFixtures.FULL_LIST.first { it.id == CategoriesFixtures.ACTIVE_ID }
+        form.value = CategoryForm(editing = original)
+        composeRule.waitForIdle()
+        description(R.string.category_form_edit_title).assertIsDisplayed()
     }
 
     @Test

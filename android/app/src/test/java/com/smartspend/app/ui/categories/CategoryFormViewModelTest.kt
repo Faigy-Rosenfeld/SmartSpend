@@ -284,6 +284,37 @@ class CategoryFormViewModelTest {
     }
 
     @Test
+    fun openingAFormWhileASaveIsPendingIsIgnoredAndTheResultLandsOnTheOriginalForm() {
+        val gate = CompletableDeferred<Response<ResponseBody>>()
+        val pending = object : CategoriesApi {
+            override suspend fun list() =
+                Response.success(CategoriesFixtures.FULL.toResponseBody("application/json".toMediaType()))
+
+            override suspend fun create(body: RequestBody): Response<ResponseBody> = gate.await()
+
+            override suspend fun update(id: String, body: RequestBody): Response<ResponseBody> = gate.await()
+        }
+        val model = CategoriesViewModel(CategoriesRepositoryImpl(pending))
+        model.create("Synthetic hobby")
+        val saving = model.form.value
+        assertTrue(saving!!.pending)
+        model.openEdit(model.content().active.first())
+        model.openCreate()
+        assertEquals(saving, model.form.value)
+        gate.complete(
+            Response.error(
+                409,
+                """{"code":"CATEGORY_NAME_TAKEN","message":"x","details":[]}"""
+                    .toResponseBody("application/json".toMediaType()),
+            ),
+        )
+        assertEquals("Synthetic hobby", model.form.value!!.name)
+        assertNull(model.form.value!!.editing)
+        assertFalse(model.form.value!!.pending)
+        assertEquals(UiText(R.string.category_error_name_taken), error(model))
+    }
+
+    @Test
     fun cancelClosesTheFormWithoutARequest() {
         val model = viewModel()
         model.openCreate()

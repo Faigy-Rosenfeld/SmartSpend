@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -64,9 +65,12 @@ class CategoriesActions(
 /** Stateless: it draws the list state it is given. System categories have no actions at all (ADR-0010). */
 @Composable
 fun CategoriesContent(state: CategoriesState, form: CategoryForm?, actions: CategoriesActions) {
+    val scroll = rememberScrollState()
+    val formOpen = form != null
+    LaunchedEffect(formOpen, form?.editing?.id) { if (formOpen) scroll.animateScrollTo(0) }
     ScreenWithBackBar(actions.onBack) {
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            modifier = Modifier.fillMaxSize().verticalScroll(scroll)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -84,7 +88,7 @@ fun CategoriesContent(state: CategoriesState, form: CategoryForm?, actions: Cate
                     } else {
                         CategoryFormCard(form, actions.form)
                     }
-                    Sections(state, actions.onEdit)
+                    Sections(state, actions.onEdit, editEnabled = form?.pending != true)
                 }
             }
         }
@@ -92,7 +96,7 @@ fun CategoriesContent(state: CategoriesState, form: CategoryForm?, actions: Cate
 }
 
 @Composable
-private fun Sections(state: CategoriesState.Content, onEdit: (Category) -> Unit) {
+private fun Sections(state: CategoriesState.Content, onEdit: (Category) -> Unit, editEnabled: Boolean) {
     val resources = LocalResources.current
     val names = remember(state) {
         CategoryNames(state.active + state.archived + state.system) { resources.getString(it) }
@@ -101,9 +105,9 @@ private fun Sections(state: CategoriesState.Content, onEdit: (Category) -> Unit)
         DescribedText(stringResource(R.string.categories_empty))
         DescribedText(stringResource(R.string.categories_empty_hint))
     }
-    Section(R.string.categories_custom_title, state.active, names, archived = false, onEdit)
-    Section(R.string.categories_archive_title, state.archived, names, archived = true, onEdit)
-    Section(R.string.categories_system_title, state.system, names, archived = false, onEdit = null)
+    Section(R.string.categories_custom_title, state.active, names, archived = false, editEnabled, onEdit)
+    Section(R.string.categories_archive_title, state.archived, names, archived = true, editEnabled, onEdit)
+    Section(R.string.categories_system_title, state.system, names, archived = false, editEnabled, onEdit = null)
 }
 
 @Composable
@@ -112,6 +116,7 @@ private fun Section(
     rows: List<Category>,
     names: CategoryNames,
     archived: Boolean,
+    editEnabled: Boolean,
     onEdit: ((Category) -> Unit)?,
 ) {
     if (rows.isEmpty()) return
@@ -119,13 +124,19 @@ private fun Section(
         SectionTitle(title)
         rows.forEachIndexed { index, category ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CategoryRow(category, names.label(category.id), archived, onEdit?.let { { it(category) } })
+            CategoryRow(category, names.label(category.id), archived, editEnabled, onEdit?.let { { it(category) } })
         }
     }
 }
 
 @Composable
-private fun CategoryRow(category: Category, name: String, archived: Boolean, onEdit: (() -> Unit)?) {
+private fun CategoryRow(
+    category: Category,
+    name: String,
+    archived: Boolean,
+    editEnabled: Boolean,
+    onEdit: (() -> Unit)?,
+) {
     val type = stringResource(category.type.label())
     val color = stringResource(category.color.style().name)
     val description = stringResource(
@@ -152,14 +163,15 @@ private fun CategoryRow(category: Category, name: String, archived: Boolean, onE
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        onEdit?.let { EditButton(name, it) }
+        onEdit?.let { EditButton(name, editEnabled, it) }
     }
 }
 
 @Composable
-private fun EditButton(name: String, onClick: () -> Unit) {
+private fun EditButton(name: String, enabled: Boolean, onClick: () -> Unit) {
     TextButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = Modifier.described(stringResource(R.string.category_edit_description, name)),
     ) { Text(stringResource(R.string.category_edit_button)) }
 }

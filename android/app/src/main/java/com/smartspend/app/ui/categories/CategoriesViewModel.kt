@@ -53,13 +53,9 @@ class CategoriesViewModel @Inject constructor(private val repository: Categories
 
     fun retry() = load()
 
-    fun openCreate() {
-        _form.value = CategoryForm()
-    }
+    fun openCreate() = open(CategoryForm())
 
-    fun openEdit(category: Category) {
-        _form.value = CategoryForm(editing = category)
-    }
+    fun openEdit(category: Category) = open(CategoryForm(editing = category))
 
     fun closeForm() {
         if (_form.value?.pending != true) _form.value = null
@@ -78,14 +74,8 @@ class CategoriesViewModel @Inject constructor(private val repository: Categories
         form.nameError()?.let { error -> return editForm { it.copy(error = error) } }
         _form.value = form.copy(error = null, pending = true)
         viewModelScope.launch {
-            val editing = form.editing
-            val result = if (editing !=
-                null
-            ) {
-                repository.update(editing.id, form.changes)
-            } else {
-                repository.create(form.create())
-            }
+            val result = form.editing?.let { repository.update(it.id, form.changes) }
+                ?: repository.create(form.create())
             when (result) {
                 is ApiResult.Success -> {
                     (_state.value as? CategoriesState.Content)?.let { _state.value = it.with(result.value) }
@@ -94,6 +84,10 @@ class CategoriesViewModel @Inject constructor(private val repository: Categories
                 is ApiResult.Failure -> editForm { it.copy(pending = false, error = result.failure.toCategoryUiText()) }
             }
         }
+    }
+
+    private fun open(form: CategoryForm) {
+        if (_form.value?.pending != true) _form.value = form
     }
 
     private fun editForm(change: (CategoryForm) -> CategoryForm) {
