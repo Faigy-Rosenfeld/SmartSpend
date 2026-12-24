@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -44,17 +45,10 @@ private val FORM_TYPES = listOf(CategoryType.expense, CategoryType.income)
 /** Create and edit share this form; transfer is not offered (ADR-0016 section 2). */
 @Composable
 internal fun CategoryFormCard(form: CategoryForm, actions: CategoryFormActions) {
+    val title = if (form.editing == null) R.string.category_form_create_title else R.string.category_form_edit_title
     AppCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionTitle(
-                if (form.editing ==
-                    null
-                ) {
-                    R.string.category_form_create_title
-                } else {
-                    R.string.category_form_edit_title
-                },
-            )
+            SectionTitle(title)
             AuthTextField(
                 label = stringResource(R.string.category_form_name_label),
                 value = form.name,
@@ -93,7 +87,7 @@ private fun TypeOption(type: CategoryType, selected: Boolean, enabled: Boolean, 
     val label = stringResource(type.label())
     val description = if (selected) stringResource(R.string.category_option_selected, label) else label
     Row(
-        modifier = Modifier.selectable(
+        modifier = Modifier.heightIn(min = 48.dp).selectable(
             selected = selected,
             enabled = enabled,
             role = Role.RadioButton,
