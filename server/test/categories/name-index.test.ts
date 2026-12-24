@@ -29,13 +29,13 @@ const duplicateKeyError = () => Object.assign(new Error("E11000 duplicate key"),
 
 const repositoryFailingWith = (error: Error) =>
   createCategoriesRepository({
-    collections: async () =>
-      ({
+    collections: () =>
+      Promise.resolve({
         categories: {
           insertOne: () => Promise.reject(error),
           findOneAndUpdate: () => Promise.reject(error),
         },
-      }) as unknown as CategoryCollections,
+      } as unknown as CategoryCollections),
   });
 
 const activeNamed = async (harness: Awaited<ReturnType<typeof setup>>, name: string) =>
