@@ -2,8 +2,10 @@ package com.smartspend.app.dashboard
 
 import com.smartspend.app.categories.CategoriesApi
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
 import retrofit2.Response
 
 /** Scripted answers, one per call and returned at once, like FakeImportsApi. Shared by the two fakes below. */
@@ -50,5 +52,16 @@ class FakeDashboardApi :
 class FakeCategoriesApi :
     ScriptedApi(),
     CategoriesApi {
+    val sent = mutableListOf<Pair<String?, String>>()
+
     override suspend fun list(): Response<ResponseBody> = next()
+
+    override suspend fun create(body: RequestBody): Response<ResponseBody> = record(null, body)
+
+    override suspend fun update(id: String, body: RequestBody): Response<ResponseBody> = record(id, body)
+
+    private fun record(id: String?, body: RequestBody): Response<ResponseBody> {
+        sent += id to Buffer().also { body.writeTo(it) }.readUtf8()
+        return next()
+    }
 }
