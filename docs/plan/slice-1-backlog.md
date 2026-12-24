@@ -38,6 +38,8 @@ Until the demo, the ceo plans and runs only the cards below, in dependency order
 | 12f | S1-41 Web import (PR A: upload → preview → confirm / cancel + minimal entry link, PR B: success card, history, top-bar Import button) | odelianakache | S1-40, ADR-0027 Amendment 1 (Accepted 2026-12-21) |
 | 12g | S1-42 Web visual polish (PR A: restyle with the current tokens, PR B: ADR-0028 palette code) | faigyrosenfeld | S1-41 |
 | 12h | S1-43 Android visual polish (PR A: restyle with the current tokens, PR B: ADR-0028 palette code) | odelianakache | — |
+| 12i | S1-44 Web login and register: branded layout (panel on wide screens, header at 360 px) | odelianakache | S1-42 |
+| 12j | S1-45 Android back arrow and bottom bar (PR D2: back arrow and import screens, PR E: bottom bar) | odelianakache | S1-43 |
 | 13 | S1-22, demo part only: demo script and one full rehearsal on the demo machine | both | the cards above |
 
 The server cards (Odelia) and the Android cards (Faigy) run in parallel. If one partner finishes her part first, she may take a card from the other's remaining list by agreement (the Owner line changes here first).
