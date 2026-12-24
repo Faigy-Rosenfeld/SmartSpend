@@ -28,6 +28,15 @@ describe("AC-04.1 request and response shape", () => {
     }
   });
 
+  it("rejects month=0000-01 (year 0000) with 400 VALIDATION_FAILED", async () => {
+    const { first, client } = await setup();
+    const response = await client.call<{ code: string }>("GET", "/api/v1/dashboard?month=0000-01", {
+      token: first.token,
+    });
+    expect(response.status).toBe(400);
+    expect(response.body.code).toBe("VALIDATION_FAILED");
+  });
+
   it("requires authentication", async () => {
     const { client } = await setup();
     expect((await client.call("GET", "/api/v1/dashboard")).status).toBe(401);
