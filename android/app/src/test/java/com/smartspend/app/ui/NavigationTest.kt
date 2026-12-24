@@ -14,6 +14,7 @@ import com.smartspend.app.auth.SessionManager
 import com.smartspend.app.ui.navigation.AppNavHost
 import com.smartspend.app.ui.navigation.Routes
 import com.smartspend.app.ui.navigation.SessionViewModel
+import com.smartspend.app.ui.navigation.navigateFromBar
 import com.smartspend.app.ui.theme.SmartSpendTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -110,5 +111,24 @@ class NavigationTest {
         session.expire()
         composeRule.waitForIdle()
         assertEquals(Routes.LOGIN, route())
+    }
+
+    @Test
+    fun theBarOpensTheExistingRoutesAndSystemBackReturnsToHomeThenLeaves() {
+        launch(SessionManager(InMemorySessionStore("synthetic-token-1")))
+        composeRule.runOnUiThread { navController.navigateFromBar(Routes.DASHBOARD) }
+        composeRule.waitForIdle()
+        composeRule.runOnUiThread { navController.navigateFromBar(Routes.HISTORY) }
+        composeRule.waitForIdle()
+        assertEquals(Routes.HISTORY, route())
+        composeRule.runOnUiThread { navController.navigateFromBar(Routes.IMPORT) }
+        composeRule.waitForIdle()
+        assertEquals(Routes.IMPORT, route())
+        composeRule.runOnUiThread { navController.popBackStack() }
+        composeRule.waitForIdle()
+        assertEquals(Routes.HISTORY, route())
+        composeRule.runOnUiThread { navController.popBackStack() }
+        composeRule.waitForIdle()
+        assertEquals(Routes.HOME, route())
     }
 }
