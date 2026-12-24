@@ -1193,12 +1193,12 @@ components:
       type: string
       format: date
       description: Calendar date `YYYY-MM-DD` (no time, no time zone).
-      pattern: "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+      pattern: "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
       example: "2026-01-15"
     Month:
       type: string
       description: Calendar month `YYYY-MM`.
-      pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$"
+      pattern: "^[1-9][0-9]{3}-(0[1-9]|1[0-2])$"
       example: 2026-01
     Timestamp:
       type: string
@@ -1810,7 +1810,7 @@ components:
           $ref: "#/components/schemas/DashboardChange"
         firstMonth:
           type: [string, "null"]
-          pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$"
+          pattern: "^[1-9][0-9]{3}-(0[1-9]|1[0-2])$"
           description: |
             The earliest month (`Asia/Jerusalem`) holding at least one of the user's transactions, as a
             calendar month `YYYY-MM` (same format as `Month`); `null` when the user has none. Does not
