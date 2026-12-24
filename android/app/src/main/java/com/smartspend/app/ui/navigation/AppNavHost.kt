@@ -17,6 +17,7 @@ import com.smartspend.app.auth.SessionManager
 import com.smartspend.app.auth.SessionState
 import com.smartspend.app.ui.auth.LoginScreen
 import com.smartspend.app.ui.auth.RegisterScreen
+import com.smartspend.app.ui.categories.CategoriesScreen
 import com.smartspend.app.ui.dashboard.DashboardScreen
 import com.smartspend.app.ui.home.HomeScreen
 import com.smartspend.app.ui.imports.ImportDetailScreen
@@ -32,10 +33,11 @@ object Routes {
     const val IMPORT = "import"
     const val HISTORY = "history"
     const val DASHBOARD = "dashboard"
+    const val CATEGORIES = "categories"
     const val HISTORY_DETAIL = "history/{id}"
 
     /** The screens that draw their own top bar with a back arrow; the others get the app-name bar from the shell. */
-    val WITH_OWN_TOP_BAR = setOf(IMPORT, HISTORY, DASHBOARD, HISTORY_DETAIL)
+    val WITH_OWN_TOP_BAR = setOf(IMPORT, HISTORY, DASHBOARD, HISTORY_DETAIL, CATEGORIES)
 
     /** The only screens that show the floating bottom bar. */
     val WITH_BOTTOM_BAR = setOf(HOME, DASHBOARD, HISTORY)
@@ -83,9 +85,11 @@ fun AppNavHost(
                 onImport = { navController.navigate(Routes.IMPORT) },
                 onHistory = { navController.navigate(Routes.HISTORY) },
                 onDashboard = { navController.navigate(Routes.DASHBOARD) },
+                onCategories = { navController.navigate(Routes.CATEGORIES) },
             )
         }
         composable(Routes.DASHBOARD) { DashboardScreen(onBack = { navController.popBackStack() }) }
+        composable(Routes.CATEGORIES) { CategoriesScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.IMPORT) { ImportFlowScreen(onClose = { navController.popBackStack() }) }
         composable(Routes.HISTORY) {
             ImportHistoryScreen(

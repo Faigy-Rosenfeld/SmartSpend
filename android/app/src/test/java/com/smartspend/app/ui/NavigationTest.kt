@@ -114,6 +114,18 @@ class NavigationTest {
     }
 
     @Test
+    fun theHomeCategoriesEntryOpensTheCategoriesScreenAndBackReturnsToHome() {
+        launch(SessionManager(InMemorySessionStore("synthetic-token-1")))
+        description(R.string.categories_button).performClick()
+        composeRule.waitForIdle()
+        assertEquals(Routes.CATEGORIES, route())
+        description(R.string.categories_title).assertIsDisplayed()
+        description(R.string.back_button).performClick()
+        composeRule.waitForIdle()
+        assertEquals(Routes.HOME, route())
+    }
+
+    @Test
     fun theBarOpensTheExistingRoutesAndSystemBackReturnsToHomeThenLeaves() {
         launch(SessionManager(InMemorySessionStore("synthetic-token-1")))
         composeRule.runOnUiThread { navController.navigateFromBar(Routes.DASHBOARD) }
