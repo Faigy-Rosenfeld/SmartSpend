@@ -39,7 +39,7 @@ import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 
-/** One column per category in the given order; the highest one has its own theme color (per-category colors belong to S1-18). */
+/** One column per category in the given order; the highest one uses the primary chart tone, the others the second tone (ADR-0028 §3). */
 @Composable
 internal fun CategoryChart(
     rows: List<CategoryRow>,
