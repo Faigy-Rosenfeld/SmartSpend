@@ -77,7 +77,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     clock,
   });
   const categories = createCategoryService(
-    createCategoriesRepository(createCategoriesStore(database)),
+    createCategoriesRepository(createCategoriesStore(database, app.log)),
     clock,
   );
   const categorization = createCategorization(database, categories, clock);
