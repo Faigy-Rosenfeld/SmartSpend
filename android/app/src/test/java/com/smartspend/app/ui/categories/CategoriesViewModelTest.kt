@@ -12,6 +12,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -56,6 +57,10 @@ class CategoriesViewModelTest {
     fun theStateIsLoadingWhileTheCallIsPending() {
         val pending = object : CategoriesApi {
             override suspend fun list(): Response<ResponseBody> = awaitCancellation()
+
+            override suspend fun create(body: RequestBody): Response<ResponseBody> = awaitCancellation()
+
+            override suspend fun update(id: String, body: RequestBody): Response<ResponseBody> = awaitCancellation()
         }
         assertEquals(CategoriesState.Loading, CategoriesViewModel(CategoriesRepositoryImpl(pending)).state.value)
     }
