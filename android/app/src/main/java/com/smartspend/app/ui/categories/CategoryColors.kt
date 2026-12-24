@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.smartspend.app.R
 import com.smartspend.app.api.model.CategoryColor
@@ -77,11 +78,16 @@ internal val CATEGORY_COLORS: Map<CategoryColor, CategoryColorStyle> = mapOf(
 internal fun CategoryColor?.style(): CategoryColorStyle = CATEGORY_COLORS.getValue(this ?: CategoryColor.grey)
 
 @Composable
-internal fun CategorySwatch(color: CategoryColor?, modifier: Modifier = Modifier) {
+internal fun SwatchFill(color: CategoryColor?, modifier: Modifier = Modifier, size: Dp = SWATCH_SIZE) {
     val style = color.style()
     val fill = colorResource(if (isSystemInDarkTheme()) style.dark else style.light)
-    val description = stringResource(R.string.category_swatch_description, stringResource(style.name))
-    Box(modifier = modifier.size(SWATCH_SIZE).clip(CircleShape).background(fill).described(description))
+    Box(modifier = modifier.size(size).clip(CircleShape).background(fill))
+}
+
+@Composable
+internal fun CategorySwatch(color: CategoryColor?, modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.category_swatch_description, stringResource(color.style().name))
+    SwatchFill(color, modifier.described(description))
 }
 
 private val SWATCH_SIZE = 20.dp

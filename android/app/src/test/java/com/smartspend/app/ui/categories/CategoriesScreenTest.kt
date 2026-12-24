@@ -9,14 +9,22 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import com.smartspend.app.MainActivity
 import com.smartspend.app.R
+import com.smartspend.app.api.model.Category
 import com.smartspend.app.api.model.CategoryColor
 import com.smartspend.app.categories.CategoriesFixtures
 import com.smartspend.app.ui.BAR_ITEMS
@@ -54,13 +62,26 @@ class CategoriesScreenTest {
 
     private fun description(id: Int) = composeRule.onNodeWithContentDescription(string(id))
 
-    private fun show(state: CategoriesState, onRetry: () -> Unit = {}, onBack: () -> Unit = {}) {
-        composeRule.activity.setContent { SmartSpendTheme { CategoriesContent(state, onRetry, onBack) } }
+    private fun show(
+        state: CategoriesState,
+        onRetry: () -> Unit = {},
+        onBack: () -> Unit = {},
+        form: CategoryForm? = null,
+        onCreate: () -> Unit = {},
+        onEdit: (Category) -> Unit = {},
+        formActions: CategoryFormActions = CategoryFormActions({}, {}, {}, {}, {}),
+    ) {
+        val actions = CategoriesActions(onRetry, onBack, onCreate, onEdit, formActions)
+        composeRule.activity.setContent { SmartSpendTheme { CategoriesContent(state, form, actions) } }
         composeRule.waitForIdle()
     }
 
-    private fun top(text: String) =
-        composeRule.onNodeWithContentDescription(text).performScrollTo().fetchSemanticsNode().boundsInRoot.top
+    private fun top(text: String): Int {
+        val order = composeRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
+            .fetchSemanticsNodes().map { it.config[SemanticsProperties.ContentDescription].first() }
+        assertTrue("missing $text", text in order)
+        return order.indexOf(text)
+    }
 
     private fun row(name: String, type: Int, color: Int, archived: Boolean = false) = string(
         if (archived) R.string.category_row_archived_description else R.string.category_row_description,
@@ -135,10 +156,100 @@ class CategoriesScreenTest {
     }
 
     @Test
-    fun noRowOffersAnyAction() {
-        show(full)
-        composeRule.onAllNodes(hasClickAction()).assertCountEquals(1)
+    fun noSystemRowOffersAnyAction() {
+        show(categoriesState(CategoriesFixtures.SYSTEM_ONLY_LIST))
+        composeRule.onAllNodes(hasClickAction()).assertCountEquals(2)
         description(R.string.back_button).assertIsDisplayed()
+        description(R.string.categories_create_button).assertIsDisplayed()
+    }
+
+    private fun option(text: String) = composeRule.onAllNodesWithContentDescription(text).filterToOne(hasClickAction())
+
+    private fun editDescription(name: String) = string(R.string.category_edit_description, name)
+
+    @Test
+    fun theCreateButtonOpensTheFormAndIsHiddenWhileTheFormIsOpen() {
+        var created = 0
+        show(full, onCreate = { created++ })
+        description(R.string.categories_create_button).performClick()
+        assertEquals(1, created)
+        assertEveryElementIsLabelled()
+        show(full, form = CategoryForm())
+        composeRule.onAllNodesWithContentDescription(string(R.string.categories_create_button)).assertCountEquals(0)
+        description(R.string.category_form_create_title).assertIsDisplayed()
+    }
+
+    @Test
+    fun everyCustomRowActiveOrArchivedHasAnEditActionWithItsNameAndSystemRowsHaveNone() {
+        val edited = mutableListOf<String>()
+        show(full, onEdit = { edited += it.id })
+        composeRule.onAllNodes(hasClickAction()).assertCountEquals(5)
+        listOf("Synthetic pets", "Synthetic old gigs", "חיות מחמד סינתטי").forEach {
+            composeRule.onNodeWithContentDescription(editDescription(it)).performClick()
+        }
+        assertEquals(
+            listOf(CategoriesFixtures.ACTIVE_ID, CategoriesFixtures.ARCHIVED_ID, CategoriesFixtures.NO_COLOR_ID),
+            edited,
+        )
+    }
+
+    @Test
+    fun theFormOffersExpenseAndIncomeOnlyAndExactlyTheTenColorsWithTheirSelectedState() {
+        val original = CategoriesFixtures.FULL_LIST.first { it.id == CategoriesFixtures.ACTIVE_ID }
+        show(full, form = CategoryForm(editing = original))
+        description(R.string.category_form_edit_title).assertIsDisplayed()
+        val selected = { text: String -> string(R.string.category_option_selected, text) }
+        option(selected(string(R.string.category_type_expense))).assertExists()
+        option(string(R.string.category_type_income)).assertExists()
+        composeRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).assertCountEquals(2 + 10)
+        val colors = CATEGORY_COLORS.values.map { string(R.string.category_swatch_description, string(it.name)) }
+        assertEquals(10, colors.toSet().size)
+        val teal = string(R.string.category_swatch_description, string(R.string.category_color_teal))
+        colors.forEach { option(if (it == teal) selected(it) else it).assertExists() }
+        composeRule.onAllNodesWithContentDescription("transfer", substring = true, ignoreCase = true)
+            .assertCountEquals(0)
+    }
+
+    @Test
+    fun theFormCallsBackForNameTypeColorSaveAndCancel() {
+        val calls = mutableListOf<String>()
+        val actions = CategoryFormActions(
+            onName = { calls += "name:$it" },
+            onType = { calls += "type:$it" },
+            onColor = { calls += "color:$it" },
+            onSave = { calls += "save" },
+            onCancel = { calls += "cancel" },
+        )
+        show(full, form = CategoryForm(name = "x"), formActions = actions)
+        composeRule.onNodeWithContentDescription(string(R.string.category_form_name_label)).performScrollTo()
+            .performTextReplacement("y")
+        option(string(R.string.category_type_income)).performScrollTo().performClick()
+        option(string(R.string.category_swatch_description, string(R.string.category_color_red)))
+            .performScrollTo().performClick()
+        description(R.string.category_form_save).performScrollTo().performClick()
+        description(R.string.category_form_cancel).performScrollTo().performClick()
+        assertEquals(listOf("name:y", "type:income", "color:red", "save", "cancel"), calls)
+    }
+
+    @Test
+    fun saveIsDisabledWhenAnEditChangedNothingAndWhilePendingWithAProgressIndicator() {
+        val original = CategoriesFixtures.FULL_LIST.first { it.id == CategoriesFixtures.ACTIVE_ID }
+        show(full, form = CategoryForm(editing = original))
+        description(R.string.category_form_save).assertIsNotEnabled()
+        show(full, form = CategoryForm(editing = original, name = "New name", pending = true))
+        description(R.string.category_form_save).assertIsNotEnabled()
+        description(R.string.category_form_cancel).assertIsNotEnabled()
+        description(R.string.loading_description).assertExists()
+        assertEveryElementIsLabelled()
+    }
+
+    @Test
+    fun aFormErrorIsShownAndTheTypedTextIsKept() {
+        show(full, form = CategoryForm(name = "Synthetic pets", error = UiText(R.string.category_error_name_taken)))
+        description(R.string.category_error_name_taken).assertExists()
+        composeRule.onNode(hasText("Synthetic pets") and hasSetTextAction()).assertExists()
+        description(R.string.category_form_save).assertIsEnabled()
+        assertEveryElementIsLabelled()
     }
 
     @Test
