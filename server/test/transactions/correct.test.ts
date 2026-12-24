@@ -362,7 +362,7 @@ type Repository = import("../../src/transactions/repository.js").TransactionsRep
 
 // A service over an in-memory transaction; setCategory mirrors the real conditional filter.
 async function buildService(options: {
-  saveRule: () => Promise<void>;
+  saveRule: () => Promise<boolean>;
   failRollback?: Error;
   beforeFailure?: (set: (state: Partial<Doc>) => void) => void;
   logger: { error: (...args: unknown[]) => void };
@@ -541,7 +541,7 @@ describe("setCategory with an expected updatedAt (AC-S1-31.4)", () => {
       stranger,
       objectId,
       state(new Date(9)),
-      (await stored(id))?.updatedAt,
+      ((await stored(id)) as Doc).updatedAt,
     );
     expect(foreign).toBeNull();
 
@@ -549,7 +549,7 @@ describe("setCategory with an expected updatedAt (AC-S1-31.4)", () => {
       owner,
       objectId,
       state(new Date(9)),
-      (await stored(id))?.updatedAt,
+      ((await stored(id)) as Doc).updatedAt,
     );
     expect(matching).toMatchObject({ categoryId: "groceries", updatedAt: new Date(9) });
   });
