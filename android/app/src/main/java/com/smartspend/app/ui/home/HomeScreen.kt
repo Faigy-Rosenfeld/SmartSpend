@@ -29,6 +29,7 @@ fun HomeScreen(
     onImport: () -> Unit,
     onHistory: () -> Unit,
     onDashboard: () -> Unit,
+    onCategories: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -38,6 +39,7 @@ fun HomeScreen(
         onImport = onImport,
         onHistory = onHistory,
         onDashboard = onDashboard,
+        onCategories = onCategories,
     )
 }
 
@@ -50,6 +52,7 @@ fun HomeContent(
     onImport: () -> Unit = {},
     onHistory: () -> Unit = {},
     onDashboard: () -> Unit = {},
+    onCategories: () -> Unit = {},
 ) {
     val description = stringResource(R.string.main_screen_description)
     val signedIn = stringResource(R.string.signed_in_message)
@@ -59,6 +62,7 @@ fun HomeContent(
     val importLabel = stringResource(R.string.import_button)
     val historyLabel = stringResource(R.string.history_button)
     val dashboardLabel = stringResource(R.string.dashboard_button)
+    val categoriesLabel = stringResource(R.string.categories_button)
     Column(
         modifier = modifier.fillMaxSize().padding(24.dp, 16.dp).semantics { contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -79,6 +83,7 @@ fun HomeContent(
         PrimaryButton(importLabel, onImport)
         SecondaryButton(historyLabel, onHistory)
         SecondaryButton(dashboardLabel, onDashboard)
+        SecondaryButton(categoriesLabel, onCategories)
         LinkButton(logout, enabled = !state.loggingOut, onClick = onLogout)
         if (state.loggingOut) {
             CircularProgressIndicator(

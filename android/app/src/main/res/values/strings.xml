@@ -127,4 +127,27 @@
   <string name="import_error_expired">תוקף התצוגה המקדימה פג. יש להעלות את הקובץ מחדש</string>
   <string name="nav_home">בית</string>
   <string name="bottom_bar_description">סרגל הניווט התחתון</string>
+  <!-- Categories list (S1-18 PR A); Hebrew only until S1-26 -->
+  <string name="categories_button">קטגוריות</string>
+  <string name="categories_title">קטגוריות</string>
+  <string name="categories_custom_title">הקטגוריות שלי</string>
+  <string name="categories_archive_title">ארכיון</string>
+  <string name="categories_system_title">קטגוריות מערכת, לקריאה בלבד</string>
+  <string name="categories_empty">עדיין אין לך קטגוריות משלך</string>
+  <string name="categories_empty_hint">אפשר ליצור קטגוריה חדשה כדי לסווג עסקאות בדרך שמתאימה לך</string>
+  <string name="category_type_expense">הוצאה</string>
+  <string name="category_type_income">הכנסה</string>
+  <string name="category_row_description">%1$s, %2$s, צבע %3$s</string>
+  <string name="category_row_archived_description">%1$s, %2$s, צבע %3$s, בארכיון</string>
+  <string name="category_swatch_description">צבע %1$s</string>
+  <string name="category_color_red">אדום</string>
+  <string name="category_color_orange">כתום</string>
+  <string name="category_color_amber">ענבר</string>
+  <string name="category_color_green">ירוק</string>
+  <string name="category_color_teal">טורקיז</string>
+  <string name="category_color_blue">כחול</string>
+  <string name="category_color_indigo">אינדיגו</string>
+  <string name="category_color_purple">סגול</string>
+  <string name="category_color_pink">ורוד</string>
+  <string name="category_color_grey">אפור</string>
 </resources>
