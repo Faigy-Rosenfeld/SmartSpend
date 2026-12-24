@@ -90,8 +90,16 @@ fun ImportFlowContent(state: ImportFlowState, actions: ImportFlowActions) {
         when (state.step) {
             FlowStep.SOURCES -> SourceStep(state, actions)
             FlowStep.UPLOADING -> AuthColumn(stringResource(R.string.import_title)) {
-                DescribedText(stringResource(R.string.uploading_message))
-                LoadingIndicator()
+                AppCard {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        DescribedText(stringResource(R.string.uploading_message))
+                        LoadingIndicator()
+                    }
+                }
             }
             FlowStep.PREVIEW -> PreviewStep(state, actions, leaving) { leaving = it }
             FlowStep.SUMMARY -> SummaryStep(state, actions)
@@ -238,13 +246,13 @@ private fun DialogButton(label: Int, onClick: () -> Unit) {
 private fun SummaryStep(state: ImportFlowState, actions: ImportFlowActions) {
     val counts = state.detail?.counts ?: return
     AuthColumn(stringResource(R.string.summary_title)) {
-        AppCard {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DescribedText(stringResource(R.string.count_imported, counts.imported))
-                DescribedText(stringResource(R.string.count_duplicates, counts.duplicates))
-                DescribedText(stringResource(R.string.count_rejected, counts.rejected))
-            }
-        }
+        CountGrid(
+            listOf(
+                R.string.count_imported to counts.imported,
+                R.string.count_duplicates to counts.duplicates,
+                R.string.count_rejected to counts.rejected,
+            ),
+        )
         ActionButton(stringResource(R.string.import_another_button), true, actions.onStartOver)
         ActionButton(stringResource(R.string.done_button), true, actions.onClose, primary = false)
     }
