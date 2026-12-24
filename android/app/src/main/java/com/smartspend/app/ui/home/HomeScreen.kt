@@ -20,7 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartspend.app.R
 import com.smartspend.app.ui.AppCard
 import com.smartspend.app.ui.PrimaryButton
-import com.smartspend.app.ui.TonalButton
+import com.smartspend.app.ui.SecondaryButton
 import com.smartspend.app.ui.auth.LinkButton
 import com.smartspend.app.ui.theme.AppTheme
 
@@ -77,8 +77,8 @@ fun HomeContent(
             )
         }
         PrimaryButton(importLabel, onImport)
-        TonalButton(historyLabel, onHistory)
-        TonalButton(dashboardLabel, onDashboard)
+        SecondaryButton(historyLabel, onHistory)
+        SecondaryButton(dashboardLabel, onDashboard)
         LinkButton(logout, enabled = !state.loggingOut, onClick = onLogout)
         if (state.loggingOut) {
             CircularProgressIndicator(
