@@ -37,7 +37,18 @@ object Routes {
     /** The screens that draw their own top bar with a back arrow; the others get the app-name bar from the shell. */
     val WITH_OWN_TOP_BAR = setOf(IMPORT, HISTORY, DASHBOARD, HISTORY_DETAIL)
 
+    /** The only screens that show the floating bottom bar. */
+    val WITH_BOTTOM_BAR = setOf(HOME, DASHBOARD, HISTORY)
+
     fun historyDetail(id: String) = "history/$id"
+}
+
+/** Opens a bar page on top of Home; Import opens on top of the current page. System back behaves as before. */
+fun NavHostController.navigateFromBar(route: String) {
+    navigate(route) {
+        if (route != Routes.IMPORT) popUpTo(Routes.HOME)
+        launchSingleTop = true
+    }
 }
 
 /** Gives the navigation host the one session state (stored token = signed in; no call at app start). */

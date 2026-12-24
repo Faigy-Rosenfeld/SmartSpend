@@ -125,4 +125,6 @@
   <string name="import_error_not_found">הייבוא לא נמצא</string>
   <string name="import_error_not_pending">הייבוא כבר אינו ממתין לאישור</string>
   <string name="import_error_expired">תוקף התצוגה המקדימה פג. יש להעלות את הקובץ מחדש</string>
+  <string name="nav_home">בית</string>
+  <string name="bottom_bar_description">סרגל הניווט התחתון</string>
 </resources>
