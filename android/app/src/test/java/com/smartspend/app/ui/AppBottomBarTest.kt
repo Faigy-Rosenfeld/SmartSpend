@@ -5,9 +5,11 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.navigation.compose.rememberNavController
 import com.smartspend.app.MainActivity
 import com.smartspend.app.R
 import com.smartspend.app.ui.navigation.Routes
@@ -62,5 +64,12 @@ class AppBottomBarTest {
     @Test
     fun theBarIsShownOnlyOnHomeDashboardAndHistory() {
         assertEquals(setOf(Routes.HOME, Routes.DASHBOARD, Routes.HISTORY), Routes.WITH_BOTTOM_BAR)
+    }
+
+    @Test
+    fun theBarIsNotShownOnTheLoginScreen() {
+        composeRule.activity.setContent { SmartSpendApp(rememberNavController()) }
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithContentDescription(label(R.string.bottom_bar_description)).assertCountEquals(0)
     }
 }
