@@ -93,7 +93,7 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          set -euo pipefail
+          set -euo pipefail; echo "forced failure for fail-safe proof" >&2; exit 1
           ZERO=0000000000000000000000000000000000000000
           if [ "${EVENT_NAME}" = "pull_request" ]; then
             RANGE="${PR_BASE}...${PR_HEAD}"
