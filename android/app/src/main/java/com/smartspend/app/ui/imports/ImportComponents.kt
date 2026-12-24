@@ -58,13 +58,20 @@ internal fun ActionButton(label: String, enabled: Boolean, onClick: () -> Unit, 
 @Composable
 internal fun CountLines(detail: ImportDetail) {
     val counts = detail.counts
-    val cells = buildList {
-        add(R.string.count_total to counts.totalRows)
-        add(R.string.count_accepted to counts.accepted)
-        add(R.string.count_rejected to counts.rejected)
-        add(R.string.count_duplicates to counts.duplicates)
-        if (detail.status == ImportStatus.completed) add(R.string.count_imported to counts.imported)
-    }
+    CountGrid(
+        buildList {
+            add(R.string.count_total to counts.totalRows)
+            add(R.string.count_accepted to counts.accepted)
+            add(R.string.count_rejected to counts.rejected)
+            add(R.string.count_duplicates to counts.duplicates)
+            if (detail.status == ImportStatus.completed) add(R.string.count_imported to counts.imported)
+        },
+    )
+}
+
+/** Labelled figures as equal-height cards, two per row. */
+@Composable
+internal fun CountGrid(cells: List<Pair<Int, Int>>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         cells.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(IntrinsicSize.Max)) {
