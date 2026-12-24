@@ -1,4 +1,5 @@
 import type { ObjectId } from "mongodb";
+import { AppError } from "../errors.js";
 import type { CategoriesStore, CategoryDocument } from "./store.js";
 
 export interface CategoryChanges {
@@ -24,6 +25,20 @@ export interface CategoriesRepository {
   remove(userId: ObjectId, categoryId: ObjectId): Promise<void>;
   isUsedByTransactions(userId: ObjectId, categoryId: string): Promise<boolean>;
   removeRulesTargeting(userId: ObjectId, categoryId: string): Promise<void>;
+}
+
+const DUPLICATE_KEY = 11000;
+
+// Only a duplicate-key error on the name index means the name is taken; anything else propagates.
+async function mapDuplicateName<T>(operation: Promise<T>): Promise<T> {
+  try {
+    return await operation;
+  } catch (error) {
+    if ((error as { code?: unknown } | null)?.code === DUPLICATE_KEY) {
+      throw new AppError({ status: 409, code: "CATEGORY_NAME_TAKEN" });
+    }
+    throw error;
+  }
 }
 
 export function createCategoriesRepository(store: CategoriesStore): CategoriesRepository {
@@ -56,15 +71,17 @@ export function createCategoriesRepository(store: CategoriesStore): CategoriesRe
 
     async insert(category) {
       const { categories } = await store.collections();
-      await categories.insertOne(category);
+      await mapDuplicateName(categories.insertOne(category));
     },
 
     async update(userId, categoryId, changes) {
       const { categories } = await store.collections();
-      return categories.findOneAndUpdate(
-        { _id: categoryId, userId },
-        { $set: changes },
-        { returnDocument: "after" },
+      return mapDuplicateName(
+        categories.findOneAndUpdate(
+          { _id: categoryId, userId },
+          { $set: changes },
+          { returnDocument: "after" },
+        ),
       );
     },
 
