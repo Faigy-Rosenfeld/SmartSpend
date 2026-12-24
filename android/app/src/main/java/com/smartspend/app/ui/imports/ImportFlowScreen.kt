@@ -131,6 +131,7 @@ private fun SourceStep(state: ImportFlowState, actions: ImportFlowActions) {
                         stringResource(R.string.create_source_button),
                         !state.busy,
                         { actions.onCreateSource(name) },
+                        primary = false,
                     )
                 }
             }
