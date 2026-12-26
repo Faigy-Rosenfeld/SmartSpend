@@ -329,6 +329,8 @@ class CategoriesScreenTest {
         paneTitle(editDescription("Synthetic pets")).assertExists()
         show(full, form = CategoryForm(editing = category(CategoriesFixtures.ARCHIVED_ID)))
         paneTitle(editDescription("Synthetic old gigs")).assertExists()
+        show(full, form = null)
+        composeRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)).assertCountEquals(0)
     }
 
     @Test
