@@ -26,6 +26,7 @@ Sources: ADR-0010 (custom categories), ADR-0008, ADR-0002 (language), ADR-0001 i
 - **Transactions screen (S1-20):**
   > **PROPOSED, NOT APPROVED (S1-20 answers): takes effect only when both owners write the approval on the PR.**
   > - The screen opens with no month filter. The month choice offers `firstMonth` through the current month, as the dashboard does, with an "כל החודשים" entry at the top to return to all months.
+  > - If the first month with data (`firstMonth`) cannot be loaded, the list still loads, and the month choice offers only "כל החודשים" and the current month.
   > - The category filter includes archived categories, marked "(בארכיון)" after the name. The correction picker does not include them.
   > - A row shows the date, the description, the amount, the category name with its color, and the original foreign amount when present. It has no separate `needsReview` mark.
   > - Money display: "In the transactions list, an amount is shown as its absolute value with no plus or minus sign. A row with a positive `amountMinor` is labeled "זיכוי" ("Credit" in the English UI, with S1-26). A row with a negative or zero amount has no label."
@@ -86,7 +87,7 @@ Personal note (ADR-0031):
 
 ### Acceptance criteria proposed by the S1-20 answers (slice 1)
 
-> **PROPOSED, NOT APPROVED (S1-20 answers): takes effect only when both owners write the approval on the PR.** This applies to AC-08.29 to AC-08.34.
+> **PROPOSED, NOT APPROVED (S1-20 answers): takes effect only when both owners write the approval on the PR.** This applies to AC-08.29 to AC-08.35.
 
 - **AC-08.29** After a successful correction to `uncategorized`, the app shows "הקטגוריה השמורה לבית העסק הזה הוסרה." and not the "future imports" message, also when no category was saved for the merchant before. After a successful correction to any other category it shows the "future imports" message of AC-08.11.
 - **AC-08.30** When the transactions screen opens, the list request has no month filter. The month choice shows "כל החודשים" at the top and offers the months from `firstMonth` through the current month (only the current month when `firstMonth` is `null`). Choosing "כל החודשים" after a month removes the month filter and loads the list again from the first page.
@@ -94,6 +95,7 @@ Personal note (ADR-0031):
 - **AC-08.32** A row shows the date, the description, the amount and the category name with its color. A transaction with `originalAmountMinor` and `originalCurrency` also shows that foreign amount; a transaction without them shows none. Two transactions that differ only in `needsReview` look the same.
 - **AC-08.33** In the list, `amountMinor` +10000 shows 100.00 ₪ labeled "זיכוי" with no plus or minus sign; -10000 shows 100.00 ₪ with no sign and no label; 0 shows 0.00 ₪ with no sign and no label. A foreign amount is shown as an absolute value with its currency and no sign, and a row never has more than one "זיכוי" label. A sample row of the import preview with each of these amounts follows the same rule.
 - **AC-08.34** While the list loads, a loading indicator is shown. A successful response with no items shows "אין עסקאות", with or without filters. A failed first load shows an error with retry, and retry requests the list again. When loading the next page fails, the loaded rows stay, the error with retry is shown at the end of the list, and retry requests that page again.
+- **AC-08.35** When loading `firstMonth` fails and the list request succeeds, the list is shown, and the month choice offers only "כל החודשים" and the current month.
 
 ### Open questions for the owners (slice 1)
 
