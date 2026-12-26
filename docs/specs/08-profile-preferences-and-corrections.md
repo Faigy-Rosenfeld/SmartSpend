@@ -2,6 +2,8 @@ Status: Approved
 Approved-by: owner, 2026-12-10, relayed by ceo: "Approve specs 01, 02, 03, 04, 08, 09 and 10 for slice 1 after the pm applies the answers above (including B2 and B5 in spec 04) and names the error codes." (scope: slice 1 section)
 Approved-by: owner, 2026-12-26, relayed by ceo: "I accept ADR-0030 and ADR-0031, and I approve the marked changes to Specs 02, 08 and 09." (scope: ADR-0030 and ADR-0031 changes, PR #104; odelianakache)
 Approved-by: owner, 2026-12-26, relayed by ceo: "I accept ADR-0030 and ADR-0031, and I approve the marked changes to Specs 02, 08 and 09" (scope: ADR-0030 and ADR-0031 changes, PR #104; faigyrosenfeld)
+Approved-by: owner, 2026-12-26, relayed by ceo: "I approve the eight S1-20 answers, the proposed Spec 08 text, and the S1-20, S1-50, S1-52 and S1-53 changes in this proposal." (scope: S1-20 transactions screen text, PR #107; odelianakache)
+Approved-by: owner, 2026-12-26, relayed by ceo: "I approve the eight S1-20 answers, the proposed Spec 08 text, and the S1-20, S1-50, S1-52 and S1-53 changes in this proposal." (scope: S1-20 transactions screen text, PR #107; faigyrosenfeld)
 
 # Mini-Spec 08 — Profile, Preferences, and User Corrections
 
@@ -24,16 +26,15 @@ Sources: ADR-0010 (custom categories), ADR-0008, ADR-0002 (language), ADR-0001 i
 - **No rules screen and no rule endpoints** (#35): rules are created only by corrections (Mini-Spec 03).
 - Corrections and preferences are stored on the backend and shown the same after refresh and on every device of the user.
 - **Transactions screen (S1-20):**
-  > **PROPOSED, NOT APPROVED (S1-20 answers): takes effect only when both owners write the approval on the PR.**
-  > - The screen opens with no month filter. The month choice offers `firstMonth` through the current month, as the dashboard does, with an "כל החודשים" entry at the top to return to all months.
-  > - If the first month with data (`firstMonth`) cannot be loaded, the list still loads, and the month choice offers only "כל החודשים" and the current month.
-  > - The category filter includes archived categories, marked "(בארכיון)" after the name. The correction picker does not include them.
-  > - A row shows the date, the description, the amount, the category name with its color, and the original foreign amount when present. It has no separate `needsReview` mark.
-  > - Money display: "In the transactions list, an amount is shown as its absolute value with no plus or minus sign. A row with a positive `amountMinor` is labeled "זיכוי" ("Credit" in the English UI, with S1-26). A row with a negative or zero amount has no label."
-  > - The foreign amount is also shown as an absolute value with its currency and no sign; there is only one "זיכוי" label per row.
-  > - There is a loading indicator; "אין עסקאות" when there are no transactions, also when a filter matches nothing; and an error with retry, as on the dashboard. When loading the next page fails, the loaded rows stay and the error with retry is shown at the end of the list.
-  > - A correction to `uncategorized` shows "הקטגוריה השמורה לבית העסק הזה הוסרה." instead of the "future imports" message, also when no category was saved before.
-  > - The import preview shows sample amounts the same way.
+  - The screen opens with no month filter. The month choice offers `firstMonth` through the current month, as the dashboard does, with an "כל החודשים" entry at the top to return to all months.
+  - If the first month with data (`firstMonth`) cannot be loaded, the list still loads, and the month choice offers only "כל החודשים" and the current month.
+  - The category filter includes archived categories, marked "(בארכיון)" after the name. The correction picker does not include them.
+  - A row shows the date, the description, the amount, the category name with its color, and the original foreign amount when present. It has no separate `needsReview` mark.
+  - Money display: "In the transactions list, an amount is shown as its absolute value with no plus or minus sign. A row with a positive `amountMinor` is labeled "זיכוי" ("Credit" in the English UI, with S1-26). A row with a negative or zero amount has no label."
+  - The foreign amount is also shown as an absolute value with its currency and no sign; there is only one "זיכוי" label per row.
+  - There is a loading indicator; "אין עסקאות" when there are no transactions, also when a filter matches nothing; and an error with retry, as on the dashboard. When loading the next page fails, the loaded rows stay and the error with retry is shown at the end of the list.
+  - A correction to `uncategorized` shows "הקטגוריה השמורה לבית העסק הזה הוסרה." instead of the "future imports" message, also when no category was saved before.
+  - The import preview shows sample amounts the same way.
 
 ### Out of slice 1 (kept as long-term vision)
 
@@ -58,7 +59,7 @@ Editing the description or other fields (Q7); undo of a correction (Q7); other p
   > **Amended by ADR-0031:** "any field other than the category" becomes "any field other than the category and the note". The rest of AC-08.9 is unchanged.
 - **AC-08.10** There is no undo operation in the API or in the Android UI.
 - **AC-08.11** A correction creates or replaces a per-merchant user rule (a correction to `uncategorized` deletes it) that applies only to later imports; no other existing transaction changes (Mini-Spec 03, AC-03.7, AC-03.8, and AC-03.17). The Android correction screen tells the user that future imports from this merchant will use the chosen category.
-  > **PROPOSED, NOT APPROVED (S1-20 answers): takes effect only when both owners write the approval on the PR.** The "future imports" message does not apply to a correction to `uncategorized`; that correction shows the message of AC-08.29. This also limits the same sentence in Mini-Spec 03 ("User rule from a correction") and in ADR-0016 Consequences: it applies when a rule is created, not when a correction to uncategorized deletes it (ADR-0016 §1).
+  > The "future imports" message does not apply to a correction to `uncategorized`; that correction shows the message of AC-08.29. This also limits the same sentence in Mini-Spec 03 ("User rule from a correction") and in ADR-0016 Consequences: it applies when a rule is created, not when a correction to uncategorized deletes it (ADR-0016 §1).
 - **AC-08.12** A corrected transaction is not changed by later imports, rules, or the system mapping (AC-03.9).
 - **AC-08.13** Language: see AC-01.10; the value persists on the server and is the same on a second device or session of the user. Language is the only preference: no other preference field is accepted (AC-01.22).
 - **AC-08.14** Custom categories follow ADR-0010: name 1 to 40 characters after trimming and unique (case-insensitive) among the user's non-archived custom categories; at most 50 per user including archived ones; rename, type and colour change keep existing transactions attached; delete of a category in use returns HTTP 409 `CATEGORY_IN_USE`, delete of an unused one succeeds; archive hides it from pickers and restore brings it back. A duplicate name returns HTTP 409 `CATEGORY_NAME_TAKEN`; creating a 51st category returns HTTP 409 `CATEGORY_LIMIT_REACHED`; renaming or deleting a system category returns HTTP 403 `CATEGORY_READ_ONLY`. `GET /api/v1/categories` returns system and custom categories (archived custom ones with `archived: true`) and is not paginated.
@@ -74,7 +75,7 @@ Delete one transaction (ADR-0030):
 - **AC-08.21** (ADR-0030) A delete with another user's, an unknown, a malformed or an already deleted id returns HTTP 404 `TRANSACTION_NOT_FOUND` and changes nothing; a correction of a deleted transaction returns the same.
 - **AC-08.22** (ADR-0030) A delete changes no other transaction and no user rule: a later import of another row of the same merchant is categorized as it would have been without the delete. Deleting one installment does not delete the others. A custom category whose last transaction was deleted can be deleted.
 - **AC-08.23** (ADR-0030) On Android the delete action opens a confirmation dialog that says the delete cannot be undone and that importing the same file again into the same source will not bring the transaction back. Cancelling it sends no request and changes nothing. Confirming shows a loading state, then removes the transaction from the refreshed list; a 404 is treated as already deleted; any other failure shows a Hebrew error message and keeps the transaction. There is no undo, multi-select or swipe to delete. All texts are Hebrew (RTL) and every new element has a TalkBack label.
-  > **PROPOSED, NOT APPROVED (S1-20 answers): takes effect only when both owners write the approval on the PR.** The confirmation dialog text is "למחוק את העסקה? אי אפשר לבטל. ייבוא חוזר של אותו קובץ לאותו מקור לא יחזיר אותה." The Android texts of this criterion (S1-50) are Hebrew only and English is added in S1-26; if S1-26 is done before S1-50, S1-50 adds its own English texts.
+  > The confirmation dialog text is "למחוק את העסקה? אי אפשר לבטל. ייבוא חוזר של אותו קובץ לאותו מקור לא יחזיר אותה." The Android texts of this criterion (S1-50) are Hebrew only and English is added in S1-26; if S1-26 is done before S1-50, S1-50 adds its own English texts.
 
 Personal note (ADR-0031):
 
@@ -83,11 +84,9 @@ Personal note (ADR-0031):
 - **AC-08.26** (ADR-0031) A note-only `PATCH` leaves `categoryId`, `categorySource` and `needsReview` unchanged and creates, replaces or deletes no user rule.
 - **AC-08.27** (ADR-0031) A `PATCH` with both `categoryId` and `note` applies both, with the correction behavior of AC-08.7 and AC-08.11; when the category is rejected (AC-08.8) or saving the merchant rule fails, the note is unchanged.
 - **AC-08.28** (ADR-0031) On Android the note can be shown, added, edited and cleared in the transaction details (cto recommendation: the screen S1-20 opens from a list row, where the category is corrected), in Hebrew (RTL) with TalkBack labels. It is shown exactly as typed, with its direction taken from the text; emptying the field clears it; the app counts the 200 characters as the server does. It is not shown in the list rows or on the dashboard, there is no search by note, and it never appears in logs. Amount, date and business name cannot be edited.
-  > **PROPOSED, NOT APPROVED (S1-20 answers): takes effect only when both owners write the approval on the PR.** The Android texts of this criterion (S1-52) are Hebrew only and English is added in S1-26; if S1-26 is done before S1-52, S1-52 adds its own English texts.
+  > The Android texts of this criterion (S1-52) are Hebrew only and English is added in S1-26; if S1-26 is done before S1-52, S1-52 adds its own English texts.
 
-### Acceptance criteria proposed by the S1-20 answers (slice 1)
-
-> **PROPOSED, NOT APPROVED (S1-20 answers): takes effect only when both owners write the approval on the PR.** This applies to AC-08.29 to AC-08.35.
+### Acceptance criteria added by the S1-20 answers (slice 1)
 
 - **AC-08.29** After a successful correction to `uncategorized`, the app shows "הקטגוריה השמורה לבית העסק הזה הוסרה." and not the "future imports" message, also when no category was saved for the merchant before. After a successful correction to any other category it shows the "future imports" message of AC-08.11.
 - **AC-08.30** When the transactions screen opens, the list request has no month filter. The month choice shows "כל החודשים" at the top and offers the months from `firstMonth` through the current month (only the current month when `firstMonth` is `null`). Choosing "כל החודשים" after a month removes the month filter and loads the list again from the first page.
