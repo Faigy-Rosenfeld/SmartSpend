@@ -11,7 +11,10 @@ Sources: ADR-0010 (custom categories), ADR-0008, ADR-0002 (language), ADR-0001 i
 
 - **Transactions list (Q4):** `GET /api/v1/transactions`, newest first by date, **50 per page**, **cursor pagination**; filters: **month**, **category**, **uncategorized only** (`categoryId=uncategorized`), **combined with AND**; transactions in an **archived category still show that category**. The list includes `transfers` rows.
 - **Row fields (#14):** `id`, `transactionDate`, `description`, `amountMinor`, `currency`, optional `originalAmountMinor` and `originalCurrency`, `categoryId`, `categorySource`, `needsReview`, `sourceId`, `importId`, `createdAt`, `updatedAt`. Category names are not embedded; the client resolves `categoryId` through `GET /api/v1/categories`.
+  > **PROPOSED, NOT APPROVED (ADR-0031).** Takes effect only when both owners accept ADR-0031; until then the approved text applies. A transaction also has `note`, a string or `null` (AC-08.24).
 - **Single-transaction correction (Q7):** `PATCH /api/v1/transactions/{id}` with `{ "categoryId": "<id>" }` is the only edit. The category may be a system category (including `uncategorized` and `transfers`) or one of the user's own non-archived custom categories; a correction to an **archived** category is rejected with `CATEGORY_ARCHIVED`. **No undo** in slice 1.
+  > **PROPOSED, NOT APPROVED (ADR-0031).** Takes effect only when both owners accept ADR-0031; until then `categoryId` is the only edit. `PATCH /api/v1/transactions/{id}` accepts `categoryId` and/or `note`, an optional personal note of up to 200 characters. A note-only change touches no rule and no category field. The note is shown in the transaction details, is not searchable, is not shown on the dashboard and is never logged. Amount, date and business name stay read-only (AC-08.24 to AC-08.28).
+- **PROPOSED, NOT APPROVED (ADR-0030): delete one transaction.** Takes effect only when both owners accept ADR-0030. `DELETE /api/v1/transactions/{id}` deletes any of the user's transactions, including credits and transfers. Android asks for confirmation first; there is no undo. A deleted transaction stays deleted when the file is imported again (Mini-Spec 02, AC-02.29). Merchant rules and import history counts are not changed. Deleting a whole import is not included (AC-08.20 to AC-08.23).
 - **User rule from a correction (Q8):** a correction creates a user rule for that merchant, applied to future imports only; past transactions are not changed (rules: Mini-Spec 03).
 - **Language preference (Q6):** stored on the server (`he` | `en`), returned by `/auth/me` and changed with `PATCH /auth/me` (Mini-Spec 01; ADR-0012). **Language is the only preference in slice 1.**
 - **Custom categories (ADR-0010):** create, rename, change type and colour, archive and restore, delete when unused; at most 50 per user.
@@ -23,6 +26,8 @@ Sources: ADR-0010 (custom categories), ADR-0008, ADR-0002 (language), ADR-0001 i
 
 Editing the description or other fields (Q7); undo of a correction (Q7); other preferences (currency, locale, category preferences, theme); bulk corrections and user-defined rules in the Workbench (Mini-Spec 11, web only); account and data deletion (ADR-0001, Mini-Spec 09); personalization with AI (Q22: AI stays in slice 2); web client.
 
+> **PROPOSED, NOT APPROVED (ADR-0030, ADR-0031).** Takes effect only when both owners accept the named ADR; until then the paragraph above applies as written. Deleting one transaction (ADR-0030) is not account and data deletion, which stays out of slice 1. The personal note (ADR-0031) is the only new editable field; editing the amount, date or business name stays out of slice 1, and so does deleting a whole import.
+
 ### Acceptance criteria (slice 1)
 
 - **AC-08.1** The transactions list returns only the caller's transactions, sorted by `transactionDate` descending (newest first), then by `id` descending for the same date (ADR-0012).
@@ -32,10 +37,12 @@ Editing the description or other fields (Q7); undo of a correction (Q7); other p
 - **AC-08.5** "Uncategorized only" filter (`categoryId=uncategorized`): only transactions in `uncategorized` are returned.
 - **AC-08.18** Filters combine with AND: month + category, and month + `uncategorized`, return only transactions that satisfy both; with no filter all of the caller's transactions are returned (including `transfers` rows).
 - **AC-08.19** Each list item has the fields `id`, `transactionDate`, `description`, `amountMinor`, `currency`, `categoryId`, `categorySource`, `needsReview`, `sourceId`, `importId`, `createdAt`, `updatedAt`, plus `originalAmountMinor` and `originalCurrency` when present; it does not contain the voucher `reference`.
+  > **PROPOSED, NOT APPROVED (ADR-0031).** Takes effect only when both owners accept ADR-0031: a list item also has `note`, a string or `null`.
 - **AC-08.6** A transaction whose custom category has been archived is still returned with that category, marked as archived; archiving does not remove or change past transactions.
 - **AC-08.7** A user can change a transaction's category to a system category or to one of their own custom categories. The transaction then has source `user` and `needsReview` false. The change is visible after refresh and in the next dashboard request.
 - **AC-08.8** Assigning another user's custom category, or an unknown category, is rejected with HTTP 404 `CATEGORY_NOT_FOUND`; assigning an **archived** custom category is rejected with HTTP 409 `CATEGORY_ARCHIVED`; in both cases the transaction is unchanged and no rule is created.
 - **AC-08.9** A correction request cannot change the description, amount, date, or any field other than the category: a body with any other field is rejected with HTTP 400 `VALIDATION_FAILED` (detail `UNKNOWN_FIELD`) and those values are the same after the request.
+  > **PROPOSED, NOT APPROVED (ADR-0031).** Takes effect only when both owners accept ADR-0031: "any field other than the category" becomes "any field other than the category and the note". The rest of AC-08.9 is unchanged.
 - **AC-08.10** There is no undo operation in the API or in the Android UI.
 - **AC-08.11** A correction creates or replaces a per-merchant user rule (a correction to `uncategorized` deletes it) that applies only to later imports; no other existing transaction changes (Mini-Spec 03, AC-03.7, AC-03.8, and AC-03.17). The Android correction screen tells the user that future imports from this merchant will use the chosen category.
 - **AC-08.12** A corrected transaction is not changed by later imports, rules, or the system mapping (AC-03.9).
@@ -44,6 +51,25 @@ Editing the description or other fields (Q7); undo of a correction (Q7); other p
 - **AC-08.15** Another user's, an unknown, or a malformed category id returns HTTP 404 `CATEGORY_NOT_FOUND`, and a transaction id of that kind returns HTTP 404 `TRANSACTION_NOT_FOUND`, with no data leaked and no 403 for another user's data.
 - **AC-08.16** The user can open the import history and see their own imports with status (Mini-Spec 02, AC-02.16).
 - **AC-08.17** On Android, the list, the category picker (archived categories hidden), and the correction work in Hebrew (RTL) and English; custom category names are shown exactly as typed.
+
+### Proposed acceptance criteria (slice 1, not approved)
+
+> **PROPOSED, NOT APPROVED.** Each criterion takes effect only when both owners accept the ADR it names. Until then the approved criteria above apply as written.
+
+Delete one transaction (ADR-0030):
+
+- **AC-08.20** (ADR-0030) `DELETE /api/v1/transactions/{id}` on the caller's own transaction, including a credit or a `transfers` row, returns HTTP 204. Afterwards the transaction is not in the list under any filter and is not counted in any dashboard figure; totals, category figures, the previous-month comparison and `firstMonth` reflect the delete on the next request.
+- **AC-08.21** (ADR-0030) A delete with another user's, an unknown, a malformed or an already deleted id returns HTTP 404 `TRANSACTION_NOT_FOUND` and changes nothing; a correction of a deleted transaction returns the same.
+- **AC-08.22** (ADR-0030) A delete changes no other transaction and no user rule: a later import of another row of the same merchant is categorized as it would have been without the delete. Deleting one installment does not delete the others. A custom category whose last transaction was deleted can be deleted.
+- **AC-08.23** (ADR-0030) On Android the delete action opens a confirmation dialog that says the delete cannot be undone and that importing the same file again will not bring the transaction back. Cancelling it sends no request and changes nothing. Confirming shows a loading state, then removes the transaction from the refreshed list; a 404 is treated as already deleted; any other failure shows a Hebrew error message and keeps the transaction. There is no undo, multi-select or swipe to delete. All texts are Hebrew (RTL) and every new element has a TalkBack label.
+
+Personal note (ADR-0031):
+
+- **AC-08.24** (ADR-0031) `PATCH` with a `note` of up to 200 characters stores it; it is returned in the response and in the list, and is the same after refresh and on another device. The note can be changed; `"note": null` clears it. Leading and trailing whitespace is removed before the length check, line breaks are kept and counted, and characters are counted as Unicode code points.
+- **AC-08.25** (ADR-0031) A `note` longer than 200 characters returns HTTP 400 `VALIDATION_FAILED` (detail `TOO_LONG`) and is never cut; an empty or whitespace-only string returns the same code (detail `TOO_SHORT`); so does an empty body (neither `categoryId` nor `note`). The transaction is unchanged.
+- **AC-08.26** (ADR-0031) A note-only `PATCH` leaves `categoryId`, `categorySource` and `needsReview` unchanged and creates, replaces or deletes no user rule.
+- **AC-08.27** (ADR-0031) A `PATCH` with both `categoryId` and `note` applies both, with the correction behavior of AC-08.7 and AC-08.11; when the category is rejected (AC-08.8), the note is unchanged too.
+- **AC-08.28** (ADR-0031) On Android the note can be shown, added, edited and cleared in the transaction details, in Hebrew (RTL) with TalkBack labels. It is shown exactly as typed, with its direction taken from the text; emptying the field clears it; the app counts the 200 characters as the server does. It is not shown in the list rows or on the dashboard, there is no search by note, and it never appears in logs. Amount, date and business name cannot be edited.
 
 ### Open questions for the owners (slice 1)
 
