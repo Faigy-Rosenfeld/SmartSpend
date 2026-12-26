@@ -62,6 +62,7 @@ On Android (slice 1) the user picks the file with the system file picker (Storag
 - Otherwise: `hash(userId, sourceId, transactionDate, amountMinor, normalizedDescription, occurrenceIndex)`, where `occurrenceIndex` numbers identical (date, amount, description) rows within the same file. Two genuine identical purchases on the same day are both kept; re-importing the same file adds nothing.
   *Amended by ADR-0018 §1: `hash(userId, sourceId, transactionDate, amountMinor, normalizedDescription, installmentNumber, occurrenceIndex)`, with the same "no installment" value for regular rows; it keeps `transactionDate`, not `purchaseDate`.*
 - Duplicates are skipped and counted in the summary; nothing is silently deleted.
+  *Amended by ADR-0030 §3, §5: a row whose transaction the user deleted still counts as a duplicate when it is imported again from the same source; its fingerprint is kept in a deletion record.*
 
 ## Consequences
 - No mapping screen in slice 1 — the import UI is: choose source → upload → preview → confirm.
