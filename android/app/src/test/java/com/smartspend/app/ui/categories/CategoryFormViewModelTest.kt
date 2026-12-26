@@ -230,9 +230,6 @@ class CategoryFormViewModelTest {
             "AUTH_UNAUTHENTICATED" to R.string.error_unauthenticated,
             "INTERNAL_ERROR" to R.string.error_internal,
             "SOMETHING_NEW" to R.string.error_generic,
-            "CATEGORY_READ_ONLY" to R.string.error_generic,
-            "CATEGORY_NOT_FOUND" to R.string.error_generic,
-            "CATEGORY_IN_USE" to R.string.error_generic,
         )
         cases.forEach { (code, message) ->
             val model = viewModel()
@@ -262,6 +259,8 @@ class CategoryFormViewModelTest {
             }
 
             override suspend fun update(id: String, body: RequestBody): Response<ResponseBody> = gate.await()
+
+            override suspend fun delete(id: String): Response<ResponseBody> = gate.await()
         }
         val model = CategoriesViewModel(CategoriesRepositoryImpl(pending))
         model.create("Synthetic hobby")
@@ -293,6 +292,8 @@ class CategoryFormViewModelTest {
             override suspend fun create(body: RequestBody): Response<ResponseBody> = gate.await()
 
             override suspend fun update(id: String, body: RequestBody): Response<ResponseBody> = gate.await()
+
+            override suspend fun delete(id: String): Response<ResponseBody> = gate.await()
         }
         val model = CategoriesViewModel(CategoriesRepositoryImpl(pending))
         model.create("Synthetic hobby")

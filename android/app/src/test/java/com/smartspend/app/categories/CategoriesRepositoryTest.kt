@@ -19,7 +19,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
-/** createCategory and updateCategory against contract-shaped answers (S1-18 PR B, AC items 11, 12, 15). */
+/** createCategory, updateCategory and deleteCategory against contract-shaped answers (S1-18). */
 class CategoriesRepositoryTest {
     private val server = MockWebServer()
     private lateinit var repository: CategoriesRepository
@@ -72,6 +72,17 @@ class CategoriesRepositoryTest {
         assertEquals("PATCH", request.method)
         assertEquals("/api/v1/categories/${CategoriesFixtures.ACTIVE_ID}", request.url.encodedPath)
         assertEquals("""{"name":"Renamed"}""", request.body!!.utf8())
+    }
+
+    @Test
+    fun deleteSendsTheCategoryIdAndReadsAnEmpty204() = runTest {
+        server.enqueue(MockResponse.Builder().code(204).build())
+        val result = repository.delete(CategoriesFixtures.ACTIVE_ID)
+        assertEquals(ApiResult.Success(Unit), result)
+        val request = server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals("/api/v1/categories/${CategoriesFixtures.ACTIVE_ID}", request.url.encodedPath)
+        assertEquals("Bearer synthetic-token-1", request.headers["Authorization"])
     }
 
     @Test
