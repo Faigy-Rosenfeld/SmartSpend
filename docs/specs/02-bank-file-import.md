@@ -1,5 +1,7 @@
 Status: Approved
 Approved-by: owner, 2026-12-10, relayed by ceo: "Approve specs 01, 02, 03, 04, 08, 09 and 10 for slice 1 after the pm applies the answers above (including B2 and B5 in spec 04) and names the error codes." (scope: slice 1 section)
+Approved-by: owner, 2026-12-26, relayed by ceo: "I accept ADR-0030 and ADR-0031, and I approve the marked changes to Specs 02, 08 and 09." (scope: ADR-0030 and ADR-0031 changes, PR #104; odelianakache)
+Approved-by: owner, 2026-12-26, relayed by ceo: "I accept ADR-0030 and ADR-0031, and I approve the marked changes to Specs 02, 08 and 09" (scope: ADR-0030 and ADR-0031 changes, PR #104; faigyrosenfeld)
 
 # Mini-Spec 02 — Bank Transaction File Import
 
@@ -15,7 +17,7 @@ Sources: ADR-0007 (Isracard Excel import), ADR-0006 (money, ILS only), ADR-0008 
 - **Sign rule (owner decision B7, 2026-12-10):** S1-01 may change the sign rule of AC-02.3 only after reporting the difference found in the real export to both owners first.
 - Limits: 5 MB, 10,000 transaction rows per file, 20 uploads per user per hour (ADR-0007). ILS only (ADR-0006).
 - Duplicate prevention by voucher number **together with the installment number** (a regular row has a fixed "no installment" value), otherwise by a conservative fingerprint that also includes the installment number (ADR-0007 as amended by ADR-0018 §1) (ADR-0018).
-  > **PROPOSED, NOT APPROVED (ADR-0030).** Takes effect only when both owners accept ADR-0030; until then the approved text applies. A transaction the user deleted stays deleted: its fingerprint is kept, and the same row from the same source is counted as a duplicate at upload and at the commit re-check (AC-02.29, AC-02.30). Import history counts are not changed by a delete (AC-02.31). Deleting a whole import is not included.
+  > **Amended by ADR-0030.** A transaction the user deleted stays deleted: its fingerprint is kept, and the same row from the same source is counted as a duplicate at upload and at the commit re-check (AC-02.29, AC-02.30). Import history counts are not changed by a delete (AC-02.31). Deleting a whole import is not included.
 - Categorization runs inside the commit step (ADR-0008; Mini-Spec 03).
 - Fixtures: synthetic Isracard files with `*.expected.json`; location per ADR-0014.
 
@@ -58,9 +60,9 @@ CSV; XLSX/CSV for other banks and card companies; a generic column-mapping adapt
   *(Reworded per owner decision 2026-12-12: "Reword AC-02.25 and AC-02.28 in Spec 02 to match ADR-0021 (no total-row check in slice 1)"; ADR-0021 §3.)*
 - **AC-02.20** The raw uploaded file is never stored: after the upload request ends, no file content and no original file name is kept anywhere (database, disk, logs); while an import is `previewed` only the normalized pending rows are kept (ADR-0013).
 
-### Proposed acceptance criteria (slice 1, not approved)
+### Acceptance criteria added by ADR-0030 (slice 1)
 
-> **PROPOSED, NOT APPROVED (ADR-0030).** These criteria take effect only when both owners accept ADR-0030. They add to AC-02.2, AC-02.5, AC-02.6 and AC-02.19, whose approved text above is unchanged.
+> **ADR-0030.** These criteria add to AC-02.2, AC-02.5, AC-02.6 and AC-02.19, whose text above is unchanged.
 
 - **AC-02.29** (ADR-0030) Re-import after a delete: import a synthetic fixture, delete one of its transactions, upload the same file again to the same source and commit. The preview and the import detail count the deleted row as a duplicate (`totalRows = accepted + rejected + duplicates` still holds), no transaction is created for it, and it does not return to the list or the dashboard. This also holds for an installment row and for one of two identical rows without a voucher number. It holds for the same source only: the same file imported to a different source creates the transaction again (the source is part of the fingerprint).
 - **AC-02.30** (ADR-0030) Delete between preview and commit: preview an import that contains a new row, then import and delete that same row through another import of the same source, then commit the first one. The commit re-check counts the row as a duplicate and creates no transaction.
