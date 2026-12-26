@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -216,29 +215,23 @@ private fun PreviewStep(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     DescribedText(stringResource(R.string.leave_dialog_message))
-                    DialogButton(R.string.leave_dialog_stay) { setLeaving(false) }
+                    DialogButton(stringResource(R.string.leave_dialog_stay)) { setLeaving(false) }
                 }
             },
             confirmButton = {
-                DialogButton(R.string.confirm_import_button) {
+                DialogButton(stringResource(R.string.confirm_import_button)) {
                     setLeaving(false)
                     actions.onConfirm()
                 }
             },
             dismissButton = {
-                DialogButton(R.string.cancel_import_button) {
+                DialogButton(stringResource(R.string.cancel_import_button)) {
                     setLeaving(false)
                     actions.onCancel()
                 }
             },
         )
     }
-}
-
-@Composable
-private fun DialogButton(label: Int, onClick: () -> Unit) {
-    val text = stringResource(label)
-    TextButton(onClick = onClick, modifier = Modifier.described(text)) { Text(text) }
 }
 
 /** Built from the commit response only: imported, duplicate and rejected counts (AC-02.2, AC-02.4). */

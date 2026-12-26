@@ -166,4 +166,18 @@
   <string name="category_error_name_too_long">השם ארוך מדי. מותרים עד 40 תווים</string>
   <string name="category_error_name_taken">כבר קיימת קטגוריה בשם הזה</string>
   <string name="category_error_limit_reached">הגעת למגבלה של 50 קטגוריות משלך, כולל קטגוריות בארכיון. אפשר למחוק קטגוריה כדי לפנות מקום</string>
+  <!-- Categories archive, restore and delete (S1-18 PR C); Hebrew only until S1-26 -->
+  <string name="category_archive_button">לארכיון</string>
+  <string name="category_archive_description">העברת הקטגוריה %1$s לארכיון</string>
+  <string name="category_restore_button">שחזור</string>
+  <string name="category_restore_description">שחזור הקטגוריה %1$s</string>
+  <string name="category_delete_button">מחיקה</string>
+  <string name="category_delete_description">מחיקת הקטגוריה %1$s</string>
+  <string name="category_delete_dialog_title">מחיקת קטגוריה</string>
+  <string name="category_delete_dialog_message">למחוק את הקטגוריה %1$s? אי אפשר לבטל את המחיקה</string>
+  <string name="category_dialog_close">סגירה</string>
+  <string name="category_error_in_use">יש עסקאות שמשויכות לקטגוריה הזאת, ולכן אי אפשר למחוק אותה</string>
+  <string name="category_error_read_only">אי אפשר לשנות או למחוק קטגוריות מערכת</string>
+  <string name="category_error_not_found">הקטגוריה הזאת כבר לא קיימת</string>
+  <string name="category_error_restore_name_taken">כבר קיימת קטגוריה פעילה בשם הזה. יש לשנות את השם לפני השחזור</string>
 </resources>

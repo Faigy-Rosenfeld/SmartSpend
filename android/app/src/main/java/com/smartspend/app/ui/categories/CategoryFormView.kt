@@ -19,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.smartspend.app.R
@@ -44,10 +46,19 @@ private val FORM_TYPES = listOf(CategoryType.expense, CategoryType.income)
 
 /** Create and edit share this form; transfer is not offered (ADR-0016 section 2). */
 @Composable
-internal fun CategoryFormCard(form: CategoryForm, actions: CategoryFormActions) {
+internal fun CategoryFormCard(form: CategoryForm, actions: CategoryFormActions, rowPending: Boolean) {
     val title = if (form.editing == null) R.string.category_form_create_title else R.string.category_form_edit_title
+    val editing = form.editing
+    val announcement = if (editing == null) {
+        stringResource(title)
+    } else {
+        stringResource(R.string.category_edit_description, editing.name.orEmpty())
+    }
     AppCard {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier.semantics { paneTitle = announcement },
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             SectionTitle(title)
             AuthTextField(
                 label = stringResource(R.string.category_form_name_label),
@@ -69,7 +80,7 @@ internal fun CategoryFormCard(form: CategoryForm, actions: CategoryFormActions) 
             if (form.pending) LoadingIndicator()
             ActionButton(
                 stringResource(R.string.category_form_save),
-                enabled = !form.pending && form.hasChanges,
+                enabled = !form.pending && !rowPending && form.hasChanges,
                 onClick = actions.onSave,
             )
             ActionButton(

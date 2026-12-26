@@ -53,12 +53,18 @@ class FakeCategoriesApi :
     ScriptedApi(),
     CategoriesApi {
     val sent = mutableListOf<Pair<String?, String>>()
+    val deleted = mutableListOf<String>()
 
     override suspend fun list(): Response<ResponseBody> = next()
 
     override suspend fun create(body: RequestBody): Response<ResponseBody> = record(null, body)
 
     override suspend fun update(id: String, body: RequestBody): Response<ResponseBody> = record(id, body)
+
+    override suspend fun delete(id: String): Response<ResponseBody> {
+        deleted += id
+        return next()
+    }
 
     private fun record(id: String?, body: RequestBody): Response<ResponseBody> {
         sent += id to Buffer().also { body.writeTo(it) }.readUtf8()

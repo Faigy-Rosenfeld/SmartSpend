@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +53,11 @@ internal fun SectionTitle(@StringRes title: Int) {
 @Composable
 internal fun ActionButton(label: String, enabled: Boolean, onClick: () -> Unit, primary: Boolean = true) {
     if (primary) PrimaryButton(label, onClick, enabled) else SecondaryButton(label, onClick, enabled)
+}
+
+@Composable
+internal fun DialogButton(text: String, description: String = text, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.described(description)) { Text(text) }
 }
 
 /** The disjoint preview counts and the total in a two-column grid, from the response (AC-02.19). */

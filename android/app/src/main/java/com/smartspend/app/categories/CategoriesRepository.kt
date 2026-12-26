@@ -19,6 +19,8 @@ interface CategoriesRepository {
     suspend fun create(request: CreateCategoryRequest): ApiResult<Category>
 
     suspend fun update(id: String, request: UpdateCategoryRequest): ApiResult<Category>
+
+    suspend fun delete(id: String): ApiResult<Unit>
 }
 
 class CategoriesRepositoryImpl @Inject constructor(private val api: CategoriesApi) : CategoriesRepository {
@@ -30,6 +32,8 @@ class CategoriesRepositoryImpl @Inject constructor(private val api: CategoriesAp
 
     override suspend fun update(id: String, request: UpdateCategoryRequest): ApiResult<Category> =
         apiCall({ api.update(id, request.toBody()) }) { ApiJson.decodeFromString<Category>(it) }
+
+    override suspend fun delete(id: String): ApiResult<Unit> = apiCall({ api.delete(id) }) {}
 }
 
 private inline fun <reified T> T.toBody(): RequestBody =
