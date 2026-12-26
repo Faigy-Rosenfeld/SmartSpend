@@ -102,8 +102,8 @@ Web cut-off (owner rule, ADR-0027): if S1-38 or S1-39 is not merged by Tuesday 2
 | S1-31 | Transactions correction: log rollback failure, conditional rollback | — | `server` | S1-13 | Spec 08, Spec 03, ADR-0012 |
 | S1-33 | S1-14 follow-ups: shared `monthRange` helper, split dashboard scenarios (one shared app), AC-04.9 empty-previous-month assertion | odelianakache | `server` | S1-14 | Spec 04 (AC-04.9), ADR-0009 |
 | S1-34 | Server tests: find the cause of the load-related 5 s timeouts and propose the smallest fix (investigation only) | odelianakache | `infra` | — | ADR-0005 (Testing/CI), S1-28 note |
-| S1-49 | Delete one transaction: API | odelianakache | `contract` `server` | S1-13, S1-20, ADR-0030 Accepted | Spec 02, 08, 09 (proposed parts), ADR-0030 |
-| S1-51 | Personal note on a transaction: API | odelianakache | `contract` `server` | S1-50, ADR-0031 Accepted | Spec 08, 09 (proposed parts), ADR-0031 |
+| S1-49 | Delete one transaction: API | odelianakache | `contract` `server` | S1-13, S1-20, ADR-0030 Accepted | Spec 02, 08, 09, ADR-0030 |
+| S1-51 | Personal note on a transaction: API | odelianakache | `contract` `server` | S1-50, ADR-0031 Accepted | Spec 08, 09, ADR-0031 |
 
 **S1-07 files outside `server/` (owner decision 2026-12-11):** S1-07 may change only the root `package-lock.json`; `.env.example` lives in `server/`.
 
@@ -125,7 +125,7 @@ Web cut-off (owner rule, ADR-0027): if S1-38 or S1-39 is not merged by Tuesday 2
 
 **Before S1-08 (owner decision 2026-12-11):** the cto proposes an ADR on runtime request validation from `api/openapi.yaml`.
 
-**S1-49 and S1-51 (proposed by both owners 2026-12-26; not runnable until the named ADR is Accepted by both, Ground Rule 7):** order of work: S1-18 PR C, S1-20, S1-49, S1-50, S1-51, S1-52. Reviewer: faigyrosenfeld.
+**S1-49 and S1-51 (ADR-0030, ADR-0031 and the Spec 02, 08 and 09 changes Accepted by both owners on PR #104, 2026-12-26):** order of work: S1-18 PR C, S1-20, S1-49, S1-50, S1-51, S1-52. Reviewer: faigyrosenfeld.
 - S1-49 (branch `s1-49-delete-transaction-api`; agents: cto, then backend-dev): contract first, `DELETE /api/v1/transactions/{id}`. Then server: userId-scoped delete; store `userId`, fingerprint and `importId`; upload and commit count a match as a duplicate; regenerate web API types. Tests: cross-user 404, dashboard totals, re-import, repeated delete. Out of scope: whole-import delete, undo, Android.
 - S1-51 (branch `s1-51-transaction-note-api`; agents: cto, then backend-dev): contract first, optional `note` (up to 200 characters) on `Transaction`; `PATCH` accepts `categoryId` and/or `note`. Then server: a note-only change creates no merchant rule and leaves the category source unchanged; redact the note in logs; regenerate Kotlin models and web types. Out of scope: search by note, editing amount, date or business name.
 
@@ -148,12 +148,12 @@ S1-16 to S1-21 are Hebrew only until S1-26: ADR-0023 §5 lists which English par
 | S1-26 | After the demo: English strings, language switch and saved choice | — | `android` | S1-16, S1-17, S1-22 | ADR-0002, ADR-0012, ADR-0023 |
 | S1-27 | CI: run the Android job only on Android changes | — | `infra` `android` | S1-16 | S1-08 PR 3 review (PR #49), `.github/workflows/ci.yml` |
 | S1-35 | S1-21 deferred items (post-demo): previous-month comparison, transfers line, full TalkBack labels, zero rows, full month picker | — | `android` | S1-21 | Spec 04 (AC-04.7, AC-04.10, AC-04.23, AC-04.24, AC-04.25, AC-04.26), ADR-0009, ADR-0012, ADR-0016, ADR-0018, ADR-0023 §5 |
-| S1-50 | Delete one transaction: Android | odelianakache | `android` | S1-20, S1-49, ADR-0030 Accepted | Spec 08 (proposed parts), ADR-0030 |
-| S1-52 | Personal note on a transaction: Android | odelianakache | `android` | S1-51, ADR-0031 Accepted | Spec 08 (proposed parts), ADR-0031 |
+| S1-50 | Delete one transaction: Android | odelianakache | `android` | S1-20, S1-49, ADR-0030 Accepted | Spec 08, ADR-0030 |
+| S1-52 | Personal note on a transaction: Android | odelianakache | `android` | S1-51, ADR-0031 Accepted | Spec 08, ADR-0031 |
 
 **S1-20 (owner decision 2026-12-26, both owners; faigyrosenfeld's agreement relayed by odelianakache):** the user opens the transactions screen from a button on Home.
 
-**S1-50 and S1-52 (proposed by both owners 2026-12-26; not runnable until the named ADR is Accepted by both, Ground Rule 7):** agent: android-dev; reviewer: faigyrosenfeld.
+**S1-50 and S1-52 (ADR-0030, ADR-0031 and the Spec 08 changes Accepted by both owners on PR #104, 2026-12-26):** agent: android-dev; reviewer: faigyrosenfeld.
 - S1-50 (branch `s1-50-delete-transaction-android`): delete action on a transaction, confirmation dialog, loading and error states, list refresh; a 404 counts as already deleted; Hebrew strings and TalkBack labels. Out of scope: multi-select, swipe to delete, undo.
 - S1-52 (branch `s1-52-transaction-note-android`): show, add, edit and clear the note in the transaction details (cto recommendation: the screen S1-20 opens from a list row, where the category is corrected); Hebrew strings and TalkBack labels. Out of scope: showing the note on the dashboard, search.
 
