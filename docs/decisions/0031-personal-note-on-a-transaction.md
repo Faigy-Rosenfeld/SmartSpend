@@ -1,0 +1,58 @@
+# ADR-0031 — Personal Note on a Transaction
+
+- **Status:** Proposed
+- **Date:** 2026-12-26
+- **Resolves:** Owner request 2026-12-26 (users can edit an expense); cards S1-51 (API) and S1-52 (Android). **Amends** ADR-0012 §Single-transaction correction (only the category was editable) and §Transactions list (new item field). It also clarifies ADR-0016 §1: only a request with `categoryId` creates, replaces or deletes a merchant rule. The amended ADRs get their pointers only after this ADR is Accepted.
+
+## Context
+ADR-0012 makes the category the only editable field of a transaction. Users also want to write down what an expense was for. The amount, date and business name come from the card company's file. The date, amount and business name are also used to recognize duplicates when the row has no voucher number, so changing them would make the app disagree with the statement.
+
+Odelia agreed to the plan as a proposal and relayed Faigy's agreement (2026-12-26). Both owners accept or reject this ADR in writing on the PR. Points marked **(cto recommendation)** were not part of that plan.
+
+## Decision
+
+### 1. The field
+- A transaction has an optional personal `note` of up to **200 characters**. Any transaction can have one, including credits and transfers.
+- Amount, date and business name stay read-only. Sending them still returns 400 `VALIDATION_FAILED` with detail `UNKNOWN_FIELD`.
+
+### 2. Changing the note
+`PATCH /api/v1/transactions/{id}` accepts `categoryId`, `note` or both. At least one is required; an empty body returns 400 `VALIDATION_FAILED`, like the category and profile PATCH.
+
+| Request | Effect |
+|---|---|
+| `note` only | Changes the note and `updatedAt`. `categoryId`, `categorySource` and `needsReview` stay as they are. No merchant rule is created, replaced or removed |
+| `categoryId` only | As today (ADR-0012, ADR-0016 §1). The note stays as it is |
+| Both | Both effects. **(cto recommendation)** All or nothing: if the category is rejected, the note is not saved either |
+
+The response stays 200 with the updated transaction, and the error codes do not change.
+
+### 3. Note text rules (cto recommendations)
+- **Clearing:** `"note": null` removes the note, as for the display name (ADR-0012). The app sends `null` when the user empties the field.
+- **Trimming:** the server removes leading and trailing whitespace before it checks the length. An empty or whitespace-only string returns `VALIDATION_FAILED` with detail `TOO_SHORT`, as for the display name.
+- **Counting:** 200 Unicode code points after trimming, which is how the contract's `maxLength` counts. A longer note returns detail `TOO_LONG` and is never cut. Android must count code points too, not `String.length`. Some emoji are made of several code points and count as more than one.
+- **Line breaks** are allowed inside the note and count as characters.
+
+### 4. Showing the note
+- Android shows and edits the note in the transaction details. It is not searchable and does not appear on the dashboard.
+- It is shown exactly as typed, as plain text, never translated, with its direction taken from the text (Hebrew or English).
+- **(cto recommendation)** The API returns `note` on a transaction only when it has one, like `originalAmountMinor`. The list response includes it because there is no endpoint for a single transaction (ADR-0012). The app does not show the note in the list rows.
+
+### 5. Privacy
+- The note is free text and may hold personal information. It is never logged; `note` joins the redacted log keys, and the redaction test (AC-09.4) covers it.
+- It is returned only to its owner, under the same `userId` rule as the transaction (AC-09.1, AC-09.3).
+- **(cto recommendation)** It is not used for categorization. Sending it to an AI provider later needs its own ADR.
+- Deleting the transaction deletes the note (ADR-0030).
+
+## Consequences
+- After acceptance, S1-51 changes the contract first, then the server. S1-52 adds the note to the Android transaction details.
+- Existing transactions need no migration: they have no note until the user adds one.
+- A note cannot be restored after it is changed or cleared (no undo, ADR-0012).
+- Re-importing a file does not change notes, because existing rows are skipped as duplicates.
+- S1-51 must handle one conflict in the server: a failed category correction is rolled back only while `updatedAt` is unchanged. A note saved at the same moment changes `updatedAt`, and must not leave the new category in place without its merchant rule.
+
+## Alternatives considered
+- Category only (as today) — no work, but the user cannot record what an expense was for.
+- Also edit the amount, date and business name — the most flexible, but the app would no longer match the card statement, dashboard figures could be changed by hand, and duplicate detection and merchant rules would need new rules.
+- A separate endpoint for the note — keeps the correction request unchanged, but adds a second way to edit the same transaction.
+- An empty string clears the note — one rule fewer for the client, but differs from the display name.
+- Count characters as the user sees them (one per emoji) — friendlier, but the contract cannot check it, and server and Android could disagree.
