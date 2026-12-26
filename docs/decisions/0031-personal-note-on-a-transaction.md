@@ -22,7 +22,7 @@ Odelia agreed to the plan as a proposal and relayed Faigy's agreement (2026-12-2
 |---|---|
 | `note` only | Changes the note and `updatedAt`. `categoryId`, `categorySource` and `needsReview` stay as they are. No merchant rule is created, replaced or removed |
 | `categoryId` only | As today (ADR-0012, ADR-0016 §1). The note stays as it is |
-| Both | Both effects. **(cto recommendation)** All or nothing: if the category is rejected, the note is not saved either |
+| Both | Both effects. **(cto recommendation)** All or nothing: if the category is rejected, or saving the merchant rule fails, the note is not saved either |
 
 The response stays 200 with the updated transaction, and the error codes do not change.
 
@@ -33,7 +33,8 @@ The response stays 200 with the updated transaction, and the error codes do not 
 - **Line breaks** are allowed inside the note and count as characters.
 
 ### 4. Showing the note
-- Android shows and edits the note in the transaction details. It is not searchable and does not appear on the dashboard.
+- Android shows and edits the note in the transaction details. **(cto recommendation)** "Transaction details" means the screen that S1-20 opens from a row of the transactions list, where the category is corrected.
+- The note is not searchable and does not appear on the dashboard.
 - It is shown exactly as typed, as plain text, never translated, with its direction taken from the text (Hebrew or English).
 - **(cto recommendation)** The API returns `note` on a transaction only when it has one, like `originalAmountMinor`. The list response includes it because there is no endpoint for a single transaction (ADR-0012). The app does not show the note in the list rows.
 
@@ -48,7 +49,9 @@ The response stays 200 with the updated transaction, and the error codes do not 
 - Existing transactions need no migration: they have no note until the user adds one.
 - A note cannot be restored after it is changed or cleared (no undo, ADR-0012).
 - Re-importing a file does not change notes, because existing rows are skipped as duplicates.
-- S1-51 must handle one conflict in the server: a failed category correction is rolled back only while `updatedAt` is unchanged. A note saved at the same moment changes `updatedAt`, and must not leave the new category in place without its merchant rule.
+- S1-51 must extend the server's rollback, which runs when saving the merchant rule fails (`correct()` in `server/src/transactions/service.ts`) and today restores only the category fields and `updatedAt`:
+  - When the request also changed the note, the rollback restores the previous note too, or removes the note if there was none.
+  - The rollback applies only while `updatedAt` is unchanged. A note saved by another request at the same moment changes `updatedAt`. That must not leave the new category in place without its merchant rule, and the rollback must not overwrite the other request's note.
 
 ## Alternatives considered
 - Category only (as today) — no work, but the user cannot record what an expense was for.

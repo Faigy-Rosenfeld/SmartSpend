@@ -155,7 +155,7 @@ S1-16 to S1-21 are Hebrew only until S1-26: ADR-0023 §5 lists which English par
 
 **S1-50 and S1-52 (proposed by both owners 2026-12-26; not runnable until the named ADR is Accepted by both, Ground Rule 7):** agent: android-dev; reviewer: faigyrosenfeld.
 - S1-50 (branch `s1-50-delete-transaction-android`): delete action on a transaction, confirmation dialog, loading and error states, list refresh; a 404 counts as already deleted; Hebrew strings and TalkBack labels. Out of scope: multi-select, swipe to delete, undo.
-- S1-52 (branch `s1-52-transaction-note-android`): show, add, edit and clear the note in the transaction details; Hebrew strings and TalkBack labels. Out of scope: showing the note on the dashboard, search.
+- S1-52 (branch `s1-52-transaction-note-android`): show, add, edit and clear the note in the transaction details (cto recommendation: the screen S1-20 opens from a list row, where the category is corrected); Hebrew strings and TalkBack labels. Out of scope: showing the note on the dashboard, search.
 
 **S1-16 split into three PRs on the same card (owner decisions 2026-12-17, faigyrosenfeld: "Split approved."; later the same day the language PR was dropped, Hebrew only until after the demo, ADR-0023 §5):** they come after PR 0 (docs only, branch `docs/s1-16-adr-0023`), run in order, and each depends on the one before. PR 1 starts only after ADR-0023 is Accepted.
 

@@ -25,7 +25,7 @@ Odelia agreed to the plan as a proposal and relayed Faigy's agreement (2026-12-2
 - There is no undo and no restore.
 
 ### 2. Android
-- The app asks for confirmation before it sends the request. The text says that the delete cannot be undone and that importing the same file again will not bring the transaction back. Exact wording belongs to Spec 08.
+- The app asks for confirmation before it sends the request. The text says that the delete cannot be undone and that importing the same file again into the same source will not bring the transaction back. Exact wording belongs to Spec 08.
 - **(cto recommendation)** A 404 answer to a delete is treated as "already deleted": the app refreshes the list instead of showing an error. This covers a retry after a lost response.
 
 ### 3. Importing the same row again
