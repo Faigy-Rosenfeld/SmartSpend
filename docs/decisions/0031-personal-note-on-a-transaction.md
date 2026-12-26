@@ -51,7 +51,7 @@ The response stays 200 with the updated transaction, and the error codes do not 
 - Re-importing a file does not change notes, because existing rows are skipped as duplicates.
 - S1-51 must extend the server's rollback, which runs when saving the merchant rule fails (`correct()` in `server/src/transactions/service.ts`) and today restores only the category fields and `updatedAt`:
   - When the request also changed the note, the rollback restores the previous note too, or removes the note if there was none.
-  - The rollback applies only while `updatedAt` is unchanged. A note saved by another request at the same moment changes `updatedAt`. That must not leave the new category in place without its merchant rule, and the rollback must not overwrite the other request's note.
+  - The rollback treats the category fields and the note separately: each is restored only if no later request has changed it. Today's single check on `updatedAt` is not enough, because a note saved by another request also changes `updatedAt`. After a failed rule save, the new category must not stay without its merchant rule, and the rollback must not overwrite another request's note or later correction. If another request changed the transaction in between, `updatedAt` is not moved back. S1-51 chooses how to detect a later change. S1-51 tests a rule failure with a concurrent note, and a rule failure on a request with both fields when there was no previous note.
 
 ## Alternatives considered
 - Category only (as today) — no work, but the user cannot record what an expense was for.
