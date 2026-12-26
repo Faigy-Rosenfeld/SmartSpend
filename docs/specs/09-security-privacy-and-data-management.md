@@ -1,5 +1,7 @@
 Status: Approved
 Approved-by: owner, 2026-12-10, relayed by ceo: "Approve specs 01, 02, 03, 04, 08, 09 and 10 for slice 1 after the pm applies the answers above (including B2 and B5 in spec 04) and names the error codes." (scope: slice 1 section)
+Approved-by: owner, 2026-12-26, relayed by ceo: "I accept ADR-0030 and ADR-0031, and I approve the marked changes to Specs 02, 08 and 09." (scope: ADR-0030 and ADR-0031 changes, PR #104; odelianakache)
+Approved-by: owner, 2026-12-26, relayed by ceo: "I accept ADR-0030 and ADR-0031, and I approve the marked changes to Specs 02, 08 and 09" (scope: ADR-0030 and ADR-0031 changes, PR #104; faigyrosenfeld)
 
 # Mini-Spec 09 — Security, Privacy, and Data Management
 
@@ -16,15 +18,15 @@ Sources: ADR-0003 (synthetic data only), ADR-0004 (sessions, rate limits), ADR-0
 - **Synthetic data only** (ADR-0003): no real bank or card export in the repository, in AI tools, or in any shared environment.
 - No data is sent to an external AI provider in slice 1 (ADR-0008).
 
-> **PROPOSED, NOT APPROVED (ADR-0030).** Takes effect only when both owners accept ADR-0030; until then the approved text applies. After a user deletes a transaction, only its `userId`, fingerprint (a hash, ADR-0018) and `importId` stay stored; the description, amount, date and every other field of the transaction are removed. The import record, merchant rules (which hold the normalized merchant name) and the pending rows of an open preview are not touched by a delete. Why: so that importing the same file again into the same source does not bring the transaction back (Mini-Spec 02, AC-02.29). The fingerprint is pseudonymous, not anonymous: someone with access to the database can guess the details of a transaction and confirm the guess. When removed: no time limit for now; account deletion, when it is built, must remove these records. They are user-owned data: every query of them is limited by `userId`, and they are never logged or returned by the API. This does not decide the retention or deletion policy of §6, which stays a release gate.
+> **ADR-0030.** After a user deletes a transaction, only its `userId`, fingerprint (a hash, ADR-0018) and `importId` stay stored; the description, amount, date and every other field of the transaction are removed. The import record, merchant rules (which hold the normalized merchant name) and the pending rows of an open preview are not touched by a delete. Why: so that importing the same file again into the same source does not bring the transaction back (Mini-Spec 02, AC-02.29). The fingerprint is pseudonymous, not anonymous: someone with access to the database can guess the details of a transaction and confirm the guess. When removed: no time limit for now; account deletion, when it is built, must remove these records. They are user-owned data: every query of them is limited by `userId`, and they are never logged or returned by the API. This does not decide the retention or deletion policy of §6, which stays a release gate.
 >
-> **PROPOSED, NOT APPROVED (ADR-0031).** Takes effect only when both owners accept ADR-0031. The personal note on a transaction is user data: it is scoped to its owner and never written to logs or error responses.
+> **ADR-0031.** The personal note on a transaction is user data: it is scoped to its owner and never written to logs or error responses.
 
 ### Out of slice 1 (kept as long-term vision)
 
 Web client security (CSP, CSRF, CORS, XSS review, cookie flags); AI data processing (§3); the retention, backup, deletion, encryption-at-rest, and incident-response policies and the regulatory review (**release gate: production is blocked until they are decided**, ADR-0003); account and data deletion (ADR-0001); production secret management and HTTPS deployment; R8 shrinking and obfuscation (before production, ADR-0011); authorization tests for budgets, alerts, reports, Workbench rules, and bulk operations (those features do not exist in slice 1).
 
-> **PROPOSED, NOT APPROVED (ADR-0030).** Takes effect only when both owners accept ADR-0030: deleting one transaction is in slice 1. Account and data deletion and the retention, backup and deletion policies stay out of slice 1, as written above.
+> **Amended by ADR-0030:** deleting one transaction is in slice 1. Account and data deletion and the retention, backup and deletion policies stay out of slice 1, as written above.
 
 ### Acceptance criteria (slice 1)
 
@@ -40,9 +42,9 @@ Web client security (CSP, CSRF, CORS, XSS review, cookie flags); AI data process
 - **AC-09.10** The slice-1 server has no outbound call to an AI service and no AI client dependency.
 - **AC-09.11** The raw uploaded file is never stored (ADR-0013): pending rows of an import are deleted after 24 hours (TTL) and, when an import is cancelled, immediately (AC-02.7, AC-02.8); the import record (counts, status, no cell content) stays for history.
 
-### Proposed acceptance criteria (slice 1, not approved)
+### Acceptance criteria added by ADR-0030 and ADR-0031 (slice 1)
 
-> **PROPOSED, NOT APPROVED.** Each criterion takes effect only when both owners accept the ADR it names. The approved criteria above are unchanged, and AC-09.1, AC-09.3, AC-09.4 and AC-09.5 also cover the new operation and field.
+> The criteria above are unchanged, and AC-09.1, AC-09.3, AC-09.4 and AC-09.5 also cover the new operation and field.
 
 - **AC-09.12** (ADR-0030) User B deleting user A's transaction receives HTTP 404 `TRANSACTION_NOT_FOUND`, identical to the response for an unknown id, and A's transaction still exists. After A deletes it, B importing the same file is not affected by A's kept fingerprint.
 - **AC-09.13** (ADR-0030) After a delete, the stored data of that transaction holds only `userId`, fingerprint and `importId` (besides the database's own record id): no description, amount, date, category, voucher number or note. No expiry removes it (no time limit for now). The import record, merchant rules and the pending rows of an open preview are separate data not covered by this criterion (ADR-0030 §5).

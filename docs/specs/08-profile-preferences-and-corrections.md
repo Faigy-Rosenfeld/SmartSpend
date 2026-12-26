@@ -1,5 +1,7 @@
 Status: Approved
 Approved-by: owner, 2026-12-10, relayed by ceo: "Approve specs 01, 02, 03, 04, 08, 09 and 10 for slice 1 after the pm applies the answers above (including B2 and B5 in spec 04) and names the error codes." (scope: slice 1 section)
+Approved-by: owner, 2026-12-26, relayed by ceo: "I accept ADR-0030 and ADR-0031, and I approve the marked changes to Specs 02, 08 and 09." (scope: ADR-0030 and ADR-0031 changes, PR #104; odelianakache)
+Approved-by: owner, 2026-12-26, relayed by ceo: "I accept ADR-0030 and ADR-0031, and I approve the marked changes to Specs 02, 08 and 09" (scope: ADR-0030 and ADR-0031 changes, PR #104; faigyrosenfeld)
 
 # Mini-Spec 08 — Profile, Preferences, and User Corrections
 
@@ -11,10 +13,10 @@ Sources: ADR-0010 (custom categories), ADR-0008, ADR-0002 (language), ADR-0001 i
 
 - **Transactions list (Q4):** `GET /api/v1/transactions`, newest first by date, **50 per page**, **cursor pagination**; filters: **month**, **category**, **uncategorized only** (`categoryId=uncategorized`), **combined with AND**; transactions in an **archived category still show that category**. The list includes `transfers` rows.
 - **Row fields (#14):** `id`, `transactionDate`, `description`, `amountMinor`, `currency`, optional `originalAmountMinor` and `originalCurrency`, `categoryId`, `categorySource`, `needsReview`, `sourceId`, `importId`, `createdAt`, `updatedAt`. Category names are not embedded; the client resolves `categoryId` through `GET /api/v1/categories`.
-  > **PROPOSED, NOT APPROVED (ADR-0031).** Takes effect only when both owners accept ADR-0031; until then the approved text applies. A transaction also has `note`, an optional string: present only when the transaction has a note, absent otherwise (AC-08.24).
-- **Single-transaction correction (Q7):** `PATCH /api/v1/transactions/{id}` with `{ "categoryId": "<id>" }` is the only edit. The category may be a system category (including `uncategorized` and `transfers`) or one of the user's own non-archived custom categories; a correction to an **archived** category is rejected with `CATEGORY_ARCHIVED`. **No undo** in slice 1.
-  > **PROPOSED, NOT APPROVED (ADR-0031).** Takes effect only when both owners accept ADR-0031; until then `categoryId` is the only edit. `PATCH /api/v1/transactions/{id}` accepts `categoryId` and/or `note`, an optional personal note of up to 200 characters. A note-only change touches no rule and no category field. The note is shown in the transaction details (cto recommendation: the screen S1-20 opens from a list row, where the category is corrected), is not searchable, is not shown on the dashboard and is never logged. Amount, date and business name stay read-only (AC-08.24 to AC-08.28).
-- **PROPOSED, NOT APPROVED (ADR-0030): delete one transaction.** Takes effect only when both owners accept ADR-0030. `DELETE /api/v1/transactions/{id}` deletes any of the user's transactions, including credits and transfers. Android asks for confirmation first; there is no undo. A deleted transaction stays deleted when the file is imported again into the same source (Mini-Spec 02, AC-02.29). Merchant rules and import history counts are not changed. Deleting a whole import is not included (AC-08.20 to AC-08.23).
+  > **Amended by ADR-0031.** A transaction also has `note`, an optional string: present only when the transaction has a note, absent otherwise (AC-08.24).
+- **Single-transaction correction (Q7):** `PATCH /api/v1/transactions/{id}` with `{ "categoryId": "<id>" }` is the only edit *(amended by ADR-0031, below: no longer the only edit, `note` can also be changed)*. The category may be a system category (including `uncategorized` and `transfers`) or one of the user's own non-archived custom categories; a correction to an **archived** category is rejected with `CATEGORY_ARCHIVED`. **No undo** in slice 1.
+  > **Amended by ADR-0031.** `PATCH /api/v1/transactions/{id}` accepts `categoryId` and/or `note`, an optional personal note of up to 200 characters. A note-only change touches no rule and no category field. The note is shown in the transaction details (cto recommendation: the screen S1-20 opens from a list row, where the category is corrected), is not searchable, is not shown on the dashboard and is never logged. Amount, date and business name stay read-only (AC-08.24 to AC-08.28).
+- **Delete one transaction (ADR-0030):** `DELETE /api/v1/transactions/{id}` deletes any of the user's transactions, including credits and transfers. Android asks for confirmation first; there is no undo. A deleted transaction stays deleted when the file is imported again into the same source (Mini-Spec 02, AC-02.29). Merchant rules and import history counts are not changed. Deleting a whole import is not included (AC-08.20 to AC-08.23).
 - **User rule from a correction (Q8):** a correction creates a user rule for that merchant, applied to future imports only; past transactions are not changed (rules: Mini-Spec 03).
 - **Language preference (Q6):** stored on the server (`he` | `en`), returned by `/auth/me` and changed with `PATCH /auth/me` (Mini-Spec 01; ADR-0012). **Language is the only preference in slice 1.**
 - **Custom categories (ADR-0010):** create, rename, change type and colour, archive and restore, delete when unused; at most 50 per user.
@@ -26,7 +28,7 @@ Sources: ADR-0010 (custom categories), ADR-0008, ADR-0002 (language), ADR-0001 i
 
 Editing the description or other fields (Q7); undo of a correction (Q7); other preferences (currency, locale, category preferences, theme); bulk corrections and user-defined rules in the Workbench (Mini-Spec 11, web only); account and data deletion (ADR-0001, Mini-Spec 09); personalization with AI (Q22: AI stays in slice 2); web client.
 
-> **PROPOSED, NOT APPROVED (ADR-0030, ADR-0031).** Takes effect only when both owners accept the named ADR; until then the paragraph above applies as written. Deleting one transaction (ADR-0030) is not account and data deletion, which stays out of slice 1. The personal note (ADR-0031) is the only new editable field; editing the amount, date or business name stays out of slice 1, and so does deleting a whole import.
+> **The paragraph above is amended by ADR-0030 and ADR-0031:** "Editing the description or other fields" no longer covers the personal note, and deleting one transaction is in slice 1. Deleting one transaction (ADR-0030) is not account and data deletion, which stays out of slice 1. The personal note (ADR-0031) is the only new editable field; editing the amount, date or business name stays out of slice 1, and so does deleting a whole import.
 
 ### Acceptance criteria (slice 1)
 
@@ -37,12 +39,12 @@ Editing the description or other fields (Q7); undo of a correction (Q7); other p
 - **AC-08.5** "Uncategorized only" filter (`categoryId=uncategorized`): only transactions in `uncategorized` are returned.
 - **AC-08.18** Filters combine with AND: month + category, and month + `uncategorized`, return only transactions that satisfy both; with no filter all of the caller's transactions are returned (including `transfers` rows).
 - **AC-08.19** Each list item has the fields `id`, `transactionDate`, `description`, `amountMinor`, `currency`, `categoryId`, `categorySource`, `needsReview`, `sourceId`, `importId`, `createdAt`, `updatedAt`, plus `originalAmountMinor` and `originalCurrency` when present; it does not contain the voucher `reference`.
-  > **PROPOSED, NOT APPROVED (ADR-0031).** Takes effect only when both owners accept ADR-0031: a list item also has `note`, an optional string, present only when the transaction has a note and absent otherwise.
+  > **Amended by ADR-0031:** a list item also has `note`, an optional string, present only when the transaction has a note and absent otherwise.
 - **AC-08.6** A transaction whose custom category has been archived is still returned with that category, marked as archived; archiving does not remove or change past transactions.
 - **AC-08.7** A user can change a transaction's category to a system category or to one of their own custom categories. The transaction then has source `user` and `needsReview` false. The change is visible after refresh and in the next dashboard request.
 - **AC-08.8** Assigning another user's custom category, or an unknown category, is rejected with HTTP 404 `CATEGORY_NOT_FOUND`; assigning an **archived** custom category is rejected with HTTP 409 `CATEGORY_ARCHIVED`; in both cases the transaction is unchanged and no rule is created.
-- **AC-08.9** A correction request cannot change the description, amount, date, or any field other than the category: a body with any other field is rejected with HTTP 400 `VALIDATION_FAILED` (detail `UNKNOWN_FIELD`) and those values are the same after the request.
-  > **PROPOSED, NOT APPROVED (ADR-0031).** Takes effect only when both owners accept ADR-0031: "any field other than the category" becomes "any field other than the category and the note". The rest of AC-08.9 is unchanged.
+- **AC-08.9** *(Amended by ADR-0031, see the note below: `note` can also be changed.)* A correction request cannot change the description, amount, date, or any field other than the category: a body with any other field is rejected with HTTP 400 `VALIDATION_FAILED` (detail `UNKNOWN_FIELD`) and those values are the same after the request.
+  > **Amended by ADR-0031:** "any field other than the category" becomes "any field other than the category and the note". The rest of AC-08.9 is unchanged.
 - **AC-08.10** There is no undo operation in the API or in the Android UI.
 - **AC-08.11** A correction creates or replaces a per-merchant user rule (a correction to `uncategorized` deletes it) that applies only to later imports; no other existing transaction changes (Mini-Spec 03, AC-03.7, AC-03.8, and AC-03.17). The Android correction screen tells the user that future imports from this merchant will use the chosen category.
 - **AC-08.12** A corrected transaction is not changed by later imports, rules, or the system mapping (AC-03.9).
@@ -52,9 +54,7 @@ Editing the description or other fields (Q7); undo of a correction (Q7); other p
 - **AC-08.16** The user can open the import history and see their own imports with status (Mini-Spec 02, AC-02.16).
 - **AC-08.17** On Android, the list, the category picker (archived categories hidden), and the correction work in Hebrew (RTL) and English; custom category names are shown exactly as typed.
 
-### Proposed acceptance criteria (slice 1, not approved)
-
-> **PROPOSED, NOT APPROVED.** Each criterion takes effect only when both owners accept the ADR it names. Until then the approved criteria above apply as written.
+### Acceptance criteria added by ADR-0030 and ADR-0031 (slice 1)
 
 Delete one transaction (ADR-0030):
 
@@ -98,7 +98,7 @@ Allow users to manage preferences and correct information used by SmartSpend.
 ## 2. Functional Requirements
 
 - Users can view and update supported preferences, including currency, locale, and category preferences.
-- Users can edit transaction descriptions or categories where permitted. *(Slice 1: category only, owner decision Q7.)*
+- Users can edit transaction descriptions or categories where permitted. *(Slice 1: category only, owner decision Q7.)* *(Amended by ADR-0031: slice 1 also has an editable personal note; the description stays read-only.)*
 - Manual corrections are stored as the authoritative values for the affected transactions.
 - User corrections may improve future merchant matching for the same user, subject to the approved privacy policy.
 - Users can view import history and import processing statuses.
