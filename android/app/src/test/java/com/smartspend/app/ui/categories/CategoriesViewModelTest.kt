@@ -61,6 +61,8 @@ class CategoriesViewModelTest {
             override suspend fun create(body: RequestBody): Response<ResponseBody> = awaitCancellation()
 
             override suspend fun update(id: String, body: RequestBody): Response<ResponseBody> = awaitCancellation()
+
+            override suspend fun delete(id: String): Response<ResponseBody> = awaitCancellation()
         }
         assertEquals(CategoriesState.Loading, CategoriesViewModel(CategoriesRepositoryImpl(pending)).state.value)
     }
