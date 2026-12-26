@@ -157,6 +157,10 @@ S1-16 to S1-21 are Hebrew only until S1-26: ADR-0023 §5 lists which English par
 - S1-50 (branch `s1-50-delete-transaction-android`): delete action on a transaction, confirmation dialog, loading and error states, list refresh; a 404 counts as already deleted; Hebrew strings and TalkBack labels. Out of scope: multi-select, swipe to delete, undo.
 - S1-52 (branch `s1-52-transaction-note-android`): show, add, edit and clear the note in the transaction details (cto recommendation: the screen S1-20 opens from a list row, where the category is corrected); Hebrew strings and TalkBack labels. Out of scope: showing the note on the dashboard, search.
 
+**S1-50 and S1-52, PROPOSED, NOT APPROVED (S1-20 answers): takes effect only when both owners write the approval on the PR.**
+- S1-50: the delete dialog text (AC-08.23) is "למחוק את העסקה? אי אפשר לבטל. ייבוא חוזר של אותו קובץ לאותו מקור לא יחזיר אותה."
+- S1-50 (AC-08.23) and S1-52 (AC-08.28): the Android texts are Hebrew only and English is added in S1-26; if S1-26 is done before one of these cards, that card adds its own English texts.
+
 **S1-16 split into three PRs on the same card (owner decisions 2026-12-17, faigyrosenfeld: "Split approved."; later the same day the language PR was dropped, Hebrew only until after the demo, ADR-0023 §5):** they come after PR 0 (docs only, branch `docs/s1-16-adr-0023`), run in order, and each depends on the one before. PR 1 starts only after ADR-0023 is Accepted.
 
 1. PR 1 on branch `s1-16-android-shell`: Gradle project in `android/`, version catalog, ktlint, Android Lint, a Compose screen with the app name, Hebrew locale and RTL on any phone language, CI job.
