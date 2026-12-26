@@ -16,9 +16,15 @@ Sources: ADR-0003 (synthetic data only), ADR-0004 (sessions, rate limits), ADR-0
 - **Synthetic data only** (ADR-0003): no real bank or card export in the repository, in AI tools, or in any shared environment.
 - No data is sent to an external AI provider in slice 1 (ADR-0008).
 
+> **PROPOSED, NOT APPROVED (ADR-0030).** Takes effect only when both owners accept ADR-0030; until then the approved text applies. After a user deletes a transaction, only its `userId`, fingerprint (a hash, ADR-0018) and `importId` stay stored; the description, amount, date and every other field of the transaction are removed. The import record, merchant rules (which hold the normalized merchant name) and the pending rows of an open preview are not touched by a delete. Why: so that importing the same file again does not bring the transaction back (Mini-Spec 02, AC-02.29). How long: no time limit for now. This does not decide the retention or deletion policy of §6, which stays a release gate.
+>
+> **PROPOSED, NOT APPROVED (ADR-0031).** Takes effect only when both owners accept ADR-0031. The personal note on a transaction is user data: it is scoped to its owner and never written to logs or error responses.
+
 ### Out of slice 1 (kept as long-term vision)
 
 Web client security (CSP, CSRF, CORS, XSS review, cookie flags); AI data processing (§3); the retention, backup, deletion, encryption-at-rest, and incident-response policies and the regulatory review (**release gate: production is blocked until they are decided**, ADR-0003); account and data deletion (ADR-0001); production secret management and HTTPS deployment; R8 shrinking and obfuscation (before production, ADR-0011); authorization tests for budgets, alerts, reports, Workbench rules, and bulk operations (those features do not exist in slice 1).
+
+> **PROPOSED, NOT APPROVED (ADR-0030).** Takes effect only when both owners accept ADR-0030: deleting one transaction is in slice 1. Account and data deletion and the retention, backup and deletion policies stay out of slice 1, as written above.
 
 ### Acceptance criteria (slice 1)
 
@@ -33,6 +39,14 @@ Web client security (CSP, CSRF, CORS, XSS review, cookie flags); AI data process
 - **AC-09.9** Every fixture is synthetic and no file under the repository is a real export; this is a checked item in every PR that adds fixtures (ADR-0003).
 - **AC-09.10** The slice-1 server has no outbound call to an AI service and no AI client dependency.
 - **AC-09.11** The raw uploaded file is never stored (ADR-0013): pending rows of an import are deleted after 24 hours (TTL) and, when an import is cancelled, immediately (AC-02.7, AC-02.8); the import record (counts, status, no cell content) stays for history.
+
+### Proposed acceptance criteria (slice 1, not approved)
+
+> **PROPOSED, NOT APPROVED.** Each criterion takes effect only when both owners accept the ADR it names. The approved criteria above are unchanged, and AC-09.1, AC-09.3, AC-09.4 and AC-09.5 also cover the new operation and field.
+
+- **AC-09.12** (ADR-0030) User B deleting user A's transaction receives HTTP 404 `TRANSACTION_NOT_FOUND`, identical to the response for an unknown id, and A's transaction still exists. After A deletes it, B importing the same file is not affected by A's kept fingerprint.
+- **AC-09.13** (ADR-0030) After a delete, the stored data of that transaction holds only `userId`, fingerprint and `importId` (besides the database's own record id): no description, amount, date, category, voucher number or note. No expiry removes it (no time limit for now).
+- **AC-09.14** (ADR-0031) A test that sends a request containing a note, including a rejected one, finds the note text in no log line and in no error response.
 
 ### Open questions for the owners (slice 1)
 
