@@ -1,13 +1,16 @@
 # ADR-0031 — Personal Note on a Transaction
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Accepted-by:** owner, 2026-12-26, relayed by ceo: "I accept ADR-0030 and ADR-0031, and I approve the marked changes to Specs 02, 08 and 09." (Odelia Nakache, comment on PR #104, https://github.com/Faigy-Rosenfeld/SmartSpend/pull/104#issuecomment-8101727498)
+- **Accepted-by:** owner, 2026-12-26, relayed by ceo: "I accept ADR-0030 and ADR-0031, and I approve the marked changes to Specs 02, 08 and 09" (Faigy Rosenfeld, approving review on PR #104, https://github.com/Faigy-Rosenfeld/SmartSpend/pull/104#pullrequestreview-6516710302)
+- **Edited:** 2026-12-26, editorial only (two sentences left from the Proposed draft; no decision changed), owner decision relayed by ceo: Odelia: "Add the optional wording fix first: update the draft sentences in ADR-0030 and ADR-0031 with an "Edited:" line, and change "Accepted" to "Approved" for the specs in the two backlog headings. Do not change any rule."
 - **Date:** 2026-12-26
-- **Resolves:** Owner request 2026-12-26 (users can edit an expense); cards S1-51 (API) and S1-52 (Android). **Amends** ADR-0012 §Single-transaction correction (only the category was editable) and §Transactions list (new item field). It also clarifies ADR-0016 §1: only a request with `categoryId` creates, replaces or deletes a merchant rule. The amended ADRs get their pointers only after this ADR is Accepted.
+- **Resolves:** Owner request 2026-12-26 (users can edit an expense); cards S1-51 (API) and S1-52 (Android). **Amends** ADR-0012 §Single-transaction correction (only the category was editable) and §Transactions list (new item field). It also clarifies ADR-0016 §1: only a request with `categoryId` creates, replaces or deletes a merchant rule. The amended ADRs have pointers to this ADR.
 
 ## Context
 ADR-0012 makes the category the only editable field of a transaction. Users also want to write down what an expense was for. The amount, date and business name come from the card company's file. The date, amount and business name are also used to recognize duplicates when the row has no voucher number, so changing them would make the app disagree with the statement.
 
-Odelia agreed to the plan as a proposal and relayed Faigy's agreement (2026-12-26). Both owners accept or reject this ADR in writing on the PR. Points marked **(cto recommendation)** were not part of that plan.
+Odelia agreed to the plan as a proposal and relayed Faigy's agreement (2026-12-26). Both owners accepted this ADR in writing on PR #104. Points marked **(cto recommendation)** were not part of that plan.
 
 ## Decision
 

@@ -61,7 +61,7 @@ Every error response (4xx and 5xx) has this body:
 | 401 | `AUTH_INVALID_CREDENTIALS` | Login with a wrong email or password | ADR-0004 |
 | 409 | `EMAIL_ALREADY_REGISTERED` | Register with an email that already exists (after normalization) | Q5 |
 | 404 | `NOT_FOUND` | Unknown route | this ADR |
-| 404 | `TRANSACTION_NOT_FOUND` | Transaction ID unknown, malformed, or another user's | this ADR |
+| 404 | `TRANSACTION_NOT_FOUND` | Transaction ID unknown, malformed, or another user's. *Amended by ADR-0030 §1: also an already deleted transaction.* | this ADR, ADR-0030 |
 | 404 | `CATEGORY_NOT_FOUND` | Category ID unknown or another user's custom category (path or body) | ADR-0010 |
 | 403 | `CATEGORY_READ_ONLY` | PATCH or DELETE on a system category | ADR-0010 rule, code this ADR |
 | 409 | `CATEGORY_IN_USE` | DELETE of a custom category that a transaction uses | ADR-0010 |
@@ -130,15 +130,18 @@ Every error response (4xx and 5xx) has this body:
   - **Uncategorized only** = `categoryId=uncategorized` (`uncategorized` is already a system category key, so no extra parameter is needed; this also includes rows a user deliberately set to `uncategorized`).
 - **Archived categories (Q4):** a transaction keeps its archived category, shows it in the list, and can be filtered by it. `GET /api/v1/categories` returns archived custom categories with `archived: true`, so clients can always render a category name. Pickers hide archived categories (ADR-0010).
 - **Item fields:** `id`, `transactionDate`, `description`, `amountMinor`, `currency`, `originalAmountMinor` (optional), `originalCurrency` (optional), `categoryId`, `categorySource`, `needsReview`, `sourceId`, `importId`, `createdAt`, `updatedAt`. Category names are not embedded; clients resolve `categoryId` through `GET /api/v1/categories`. The voucher `reference` is not returned (no screen needs it).
+  *Amended by ADR-0031 §4: also `note` (optional), returned only when the transaction has one.*
 
 ### Single-transaction correction (Q7)
 `PATCH /api/v1/transactions/{id}` with body **`{ "categoryId": "<id>" }`** — the only editable field in slice 1.
+*Amended by ADR-0031 §1–§3: the body accepts `categoryId`, `note` or both, at least one; a `note`-only request changes only the note and `updatedAt`.*
 
 - Any other field (description, amount, date, …) returns `VALIDATION_FAILED` with detail `UNKNOWN_FIELD`.
 - Effect: sets `categoryId`, `categorySource = "user"`, `needsReview = false`, updates `updatedAt`; response 200 with the updated transaction. Side effect on future imports: see ADR-0016 (user rule from a correction).
 - The category must exist for this user (`CATEGORY_NOT_FOUND`) and must not be archived (`CATEGORY_ARCHIVED`). Any system category may be chosen, including `uncategorized` and `transfers`.
 - **No undo in slice 1** (Q7): the user corrects again to change the category.
 - No single-transaction GET endpoint in slice 1 (no screen needs it).
+- *Amended by ADR-0030 §1: `DELETE /api/v1/transactions/{id}` deletes one transaction (204, no body; 404 `TRANSACTION_NOT_FOUND`).*
 
 ### Dashboard
 `GET /api/v1/dashboard?month=YYYY-MM` (rules from ADR-0009 and ADR-0016). `month` is optional; the default is the current month in `Asia/Jerusalem` (ADR-0006). The response holds the selected month and the previous month, each with total income, total expenses, net cash flow, transfers total, spending by category and income by category, plus the percentage change for total income, total expenses and net cash flow, and `firstMonth`. The exact schema is defined in the contract (S1-05).
