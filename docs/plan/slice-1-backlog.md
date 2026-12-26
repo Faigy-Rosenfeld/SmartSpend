@@ -125,7 +125,7 @@ Web cut-off (owner rule, ADR-0027): if S1-38 or S1-39 is not merged by Tuesday 2
 
 **Before S1-08 (owner decision 2026-12-11):** the cto proposes an ADR on runtime request validation from `api/openapi.yaml`.
 
-**S1-49 and S1-51 (ADR-0030, ADR-0031 and the Spec 02, 08 and 09 changes Accepted by both owners on PR #104, 2026-12-26):** order of work: S1-18 PR C, S1-20, S1-49, S1-50, S1-51, S1-52. Reviewer: faigyrosenfeld.
+**S1-49 and S1-51 (ADR-0030 and ADR-0031 Accepted and the Spec 02, 08 and 09 changes Approved by both owners on PR #104, 2026-12-26):** order of work: S1-18 PR C, S1-20, S1-49, S1-50, S1-51, S1-52. Reviewer: faigyrosenfeld.
 - S1-49 (branch `s1-49-delete-transaction-api`; agents: cto, then backend-dev): contract first, `DELETE /api/v1/transactions/{id}`. Then server: userId-scoped delete; store `userId`, fingerprint and `importId`; upload and commit count a match as a duplicate; regenerate web API types. Tests: cross-user 404, dashboard totals, re-import, repeated delete. Out of scope: whole-import delete, undo, Android.
 - S1-51 (branch `s1-51-transaction-note-api`; agents: cto, then backend-dev): contract first, optional `note` (up to 200 characters) on `Transaction`; `PATCH` accepts `categoryId` and/or `note`. Then server: a note-only change creates no merchant rule and leaves the category source unchanged; redact the note in logs; regenerate Kotlin models and web types. Out of scope: search by note, editing amount, date or business name.
 
@@ -153,7 +153,7 @@ S1-16 to S1-21 are Hebrew only until S1-26: ADR-0023 §5 lists which English par
 
 **S1-20 (owner decision 2026-12-26, both owners; faigyrosenfeld's agreement relayed by odelianakache):** the user opens the transactions screen from a button on Home.
 
-**S1-50 and S1-52 (ADR-0030, ADR-0031 and the Spec 08 changes Accepted by both owners on PR #104, 2026-12-26):** agent: android-dev; reviewer: faigyrosenfeld.
+**S1-50 and S1-52 (ADR-0030 and ADR-0031 Accepted and the Spec 08 changes Approved by both owners on PR #104, 2026-12-26):** agent: android-dev; reviewer: faigyrosenfeld.
 - S1-50 (branch `s1-50-delete-transaction-android`): delete action on a transaction, confirmation dialog, loading and error states, list refresh; a 404 counts as already deleted; Hebrew strings and TalkBack labels. Out of scope: multi-select, swipe to delete, undo.
 - S1-52 (branch `s1-52-transaction-note-android`): show, add, edit and clear the note in the transaction details (cto recommendation: the screen S1-20 opens from a list row, where the category is corrected); Hebrew strings and TalkBack labels. Out of scope: showing the note on the dashboard, search.
 
