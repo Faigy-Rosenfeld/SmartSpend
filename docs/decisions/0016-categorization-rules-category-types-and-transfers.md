@@ -24,6 +24,7 @@ The owners accepted this ADR on 2026-12-10 with changes a)–c) and Part B items
 
 ### 1. User rules from corrections (Q8; changes ADR-0008 stage 2)
 - Every single-transaction correction (`PATCH /api/v1/transactions/{id}`, ADR-0012) also **creates or replaces one user rule** for the transaction's merchant.
+  *See ADR-0031 §2 (clarification): only a request with `categoryId` creates, replaces or deletes a rule; a `note`-only request does not touch rules.*
 - **Merchant** = the transaction's description after the **categorization normalization** below. The rule matches with `matchType: "equals"` ("contains" would spread one correction to unrelated merchants).
 - **Categorization normalization** (owner change a): one function, used for user rules, the merchant list (§4) and transfer keywords (§5), applied both to the stored `match` values and to the transaction description, in this order:
   1. trim;

@@ -1,6 +1,8 @@
 # ADR-0030 — Delete One Transaction
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Accepted-by:** owner, 2026-12-26, relayed by ceo: "I accept ADR-0030 and ADR-0031, and I approve the marked changes to Specs 02, 08 and 09." (Odelia Nakache, comment on PR #104, https://github.com/Faigy-Rosenfeld/SmartSpend/pull/104#issuecomment-8101727498)
+- **Accepted-by:** owner, 2026-12-26, relayed by ceo: "I accept ADR-0030 and ADR-0031, and I approve the marked changes to Specs 02, 08 and 09" (Faigy Rosenfeld, approving review on PR #104, https://github.com/Faigy-Rosenfeld/SmartSpend/pull/104#pullrequestreview-6516710302)
 - **Date:** 2026-12-26
 - **Resolves:** Owner request 2026-12-26 (users can delete an expense); cards S1-49 (API) and S1-50 (Android). **Amends** ADR-0001 (data deletion was deferred: one transaction can now be deleted; account deletion stays deferred), ADR-0007 §Duplicates (deleted rows still count as duplicates) and ADR-0012 (new endpoint; `TRANSACTION_NOT_FOUND` also covers a deleted transaction). The amended ADRs get their pointers only after this ADR is Accepted.
 

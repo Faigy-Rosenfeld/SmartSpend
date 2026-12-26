@@ -20,6 +20,7 @@ Slice 1 includes **only**:
 8. Hebrew + English UI (ADR-0002).
 
 Explicitly **deferred** to later slices: other banks and card companies, CSV and generic column mapping, Google Sign-In, password reset and email delivery, email verification, **web client** (React — later slice, secondary), AI categorization, budgets (05), anomaly detection (06), PDF reports (07), Transaction Workbench (11), account/data deletion UI (09), production hosting.
+*Amended by ADR-0030: deleting one transaction is in slice 1; account deletion stays deferred.*
 
 ## Consequences
 - The API is still designed for both clients (versioned, contract-first, cookie transport planned) so the web client can be added later without breaking changes.
