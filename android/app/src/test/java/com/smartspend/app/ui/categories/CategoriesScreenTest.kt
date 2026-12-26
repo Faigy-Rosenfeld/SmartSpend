@@ -13,9 +13,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.filterToOne
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -45,6 +47,8 @@ import org.robolectric.annotation.Config
 /** Hebrew RTL Compose tests of the categories list (S1-18 PR A, AC items 2 to 10). Synthetic data, no network. */
 @RunWith(RobolectricTestRunner::class)
 class CategoriesScreenTest {
+    private val noRowActions = CategoryRowActions({ _, _ -> }, {}, {}, {})
+
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
@@ -71,9 +75,11 @@ class CategoriesScreenTest {
         onCreate: () -> Unit = {},
         onEdit: (Category) -> Unit = {},
         formActions: CategoryFormActions = CategoryFormActions({}, {}, {}, {}, {}),
+        rows: CategoryRowState = CategoryRowState(),
+        rowActions: CategoryRowActions = noRowActions,
     ) {
-        val actions = CategoriesActions(onRetry, onBack, onCreate, onEdit, formActions)
-        composeRule.activity.setContent { SmartSpendTheme { CategoriesContent(state, form, actions) } }
+        val actions = CategoriesActions(onRetry, onBack, onCreate, onEdit, formActions, rowActions)
+        composeRule.activity.setContent { SmartSpendTheme { CategoriesContent(state, form, rows, actions) } }
         composeRule.waitForIdle()
     }
 
@@ -184,9 +190,9 @@ class CategoriesScreenTest {
     fun everyCustomRowActiveOrArchivedHasAnEditActionWithItsNameAndSystemRowsHaveNone() {
         val edited = mutableListOf<String>()
         show(full, onEdit = { edited += it.id })
-        composeRule.onAllNodes(hasClickAction()).assertCountEquals(5)
+        composeRule.onAllNodes(hasClickAction()).assertCountEquals(11)
         listOf("Synthetic pets", "Synthetic old gigs", "חיות מחמד סינתטי").forEach {
-            composeRule.onNodeWithContentDescription(editDescription(it)).performClick()
+            composeRule.onNodeWithContentDescription(editDescription(it)).performScrollTo().performClick()
         }
         assertEquals(
             listOf(CategoriesFixtures.ACTIVE_ID, CategoriesFixtures.ARCHIVED_ID, CategoriesFixtures.NO_COLOR_ID),
@@ -205,11 +211,134 @@ class CategoriesScreenTest {
         }
     }
 
+    private fun category(id: String) = CategoriesFixtures.FULL_LIST.first { it.id == id }
+
+    private fun paneTitle(title: String) = composeRule.onNode(
+        SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title),
+    )
+
+    private fun rowButtons(name: String, archived: Boolean) = listOf(
+        R.string.category_edit_description,
+        if (archived) R.string.category_restore_description else R.string.category_archive_description,
+        R.string.category_delete_description,
+    ).map { string(it, name) }
+
+    private val customRows = listOf(
+        "Synthetic pets" to false,
+        "Synthetic old gigs" to true,
+        "חיות מחמד סינתטי" to false,
+    )
+
+    @Test
+    fun activeRowsOfferArchiveArchivedRowsOfferRestoreAndBothOfferDelete() {
+        val calls = mutableListOf<String>()
+        val rowActions = CategoryRowActions(
+            onSetArchived = { category, archived -> calls += "archived=$archived:${category.id}" },
+            onDelete = { calls += "delete:${it.id}" },
+            onConfirmDelete = {},
+            onDismiss = {},
+        )
+        show(full, rowActions = rowActions)
+        customRows.forEach { (name, archived) ->
+            rowButtons(name, archived).forEach { composeRule.onNodeWithContentDescription(it).assertIsEnabled() }
+        }
+        composeRule.onNodeWithContentDescription(string(R.string.category_archive_description, "Synthetic pets"))
+            .performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.category_restore_description, "Synthetic old gigs"))
+            .performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.category_delete_description, "Synthetic pets"))
+            .performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.category_delete_description, "Synthetic old gigs"))
+            .performScrollTo().performClick()
+        assertEquals(
+            listOf(
+                "archived=true:${CategoriesFixtures.ACTIVE_ID}",
+                "archived=false:${CategoriesFixtures.ARCHIVED_ID}",
+                "delete:${CategoriesFixtures.ACTIVE_ID}",
+                "delete:${CategoriesFixtures.ARCHIVED_ID}",
+            ),
+            calls,
+        )
+        assertEveryElementIsLabelled()
+    }
+
+    private fun assertRowButtonsDisabled() = customRows.forEach { (name, archived) ->
+        rowButtons(name, archived).forEach { composeRule.onNodeWithContentDescription(it).assertIsNotEnabled() }
+    }
+
+    @Test
+    fun aPendingRowActionDisablesEveryRowButtonCreateAndSave() {
+        show(full, rows = CategoryRowState(pending = true))
+        assertRowButtonsDisabled()
+        description(R.string.categories_create_button).assertIsNotEnabled()
+        show(full, form = CategoryForm(name = "x"), rows = CategoryRowState(pending = true))
+        description(R.string.category_form_save).assertIsNotEnabled()
+    }
+
+    @Test
+    fun aPendingSaveDisablesEveryRowButton() {
+        show(full, form = CategoryForm(name = "x", pending = true))
+        assertRowButtonsDisabled()
+    }
+
+    @Test
+    fun theDeleteDialogNamesTheCategoryAndCallsBackForConfirmAndCancel() {
+        val calls = mutableListOf<String>()
+        val rowActions = CategoryRowActions({ _, _ -> }, {}, { calls += "confirm" }, { calls += "dismiss" })
+        val rows = CategoryRowState(deleting = category(CategoriesFixtures.ACTIVE_ID))
+        show(full, rows = rows, rowActions = rowActions)
+        composeRule.onNodeWithContentDescription(string(R.string.category_delete_dialog_message, "Synthetic pets"))
+            .assertIsDisplayed()
+        description(R.string.category_delete_dialog_title).assertIsDisplayed()
+        assertEveryElementIsLabelled()
+        composeRule.onAllNodesWithContentDescription(string(R.string.category_delete_description, "Synthetic pets"))
+            .filterToOne(hasAnyAncestor(isDialog())).performClick()
+        description(R.string.category_form_cancel).performClick()
+        assertEquals(listOf("confirm", "dismiss"), calls)
+    }
+
+    @Test
+    fun theInUseDialogOffersArchiveInsteadOnlyWhenGivenACategory() {
+        val calls = mutableListOf<String>()
+        val rowActions = CategoryRowActions(
+            onSetArchived = { category, archived -> calls += "archived=$archived:${category.id}" },
+            onDelete = {},
+            onConfirmDelete = {},
+            onDismiss = { calls += "dismiss" },
+        )
+        val message = UiText(R.string.category_error_in_use)
+        val active = category(CategoriesFixtures.ACTIVE_ID)
+        val offered = CategoryRowState(notice = CategoryNotice(message, archiveInstead = active))
+        show(full, rows = offered, rowActions = rowActions)
+        description(R.string.category_error_in_use).assertIsDisplayed()
+        assertEveryElementIsLabelled()
+        composeRule.onAllNodesWithContentDescription(string(R.string.category_archive_description, "Synthetic pets"))
+            .filterToOne(hasAnyAncestor(isDialog())).performClick()
+        assertEquals(listOf("dismiss", "archived=true:${CategoriesFixtures.ACTIVE_ID}"), calls)
+        show(full, rows = CategoryRowState(notice = CategoryNotice(message)), rowActions = rowActions)
+        composeRule.onAllNodes(hasClickAction() and hasAnyAncestor(isDialog())).assertCountEquals(1)
+        description(R.string.category_dialog_close).performClick()
+        assertEquals("dismiss", calls.last())
+    }
+
+    @Test
+    fun theFormAnnouncesItselfByAPaneTitleThatNamesTheEditedCategory() {
+        show(full, form = CategoryForm())
+        paneTitle(string(R.string.category_form_create_title)).assertExists()
+        show(full, form = CategoryForm(editing = category(CategoriesFixtures.ACTIVE_ID)))
+        paneTitle(editDescription("Synthetic pets")).assertExists()
+        show(full, form = CategoryForm(editing = category(CategoriesFixtures.ARCHIVED_ID)))
+        paneTitle(editDescription("Synthetic old gigs")).assertExists()
+    }
+
     @Test
     fun theFormIsBroughtIntoViewWhenEditOpensFromAScrolledPosition() {
         val form = mutableStateOf<CategoryForm?>(null)
-        val actions = CategoriesActions({}, {}, {}, {}, CategoryFormActions({}, {}, {}, {}, {}))
-        composeRule.activity.setContent { SmartSpendTheme { CategoriesContent(full, form.value, actions) } }
+        val formActions = CategoryFormActions({}, {}, {}, {}, {})
+        val actions = CategoriesActions({}, {}, {}, {}, formActions, noRowActions)
+        composeRule.activity.setContent {
+            SmartSpendTheme { CategoriesContent(full, form.value, CategoryRowState(), actions) }
+        }
         composeRule.waitForIdle()
         val last = row(string(R.string.category_income), R.string.category_type_income, R.string.category_color_green)
         composeRule.onNodeWithContentDescription(last).performScrollTo()

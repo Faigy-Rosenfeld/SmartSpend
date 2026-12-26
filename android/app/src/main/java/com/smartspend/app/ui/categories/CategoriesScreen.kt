@@ -40,6 +40,7 @@ import com.smartspend.app.ui.imports.described
 fun CategoriesScreen(onBack: () -> Unit, viewModel: CategoriesViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
+    val rows by viewModel.rows.collectAsStateWithLifecycle()
     val formActions = CategoryFormActions(
         onName = viewModel::setName,
         onType = viewModel::setType,
@@ -47,10 +48,24 @@ fun CategoriesScreen(onBack: () -> Unit, viewModel: CategoriesViewModel = hiltVi
         onSave = viewModel::save,
         onCancel = viewModel::closeForm,
     )
+    val rowActions = CategoryRowActions(
+        onSetArchived = viewModel::setArchived,
+        onDelete = viewModel::askDelete,
+        onConfirmDelete = viewModel::confirmDelete,
+        onDismiss = viewModel::dismissDialog,
+    )
     CategoriesContent(
         state,
         form,
-        CategoriesActions(viewModel::retry, onBack, viewModel::openCreate, viewModel::openEdit, formActions),
+        rows,
+        CategoriesActions(
+            viewModel::retry,
+            onBack,
+            viewModel::openCreate,
+            viewModel::openEdit,
+            formActions,
+            rowActions,
+        ),
     )
 }
 
@@ -60,14 +75,28 @@ class CategoriesActions(
     val onCreate: () -> Unit,
     val onEdit: (Category) -> Unit,
     val form: CategoryFormActions,
+    val rows: CategoryRowActions,
+)
+
+class CategoryRowActions(
+    val onSetArchived: (Category, Boolean) -> Unit,
+    val onDelete: (Category) -> Unit,
+    val onConfirmDelete: () -> Unit,
+    val onDismiss: () -> Unit,
 )
 
 /** Stateless: it draws the list state it is given. System categories have no actions at all (ADR-0010). */
 @Composable
-fun CategoriesContent(state: CategoriesState, form: CategoryForm?, actions: CategoriesActions) {
+fun CategoriesContent(
+    state: CategoriesState,
+    form: CategoryForm?,
+    rows: CategoryRowState,
+    actions: CategoriesActions,
+) {
     val scroll = rememberScrollState()
     val formOpen = form != null
     LaunchedEffect(formOpen, form?.editing?.id) { if (formOpen) scroll.animateScrollTo(0) }
+    val unlocked = !rows.pending && form?.pending != true
     ScreenWithBackBar(actions.onBack) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(scroll)
@@ -84,19 +113,20 @@ fun CategoriesContent(state: CategoriesState, form: CategoryForm?, actions: Cate
                 }
                 is CategoriesState.Content -> {
                     if (form == null) {
-                        ActionButton(stringResource(R.string.categories_create_button), true, actions.onCreate)
+                        ActionButton(stringResource(R.string.categories_create_button), unlocked, actions.onCreate)
                     } else {
-                        CategoryFormCard(form, actions.form)
+                        CategoryFormCard(form, actions.form, rows.pending)
                     }
-                    Sections(state, actions.onEdit, editEnabled = form?.pending != true)
+                    Sections(state, actions, unlocked)
                 }
             }
         }
     }
+    CategoryDialogs(rows, actions.rows)
 }
 
 @Composable
-private fun Sections(state: CategoriesState.Content, onEdit: (Category) -> Unit, editEnabled: Boolean) {
+private fun Sections(state: CategoriesState.Content, actions: CategoriesActions, enabled: Boolean) {
     val resources = LocalResources.current
     val names = remember(state) {
         CategoryNames(state.active + state.archived + state.system) { resources.getString(it) }
@@ -105,9 +135,9 @@ private fun Sections(state: CategoriesState.Content, onEdit: (Category) -> Unit,
         DescribedText(stringResource(R.string.categories_empty))
         DescribedText(stringResource(R.string.categories_empty_hint))
     }
-    Section(R.string.categories_custom_title, state.active, names, archived = false, editEnabled, onEdit)
-    Section(R.string.categories_archive_title, state.archived, names, archived = true, editEnabled, onEdit)
-    Section(R.string.categories_system_title, state.system, names, archived = false, editEnabled, onEdit = null)
+    Section(R.string.categories_custom_title, state.active, names, actions, enabled)
+    Section(R.string.categories_archive_title, state.archived, names, actions, enabled)
+    Section(R.string.categories_system_title, state.system, names, actions = null, enabled)
 }
 
 @Composable
@@ -115,43 +145,32 @@ private fun Section(
     @StringRes title: Int,
     rows: List<Category>,
     names: CategoryNames,
-    archived: Boolean,
-    editEnabled: Boolean,
-    onEdit: ((Category) -> Unit)?,
+    actions: CategoriesActions?,
+    enabled: Boolean,
 ) {
     if (rows.isEmpty()) return
     AppCard {
         SectionTitle(title)
         rows.forEachIndexed { index, category ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CategoryRow(category, names.label(category.id), archived, editEnabled, onEdit?.let { { it(category) } })
+            CategoryRow(category, names.label(category.id), actions, enabled)
         }
     }
 }
 
 @Composable
-private fun CategoryRow(
-    category: Category,
-    name: String,
-    archived: Boolean,
-    editEnabled: Boolean,
-    onEdit: (() -> Unit)?,
-) {
+private fun CategoryRow(category: Category, name: String, actions: CategoriesActions?, enabled: Boolean) {
     val type = stringResource(category.type.label())
     val color = stringResource(category.color.style().name)
     val description = stringResource(
-        if (archived) R.string.category_row_archived_description else R.string.category_row_description,
+        if (category.archived) R.string.category_row_archived_description else R.string.category_row_description,
         name,
         type,
         color,
     )
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    Column(modifier = Modifier.padding(vertical = 8.dp)) {
         Row(
-            modifier = Modifier.weight(1f).described(description),
+            modifier = Modifier.fillMaxWidth().described(description),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -163,15 +182,39 @@ private fun CategoryRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        onEdit?.let { EditButton(name, editEnabled, it) }
+        actions?.let { RowButtons(category, name, it, enabled) }
     }
 }
 
 @Composable
-private fun EditButton(name: String, enabled: Boolean, onClick: () -> Unit) {
+private fun RowButtons(category: Category, name: String, actions: CategoriesActions, enabled: Boolean) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        RowButton(R.string.category_edit_button, R.string.category_edit_description, name, enabled) {
+            actions.onEdit(category)
+        }
+        RowButton(
+            if (category.archived) R.string.category_restore_button else R.string.category_archive_button,
+            if (category.archived) R.string.category_restore_description else R.string.category_archive_description,
+            name,
+            enabled,
+        ) { actions.rows.onSetArchived(category, !category.archived) }
+        RowButton(R.string.category_delete_button, R.string.category_delete_description, name, enabled) {
+            actions.rows.onDelete(category)
+        }
+    }
+}
+
+@Composable
+private fun RowButton(
+    @StringRes label: Int,
+    @StringRes description: Int,
+    name: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
     TextButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.described(stringResource(R.string.category_edit_description, name)),
-    ) { Text(stringResource(R.string.category_edit_button)) }
+        modifier = Modifier.described(stringResource(description, name)),
+    ) { Text(stringResource(label)) }
 }
