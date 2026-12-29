@@ -69,7 +69,14 @@ class AppShellTest {
     @Test
     fun onlyTheScreensWithTheirOwnTopBarAreLeftOutOfTheShellBar() {
         assertEquals(
-            setOf(Routes.IMPORT, Routes.HISTORY, Routes.DASHBOARD, Routes.HISTORY_DETAIL, Routes.CATEGORIES),
+            setOf(
+                Routes.IMPORT,
+                Routes.HISTORY,
+                Routes.DASHBOARD,
+                Routes.HISTORY_DETAIL,
+                Routes.CATEGORIES,
+                Routes.TRANSACTIONS,
+            ),
             Routes.WITH_OWN_TOP_BAR,
         )
     }
