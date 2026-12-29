@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
@@ -24,33 +25,52 @@ import com.smartspend.app.MainActivity
 import com.smartspend.app.R
 import com.smartspend.app.api.model.Transaction
 import com.smartspend.app.categories.CategoriesFixtures
+import com.smartspend.app.transactions.TransactionsFilter
 import com.smartspend.app.transactions.TransactionsFixtures.json
 import com.smartspend.app.transactions.TransactionsFixtures.transaction
 import com.smartspend.app.ui.auth.UiText
+import com.smartspend.app.ui.dashboard.hebrewLabel
 import com.smartspend.app.ui.theme.SmartSpendTheme
+import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Hebrew RTL Compose tests of the transactions list (AC-08.6, .17, .32, .33, .34). */
 @RunWith(RobolectricTestRunner::class)
 class TransactionsScreenTest {
+    private companion object {
+        /** Room for three rows under the title and the filters. */
+        const val TALL = "+h800dp"
+    }
+
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     private var state by mutableStateOf(TransactionsState())
     private var loads = 0
+    private val pickedMonths = mutableListOf<YearMonth?>()
+    private val pickedCategories = mutableListOf<String?>()
 
     private fun string(id: Int, vararg args: Any) = composeRule.activity.getString(id, *args)
 
     private fun show(initial: TransactionsState) {
         state = initial
         composeRule.activity.setContent {
-            SmartSpendTheme { TransactionsContent(state, onLoadMore = { loads++ }, onBack = {}) }
+            SmartSpendTheme {
+                TransactionsContent(
+                    state,
+                    onLoadMore = { loads++ },
+                    onMonth = { pickedMonths += it },
+                    onCategory = { pickedCategories += it },
+                    onBack = {},
+                )
+            }
         }
         composeRule.waitForIdle()
     }
@@ -94,6 +114,7 @@ class TransactionsScreenTest {
     }
 
     @Test
+    @Config(qualifiers = TALL)
     fun onlyMoneyInIsLabelledAndOnlyOnce() {
         show(
             loaded(
@@ -113,6 +134,7 @@ class TransactionsScreenTest {
     }
 
     @Test
+    @Config(qualifiers = TALL)
     fun customAndArchivedCategoriesShowTheirNamesExactlyAsTyped() {
         show(
             loaded(
@@ -223,5 +245,71 @@ class TransactionsScreenTest {
         val description = composeRule.onNodeWithText("Synthetic shop 1", useUnmergedTree = true)
         val amount = composeRule.onNodeWithText(formatShekels(-100), useUnmergedTree = true)
         assertTrue(amount.fetchSemanticsNode().boundsInRoot.right < description.fetchSemanticsNode().boundsInRoot.left)
+    }
+
+    private fun monthButton(value: String) = node(string(R.string.transactions_month_filter, value))
+
+    private fun categoryButton(value: String) = node(string(R.string.transactions_category_filter, value))
+
+    private fun selected(value: String) = node(string(R.string.category_option_selected, value))
+
+    private val filterable =
+        loaded().copy(months = listOf(YearMonth.of(2000, 2), YearMonth.of(2000, 1)))
+
+    @Test
+    fun theMonthChoiceListsAllMonthsFirstAndThenTheMonths() {
+        show(filterable)
+        val all = string(R.string.transactions_all_months)
+        monthButton(all).performClick()
+        val february = YearMonth.of(2000, 2).hebrewLabel()
+        val january = YearMonth.of(2000, 1).hebrewLabel()
+        val tops = listOf(selected(all), node(february), node(january))
+            .map { it.fetchSemanticsNode().positionInRoot.y }
+        assertEquals(tops.sorted(), tops)
+        node(january).performClick()
+        assertEquals(listOf<YearMonth?>(YearMonth.of(2000, 1)), pickedMonths)
+        node(january).assertDoesNotExist()
+    }
+
+    @Test
+    fun aChosenMonthIsShownAndAllMonthsRemovesIt() {
+        show(filterable.copy(filter = TransactionsFilter(month = YearMonth.of(2000, 1))))
+        monthButton(YearMonth.of(2000, 1).hebrewLabel()).performClick()
+        selected(YearMonth.of(2000, 1).hebrewLabel()).assertIsDisplayed()
+        node(string(R.string.transactions_all_months)).performClick()
+        assertEquals(listOf<YearMonth?>(null), pickedMonths)
+    }
+
+    private fun pickCategory(label: String) {
+        categoryButton(string(R.string.transactions_all_categories)).performClick()
+        node(label).performScrollTo().performClick()
+    }
+
+    @Test
+    fun theCategoryChoiceOffersSystemCustomArchivedAndUncategorized() {
+        show(filterable)
+        pickCategory(string(R.string.category_groceries))
+        pickCategory("Synthetic pets")
+        pickCategory(string(R.string.transactions_filter_archived, "Synthetic old gigs"))
+        pickCategory(string(R.string.category_uncategorized))
+        assertEquals(
+            listOf<String?>("groceries", CategoriesFixtures.ACTIVE_ID, CategoriesFixtures.ARCHIVED_ID, "uncategorized"),
+            pickedCategories,
+        )
+    }
+
+    @Test
+    fun aChosenArchivedCategoryKeepsItsMarkAndAnEmptyResultSaysThereAreNoTransactions() {
+        show(filterable.copy(filter = TransactionsFilter(categoryId = CategoriesFixtures.ARCHIVED_ID)))
+        categoryButton(string(R.string.transactions_filter_archived, "Synthetic old gigs")).assertIsDisplayed()
+        node(string(R.string.transactions_empty)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theMonthFilterSitsOnTheRightOfTheCategoryFilter() {
+        show(filterable)
+        val month = monthButton(string(R.string.transactions_all_months)).fetchSemanticsNode().boundsInRoot
+        val category = categoryButton(string(R.string.transactions_all_categories)).fetchSemanticsNode().boundsInRoot
+        assertTrue(category.right <= month.left)
     }
 }
