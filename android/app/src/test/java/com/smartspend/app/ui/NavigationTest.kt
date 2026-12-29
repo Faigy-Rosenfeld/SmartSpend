@@ -126,6 +126,24 @@ class NavigationTest {
     }
 
     @Test
+    fun theHomeTransactionsButtonOpensTheListAndAnExpiredSessionReturnsToSignIn() {
+        val session = SessionManager(InMemorySessionStore("synthetic-token-1"))
+        launch(session)
+        description(R.string.transactions_button).performClick()
+        composeRule.waitForIdle()
+        assertEquals(Routes.TRANSACTIONS, route())
+        description(R.string.transactions_title).assertIsDisplayed()
+        description(R.string.back_button).performClick()
+        composeRule.waitForIdle()
+        assertEquals(Routes.HOME, route())
+        description(R.string.transactions_button).performClick()
+        composeRule.waitForIdle()
+        session.expire()
+        composeRule.waitForIdle()
+        assertEquals(Routes.LOGIN, route())
+    }
+
+    @Test
     fun theBarOpensTheExistingRoutesAndSystemBackReturnsToHomeThenLeaves() {
         launch(SessionManager(InMemorySessionStore("synthetic-token-1")))
         composeRule.runOnUiThread { navController.navigateFromBar(Routes.DASHBOARD) }
