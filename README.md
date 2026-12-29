@@ -9,7 +9,9 @@ server.
 > **Project status:** in active development. Nothing is deployed; it runs on your own computer. Use made-up data only,
 > never a real card or bank file ([ADR-0003](docs/decisions/0003-synthetic-data-only-in-slice-1.md)).
 
-<!-- SCREENSHOT 1: Android dashboard (main image of this page). Made-up data only. -->
+<!-- SCREENSHOT 1: Android dashboard (main image of this page). Made-up data only, dated in a recent month: the dashboard
+     opens on the current month and moves one month at a time. Edit a copy of normal-month.xlsx outside the repository:
+     the month name and year in C2, the charge day and month in H6, and the dates in column A (keep them as text). -->
 <!-- SCREENSHOT 2: Android import preview. Made-up data only. -->
 <!-- SCREENSHOT 3: Android categories. Made-up data only. -->
 <!-- SCREENSHOT 4: Web dashboard, wide window. Made-up data only. -->
@@ -27,7 +29,6 @@ server.
 
 - **Import preview:** shows how many rows are new, duplicate or rejected, and why a row was rejected. Nothing is added
   to your transactions until you confirm.
-- **Card details:** installments, refunds and purchases from foreign websites that were charged in shekels are supported.
 - **Automatic categories:** transactions are categorized by fixed rules (a list of known businesses and transfer
   keywords), not by AI. Anything unknown is marked as uncategorized.
 - **Language:** both clients are in Hebrew, right to left. There is no English interface yet.
@@ -80,8 +81,8 @@ docs/      Specs, decisions and plans
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 22.13 or later and [Docker](https://www.docker.com) (for MongoDB). Ports 27017,
-3000 and 5173 must be free. Run the commands from the repository root.
+You need [Node.js](https://nodejs.org) 22.22.2 or later in version 22, 24.15 or later in version 24, or 26 and later (the
+tests need these versions), and [Docker](https://www.docker.com) for MongoDB. Run the commands from the repository root.
 
 ### 1. Server
 
@@ -129,10 +130,18 @@ adb shell pm grant com.smartspend.app android.permission.ACCESS_LOCAL_NETWORK
 ### Try an import
 
 Use a sample file from [`server/test/fixtures/isracard/`](server/test/fixtures/isracard/), for example
-`normal-month.xlsx`. All the sample data is made up. The samples are dated 2000 and 2001, and the dashboard opens on the
-current month. On the web, the button shown after an import opens the month of the imported file.
+`normal-month.xlsx`. All the sample data is made up. The app first asks you to name an import source, for example "My
+card"; then you choose the file.
 
-To stop the database, run `docker compose down`. Your data is kept for next time.
+To put the file on the emulator, run this from the repository root. The file picker shows it under **Downloads**:
+
+```bash
+adb push server/test/fixtures/isracard/normal-month.xlsx /sdcard/Download/
+```
+
+The samples are dated 2000 and 2001. The Android dashboard opens on the current month and moves one month at a time, so
+to see the figures of a sample, sign in to the web demo with the same account. After an import on the web, a button opens
+the month of the imported file.
 
 ## Test it
 
