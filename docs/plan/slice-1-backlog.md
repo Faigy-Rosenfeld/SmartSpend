@@ -102,8 +102,11 @@ Web cut-off (owner rule, ADR-0027): if S1-38 or S1-39 is not merged by Tuesday 2
 | S1-31 | Transactions correction: log rollback failure, conditional rollback | — | `server` | S1-13 | Spec 08, Spec 03, ADR-0012 |
 | S1-33 | S1-14 follow-ups: shared `monthRange` helper, split dashboard scenarios (one shared app), AC-04.9 empty-previous-month assertion | odelianakache | `server` | S1-14 | Spec 04 (AC-04.9), ADR-0009 |
 | S1-34 | Server tests: find the cause of the load-related 5 s timeouts and propose the smallest fix (investigation only) | odelianakache | `infra` | — | ADR-0005 (Testing/CI), S1-28 note |
+| S1-47 | Implement ADR-0029: safe handling of `.xlsx` uploads | — | `contract` `server` | S1-30, ADR-0029 Accepted | ADR-0029, Spec 02 (AC-02.11) |
+| S1-48 | Bug (high priority): very long business names freeze the server at import confirm | faigyrosenfeld | `server` | — | Spec 03 (AC-03.3, AC-03.14, AC-03.15), ADR-0008, ADR-0016 |
 | S1-49 | Delete one transaction: API | odelianakache | `contract` `server` | S1-13, S1-20, ADR-0030 Accepted | Spec 02, 08, 09, ADR-0030 |
 | S1-51 | Personal note on a transaction: API | odelianakache | `contract` `server` | S1-50, ADR-0031 Accepted | Spec 08, 09, ADR-0031 |
+| S1-55 | Bug: punctuation after a trailing number keeps the number in the business name (not to start before both owners approve) | — | `server` | S1-48, both owners' approval | Spec 03 (AC-03.7, AC-03.14), ADR-0008, ADR-0016 §1 |
 
 **S1-07 files outside `server/` (owner decision 2026-12-11):** S1-07 may change only the root `package-lock.json`; `.env.example` lives in `server/`.
 
@@ -125,9 +128,15 @@ Web cut-off (owner rule, ADR-0027): if S1-38 or S1-39 is not merged by Tuesday 2
 
 **Before S1-08 (owner decision 2026-12-11):** the cto proposes an ADR on runtime request validation from `api/openapi.yaml`.
 
+**S1-47 (ADR-0029 Accepted by both owners 2026-12-29, merged in PRs #108 and #109):** the options chosen in ADR-0029: unpacked-size limit, file checks, isolated parser, limit on the parser's answer, upload queue. The sentences it needs in `api/openapi.yaml` and Spec 02 (AC-02.11) come first. Tests: the list in ADR-0029 §7, plus an import whose distinct business names are very large in total (cto recommendation from the S1-48 review: `server/src/categorization/rules-repository.ts` sends them all in one database query). Out of scope: the long-name fix (S1-48), the Android read timeout (S1-54). Agent: backend-dev (cto for the contract). Branch `s1-47-xlsx-upload-limits`.
+
+**S1-48 (found in the S1-30 cto review; merged in PR #110, 2026-12-29):** fixes the slow name handling in both `server/src/categorization/matching.ts` and `server/src/categorization/normalize.ts`, with time tests on long names; no limit on name length, and categorization results stay the same. Out of scope: the ADR-0029 upload limits (S1-47), punctuation after a trailing number (S1-55). Agent: backend-dev. Reviewer: odelianakache. Branch `s1-48-long-name-categorization`.
+
 **S1-49 and S1-51 (ADR-0030 and ADR-0031 Accepted and the Spec 02, 08 and 09 changes Approved by both owners on PR #104, 2026-12-26):** order of work: S1-18 PR C, S1-20, S1-49, S1-50, S1-51, S1-52. Reviewer: faigyrosenfeld.
 - S1-49 (branch `s1-49-delete-transaction-api`; agents: cto, then backend-dev): contract first, `DELETE /api/v1/transactions/{id}`. Then server: userId-scoped delete; store `userId`, fingerprint and `importId`; upload and commit count a match as a duplicate; regenerate web API types. Tests: cross-user 404, dashboard totals, re-import, repeated delete. Out of scope: whole-import delete, undo, Android.
 - S1-51 (branch `s1-51-transaction-note-api`; agents: cto, then backend-dev): contract first, optional `note` (up to 200 characters) on `Transaction`; `PATCH` accepts `categoryId` and/or `note`. Then server: a note-only change creates no merchant rule and leaves the category source unchanged; redact the note in logs; regenerate Kotlin models and web types. Out of scope: search by note, editing amount, date or business name.
+
+**S1-55 (waits for both owners' approval; not started before that):** a number at the end of a business name is dropped also when punctuation follows it, in `server/src/categorization/normalize.ts`. Example (synthetic): `מכולת הדוגמה 123.` becomes `מכולת הדוגמה`; today it becomes `מכולת הדוגמה 123`, so a correction saved for `מכולת הדוגמה 123` is missed. The fix follows the existing text of Spec 03 and ADR-0016 §1, but saved corrections whose stored name ends in a number stop matching. The owners decide what happens to them: no data change (cto recommendation; the user corrects that business once more) or a one-time update of the saved names (options in the cto comment on the card). It also updates the S1-48 tests that expect today's result. Out of scope: the long-name fix (S1-48). Agent: backend-dev. Branch `s1-55-trailing-number-punctuation`.
 
 **Seed-file PR (not a card, ADR-0016 §4):** odelianakache delivers `server/src/categorization/merchant-map.json` and `server/src/categorization/transfer-keywords.json` in one small PR; faigyrosenfeld reviews. S1-12 becomes Ready only after it is merged.
 
@@ -151,6 +160,7 @@ S1-16 to S1-21 are Hebrew only until S1-26: ADR-0023 §5 lists which English par
 | S1-50 | Delete one transaction: Android | odelianakache | `android` | S1-20, S1-49, ADR-0030 Accepted | Spec 08, ADR-0030 |
 | S1-52 | Personal note on a transaction: Android | odelianakache | `android` | S1-51, ADR-0031 Accepted | Spec 08, ADR-0031 |
 | S1-53 | Import preview amounts: no sign, "זיכוי" on money in (not to start until the S1-20 answers PR is merged) | — | `android` | S1-19, S1-20 answers PR merged | Spec 08 (AC-08.33), Spec 02 |
+| S1-54 | Android: slow import can show "no connection to the server" | — | `android` | — (relevant before S1-47 ships) | Spec 02, ADR-0029 |
 
 **S1-20 (owner decision 2026-12-26, both owners; faigyrosenfeld's agreement relayed by odelianakache):** the user opens the transactions screen from a button on Home.
 
@@ -162,6 +172,8 @@ S1-16 to S1-21 are Hebrew only until S1-26: ADR-0023 §5 lists which English par
 - S1-50: the delete dialog text (AC-08.23) is "למחוק את העסקה? אי אפשר לבטל. ייבוא חוזר של אותו קובץ לאותו מקור לא יחזיר אותה."
 - S1-50 (AC-08.23) and S1-52 (AC-08.28): the Android texts are Hebrew only and English is added in S1-26; if S1-26 is done before one of these cards, that card adds its own English texts.
 - S1-53: the import preview part of AC-08.33 is delivered by S1-53, not by S1-20. It changes only the sign and the label of the ILS amount and adds no foreign amount. Hebrew only until S1-26.
+
+**S1-54 (found in S1-30 by reading the code, not tested yet):** first a test that shows the problem: a response slower than the default 10 s read timeout shows "no connection to the server". If confirmed, fix it for the import calls: a slow but successful import shows its real result, and a real connection failure still shows "no connection". Out of scope: server changes. Agent: android-dev. Branch `s1-54-android-import-timeout`.
 
 **S1-16 split into three PRs on the same card (owner decisions 2026-12-17, faigyrosenfeld: "Split approved."; later the same day the language PR was dropped, Hebrew only until after the demo, ADR-0023 §5):** they come after PR 0 (docs only, branch `docs/s1-16-adr-0023`), run in order, and each depends on the one before. PR 1 starts only after ADR-0023 is Accepted.
 
