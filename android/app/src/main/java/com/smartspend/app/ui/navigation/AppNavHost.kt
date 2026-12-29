@@ -23,6 +23,7 @@ import com.smartspend.app.ui.home.HomeScreen
 import com.smartspend.app.ui.imports.ImportDetailScreen
 import com.smartspend.app.ui.imports.ImportFlowScreen
 import com.smartspend.app.ui.imports.ImportHistoryScreen
+import com.smartspend.app.ui.transactions.TransactionsScreen
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
@@ -35,9 +36,10 @@ object Routes {
     const val DASHBOARD = "dashboard"
     const val CATEGORIES = "categories"
     const val HISTORY_DETAIL = "history/{id}"
+    const val TRANSACTIONS = "transactions"
 
     /** The screens that draw their own top bar with a back arrow; the others get the app-name bar from the shell. */
-    val WITH_OWN_TOP_BAR = setOf(IMPORT, HISTORY, DASHBOARD, HISTORY_DETAIL, CATEGORIES)
+    val WITH_OWN_TOP_BAR = setOf(IMPORT, HISTORY, DASHBOARD, HISTORY_DETAIL, CATEGORIES, TRANSACTIONS)
 
     /** The only screens that show the floating bottom bar. */
     val WITH_BOTTOM_BAR = setOf(HOME, DASHBOARD, HISTORY)
@@ -86,10 +88,12 @@ fun AppNavHost(
                 onHistory = { navController.navigate(Routes.HISTORY) },
                 onDashboard = { navController.navigate(Routes.DASHBOARD) },
                 onCategories = { navController.navigate(Routes.CATEGORIES) },
+                onTransactions = { navController.navigate(Routes.TRANSACTIONS) },
             )
         }
         composable(Routes.DASHBOARD) { DashboardScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.CATEGORIES) { CategoriesScreen(onBack = { navController.popBackStack() }) }
+        composable(Routes.TRANSACTIONS) { TransactionsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.IMPORT) { ImportFlowScreen(onClose = { navController.popBackStack() }) }
         composable(Routes.HISTORY) {
             ImportHistoryScreen(
