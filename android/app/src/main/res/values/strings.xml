@@ -180,4 +180,10 @@
   <string name="category_error_read_only">אי אפשר לשנות או למחוק קטגוריות מערכת</string>
   <string name="category_error_not_found">הקטגוריה הזאת כבר לא קיימת</string>
   <string name="category_error_restore_name_taken">כבר קיימת קטגוריה פעילה בשם הזה. יש לשנות את השם לפני השחזור</string>
+  <!-- Transactions list (S1-20 PR A); Hebrew only until S1-26 -->
+  <string name="transactions_button">עסקאות</string>
+  <string name="transactions_title">עסקאות</string>
+  <string name="transactions_empty">אין עסקאות</string>
+  <string name="transaction_row_description">תאריך %1$s, %2$s, סכום %3$s, קטגוריה %4$s</string>
+  <string name="transaction_foreign_description">%1$s, סכום במטבע המקור %2$s</string>
 </resources>

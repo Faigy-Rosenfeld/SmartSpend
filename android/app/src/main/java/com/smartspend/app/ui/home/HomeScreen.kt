@@ -32,6 +32,7 @@ fun HomeScreen(
     onHistory: () -> Unit,
     onDashboard: () -> Unit,
     onCategories: () -> Unit,
+    onTransactions: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -42,6 +43,7 @@ fun HomeScreen(
         onHistory = onHistory,
         onDashboard = onDashboard,
         onCategories = onCategories,
+        onTransactions = onTransactions,
     )
 }
 
@@ -55,6 +57,7 @@ fun HomeContent(
     onHistory: () -> Unit = {},
     onDashboard: () -> Unit = {},
     onCategories: () -> Unit = {},
+    onTransactions: () -> Unit = {},
 ) {
     val description = stringResource(R.string.main_screen_description)
     val signedIn = stringResource(R.string.signed_in_message)
@@ -65,6 +68,7 @@ fun HomeContent(
     val historyLabel = stringResource(R.string.history_button)
     val dashboardLabel = stringResource(R.string.dashboard_button)
     val categoriesLabel = stringResource(R.string.categories_button)
+    val transactionsLabel = stringResource(R.string.transactions_button)
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp, 16.dp).semantics {
             contentDescription =
@@ -86,6 +90,7 @@ fun HomeContent(
             )
         }
         PrimaryButton(importLabel, onImport)
+        SecondaryButton(transactionsLabel, onTransactions)
         SecondaryButton(historyLabel, onHistory)
         SecondaryButton(dashboardLabel, onDashboard)
         SecondaryButton(categoriesLabel, onCategories)
