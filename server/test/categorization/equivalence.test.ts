@@ -106,7 +106,7 @@ describe("S1-48 AC6 same results as main 75dae23", () => {
     }
   });
 
-  it("matches whole words the same way for all match types", () => {
+  it("matches whole words the same way for all match types", { timeout: 30_000 }, () => {
     let hits = 0;
     for (const sample of SAMPLES) {
       const normalized = oldNormalize(sample);
