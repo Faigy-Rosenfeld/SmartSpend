@@ -5,7 +5,8 @@ import org.junit.Test
 
 /** he-IL dates and amounts, without any sign (AC-08.33, ADR-0023 §5). */
 class TransactionFormatTest {
-    private fun String.visible() = filterNot { Character.getType(it) == Character.FORMAT.toInt() }.replace('\u00A0', ' ')
+    private fun String.visible() =
+        filterNot { Character.getType(it) == Character.FORMAT.toInt() }.replace('\u00A0', ' ')
 
     @Test
     fun aShekelAmountIsTheAbsoluteValueWithTheShekelSignAfterIt() {
