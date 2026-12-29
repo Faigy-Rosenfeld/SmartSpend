@@ -11,6 +11,7 @@ object ApiClientFactory {
         val builder = OkHttpClient.Builder()
             .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .addInterceptor(AppVersionInterceptor())
+            .addInterceptor(SlowAnswerInterceptor())
         extraInterceptors.forEach { builder.addInterceptor(it) }
         return builder.build()
     }
