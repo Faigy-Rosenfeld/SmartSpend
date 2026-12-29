@@ -9,12 +9,27 @@ server.
 > **Project status:** in active development. Nothing is deployed; it runs on your own computer. Use made-up data only,
 > never a real card or bank file ([ADR-0003](docs/decisions/0003-synthetic-data-only-in-slice-1.md)).
 
-<!-- SCREENSHOT 1: Android dashboard (main image of this page). Made-up data only, dated in a recent month: the dashboard
-     opens on the current month and moves one month at a time. Edit a copy of normal-month.xlsx outside the repository:
-     the month name and year in C2, the charge day and month in H6, and the dates in column A (keep them as text). -->
-<!-- SCREENSHOT 2: Android import preview. Made-up data only. -->
-<!-- SCREENSHOT 3: Android categories. Made-up data only. -->
-<!-- SCREENSHOT 4: Web dashboard, wide window. Made-up data only. -->
+## Screenshots
+
+<p>
+  <img src="docs/images/android-dashboard.png" width="240" alt="Android dashboard in Hebrew for January 2000: total expenses, income, net cash flow and a bar chart of spending by category">
+  <img src="docs/images/android-import-preview.png" width="240" alt="Android import preview in Hebrew: 3 rows in the file, 2 new, 1 rejected because of an invalid amount, 0 duplicates">
+  <img src="docs/images/android-categories.png" width="240" alt="Android categories screen in Hebrew: six custom categories, each with its own color and edit, archive and delete buttons">
+</p>
+
+The Android app, from left to right:
+
+- **Monthly dashboard:** totals and spending by category for one month
+- **Import preview:** what a file will add, and why a row was rejected, before you confirm
+- **Categories:** your own categories, each with a color
+
+The same month in the web demo:
+
+<img src="docs/images/web-dashboard.png" width="760" alt="Web dashboard in Hebrew for January 2000: totals, a bar chart of seven spending categories, and lists of expenses and income by category">
+
+All the data is made up: it comes from the sample files in this repository, imported into a demo account. We set the
+category of each transaction through the server API, because the apps have no screen for that yet. The custom categories
+were also added through the API, but the Android app can create them too.
 
 ## What works today
 
