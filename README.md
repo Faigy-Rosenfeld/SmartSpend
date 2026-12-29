@@ -83,6 +83,7 @@ docs/      Specs, decisions and plans
 
 You need [Node.js](https://nodejs.org) 22.22.2 or later in version 22, 24.15 or later in version 24, or 26 and later (the
 tests need these versions), and [Docker](https://www.docker.com) for MongoDB. Run the commands from the repository root.
+Ports 27017 (MongoDB), 3000 (server) and 5173 (web demo) must be free.
 
 ### 1. Server
 
@@ -139,9 +140,11 @@ To put the file on the emulator, run this from the repository root. The file pic
 adb push server/test/fixtures/isracard/normal-month.xlsx /sdcard/Download/
 ```
 
-The samples are dated 2000 and 2001. The Android dashboard opens on the current month and moves one month at a time, so
-to see the figures of a sample, sign in to the web demo with the same account. After an import on the web, a button opens
-the month of the imported file.
+On Windows, run it in PowerShell: Git Bash changes the `/sdcard` path.
+
+The samples are dated 2000 and 2001, and both dashboards open on the current month. To see the figures of a sample,
+import it in the web demo instead of the Android app (before importing it anywhere else with that account), then use the
+button shown after the import.
 
 ## Test it
 
