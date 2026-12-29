@@ -9,6 +9,7 @@ import com.smartspend.app.api.model.Category
 import com.smartspend.app.api.model.Dashboard
 import com.smartspend.app.dashboard.DashboardRepository
 import com.smartspend.app.ui.auth.UiText
+import com.smartspend.app.ui.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.YearMonth
 import java.time.format.DateTimeParseException

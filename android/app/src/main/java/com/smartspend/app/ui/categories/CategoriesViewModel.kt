@@ -13,7 +13,7 @@ import com.smartspend.app.api.model.ErrorCode
 import com.smartspend.app.api.model.UpdateCategoryRequest
 import com.smartspend.app.categories.CategoriesRepository
 import com.smartspend.app.ui.auth.UiText
-import com.smartspend.app.ui.dashboard.toUiText
+import com.smartspend.app.ui.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
