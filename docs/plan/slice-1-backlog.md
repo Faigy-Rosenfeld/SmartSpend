@@ -164,6 +164,11 @@ S1-16 to S1-21 are Hebrew only until S1-26: ADR-0023 §5 lists which English par
 
 **S1-20 (owner decision 2026-12-26, both owners; faigyrosenfeld's agreement relayed by odelianakache):** the user opens the transactions screen from a button on Home.
 
+**S1-20 split into three PRs on the same card (owner decision 2026-12-29, odelianakache):** run in order, each reviewed and merged separately; the card stays open until PR C is done. If a PR is not merged when the next one starts, the next branches from it. Item numbers refer to the card's "Acceptance Criteria" checklist; items 17-19 apply to all three.
+- PR A (branch `s1-20a-transactions-list`): Home button, list, paging, rows, loading, empty and error states (items 1-3, 7-9, 16, 20-23). A categories load failure shows the error with retry (owner decision 2026-12-29, odelianakache).
+- PR B (branch `s1-20b-transactions-filters`): month and category filters (items 4-6, 24).
+- PR C (branch `s1-20c-transactions-correction`): category correction, messages, and the dashboard reflects a correction (items 10-15, AC-08.7).
+
 **S1-50 and S1-52 (ADR-0030 and ADR-0031 Accepted and the Spec 08 changes Approved by both owners on PR #104, 2026-12-26):** agent: android-dev; reviewer: faigyrosenfeld.
 - S1-50 (branch `s1-50-delete-transaction-android`): delete action on a transaction, confirmation dialog, loading and error states, list refresh; a 404 counts as already deleted; Hebrew strings and TalkBack labels. Out of scope: multi-select, swipe to delete, undo.
 - S1-52 (branch `s1-52-transaction-note-android`): show, add, edit and clear the note in the transaction details (cto recommendation: the screen S1-20 opens from a list row, where the category is corrected); Hebrew strings and TalkBack labels. Out of scope: showing the note on the dashboard, search.
