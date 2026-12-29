@@ -8,11 +8,11 @@ AI-Powered Personal Finance Management Application
 
 ## 1. Overview
 
-SmartSpend is a personal finance management application designed to help users understand their financial habits, manage expenses, plan monthly budgets, and make informed financial decisions.
+SmartSpend is a personal finance management application. The finished product is designed to help users understand their financial habits, manage expenses, plan monthly budgets, and make informed financial decisions.
 
-Users upload transaction export files downloaded from their banks. SmartSpend processes the imported transactions, categorizes income and expenses using artificial intelligence (AI), identifies potentially unusual financial activity, and presents the results through dashboards, charts, and personalized insights.
+Today, users upload Isracard Excel files. SmartSpend processes the imported transactions, categorizes them using fixed rules, and presents the results in a monthly dashboard with a spending chart.
 
-Of these, importing Isracard Excel files, rule-based categorization and a monthly dashboard are built. AI and personalized insights are planned.
+Planned, not built yet: importing files from other banks, categorization using artificial intelligence (AI), identifying potentially unusual financial activity, monthly budgets, and personalized insights.
 
 The application aims to transform raw financial transaction data into clear, organized, and actionable information.
 
@@ -35,7 +35,7 @@ Both clients use the same Node.js server, the same MongoDB database, and the sam
 - Sign out of the application.
 
 ### Financial Transaction Import
-*Status: built for one format, the Isracard Excel export (`.xlsx`), with a preview, duplicate detection and import history. Other banks and formats are planned.*
+*Status: partly built. One format works, the Isracard Excel export (`.xlsx`), with a preview, duplicate detection and import history. A screen for reviewing the imported transactions, and other banks and formats, are planned.*
 
 - Upload transaction export files downloaded from a bank.
 - Parse and validate supported file formats.

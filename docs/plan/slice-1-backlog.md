@@ -245,7 +245,7 @@ Temporary exception to ADR-0011 for the 2026-12-23 demo: register / login / logo
 | Card | Title | Owner | Labels | Depends on | Links |
 |---|---|---|---|---|---|
 | S1-22 | End-to-end demo script with fixtures; update docs; slice 1 retrospective | both (shared) | `docs` | all except S1-26 | ADR-0001 |
-| S1-56 | README for recruiters | faigyrosenfeld | `docs` | — | ADR-0001, ADR-0003, ADR-0011, ADR-0027 |
+| S1-56 | Update README | faigyrosenfeld | `docs` | — | ADR-0001, ADR-0003, ADR-0011, ADR-0027 |
 
 **S1-56 (owner request faigyrosenfeld, 2026-12-29):** a root `README.md` in English: what SmartSpend does, only the features that work today, technologies, architecture, how to run and test it, planned features listed separately, and marked places for screenshots. It also marks what is built and what is planned in `docs/README.md`. Out of scope: a license (both owners decide), taking the screenshots, any code change. Agent: cto. Reviewer: odelianakache. Branch `s1-56-readme`.
 
