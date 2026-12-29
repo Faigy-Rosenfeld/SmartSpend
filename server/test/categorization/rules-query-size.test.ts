@@ -129,6 +129,54 @@ describe("S1-47 split lookup gives the same rules as one query", () => {
     expect(byMatch(found)).toEqual(byMatch(await oneQuery(userA, repeated)));
   });
 
+  it("categorizes mixed rows exactly as with one query", async () => {
+    // Raw spellings that normalize back to the name.
+    const variants = [
+      (name: string) => name,
+      (name: string) => name.toUpperCase(),
+      (name: string) => ` ${name}!! `,
+      (name: string) => `${name} 123`,
+      (name: string) => `${name} סניף 4`,
+      (name: string) => `\u200f${name}`,
+    ];
+    const rows = [
+      ...names.map((name, i) => variants[i % variants.length]?.(name) ?? name),
+      ...names,
+      ...["sample grocer", "Sample Transfer", "unknown shop", "", "123"],
+    ].map((description) => ({ description, amount: -1 }));
+    const deps = {
+      categories: {
+        // One rule target is archived and one is not visible.
+        findVisible: (_userId: ObjectId, id: string) =>
+          Promise.resolve(
+            id === "category-a-6" ? undefined : ({ id, archived: id === "category-a-3" } as never),
+          ),
+      },
+      // The first entry is also a rule name, so the rule has to win over it.
+      merchants: ["name00000", "name00001", "sample grocer"].map((match) => ({
+        match,
+        matchType: "equals" as const,
+        category: "groceries",
+      })),
+      transferKeywords: ["sample transfer"],
+    };
+    const { repository, filters } = recordingRepository(SMALL_BUDGET);
+    const single = { ...repository, findEqualsRules: oneQuery };
+
+    const split = await createCategorizer({ ...deps, rules: repository }).categorizeRows(
+      userA,
+      rows,
+    );
+    const whole = await createCategorizer({ ...deps, rules: single }).categorizeRows(userA, rows);
+
+    expect(filters.length).toBeGreaterThan(5);
+    expect(split).toStrictEqual(whole);
+    expect(split).toHaveLength(rows.length);
+    expect(new Set(split.map((result) => result.categorySource))).toEqual(
+      new Set(["rule", "system", "none"]),
+    );
+  });
+
   it("sends a name larger than the budget in a query of its own", async () => {
     const { repository, sentNames } = recordingRepository(SMALL_BUDGET);
     const long = "long ".repeat(100).trim();
