@@ -3,6 +3,10 @@ package com.smartspend.app.transactions
 import com.smartspend.app.api.ApiJson
 import com.smartspend.app.api.model.Transaction
 import com.smartspend.app.dashboard.ScriptedApi
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import okhttp3.ResponseBody
 import retrofit2.Response
 
@@ -36,10 +40,47 @@ object TransactionsFixtures {
 class FakeTransactionsApi :
     ScriptedApi(),
     TransactionsApi {
-    val requests = mutableListOf<Pair<String?, Int>>()
+    data class Request(val cursor: String?, val limit: Int, val month: String? = null, val categoryId: String? = null)
 
-    override suspend fun list(cursor: String?, limit: Int): Response<ResponseBody> {
-        requests += cursor to limit
-        return next()
+    class Held(val cancellable: Boolean) {
+        private val gate = CompletableDeferred<Unit>()
+        var cancelled = false
+            private set
+
+        fun release() {
+            gate.complete(Unit)
+        }
+
+        suspend fun await() {
+            if (!cancellable) return withContext(NonCancellable) { gate.await() }
+            try {
+                gate.await()
+            } catch (e: CancellationException) {
+                cancelled = true
+                throw e
+            }
+        }
+    }
+
+    val requests = mutableListOf<Request>()
+    private var held: Held? = null
+
+    /**
+     * The next call answers only after [Held.release]. When not [cancellable], the answer still arrives after the
+     * caller has cancelled, like one that was already on its way.
+     */
+    fun holdNext(cancellable: Boolean = false): Held = Held(cancellable).also { held = it }
+
+    override suspend fun list(
+        cursor: String?,
+        limit: Int,
+        month: String?,
+        categoryId: String?,
+    ): Response<ResponseBody> {
+        requests += Request(cursor, limit, month, categoryId)
+        val wait = held.also { held = null }
+        val answer = next()
+        wait?.await()
+        return answer
     }
 }

@@ -1,11 +1,14 @@
 package com.smartspend.app.transactions
 
 import com.smartspend.app.api.ApiResult
+import com.smartspend.app.api.apiCall
 import com.smartspend.app.auth.AuthInterceptor
 import com.smartspend.app.auth.InMemorySessionStore
 import com.smartspend.app.auth.SessionManager
 import com.smartspend.app.auth.SessionState
 import com.smartspend.app.network.ApiClientFactory
+import java.time.YearMonth
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -48,6 +51,29 @@ class TransactionsRepositoryTest {
         val urls = listOf(server.takeRequest().url, server.takeRequest().url)
         assertEquals(listOf("/api/v1/transactions", "/api/v1/transactions"), urls.map { it.encodedPath })
         assertEquals(listOf("limit=50", "cursor=c1&limit=50"), urls.map { it.encodedQuery })
+    }
+
+    @Test
+    fun theChosenFiltersAreSentWithEveryPage() = runTest {
+        answer(200, TransactionsFixtures.page(emptyList()))
+        answer(200, TransactionsFixtures.page(emptyList()))
+        val repository = repository()
+        val filter = TransactionsFilter(YearMonth.of(2000, 1), "uncategorized")
+        repository.page(null, filter)
+        repository.page("c1", filter)
+        assertEquals(
+            listOf(
+                "limit=50&month=2000-01&categoryId=uncategorized",
+                "cursor=c1&limit=50&month=2000-01&categoryId=uncategorized",
+            ),
+            listOf(server.takeRequest(), server.takeRequest()).map { it.url.encodedQuery },
+        )
+    }
+
+    @Test
+    fun aCancelledCallStaysCancelledInsteadOfBecomingAFailure() = runTest {
+        val outcome = runCatching { apiCall<Unit>({ throw CancellationException("cancelled") }) {} }
+        assertTrue(outcome.exceptionOrNull() is CancellationException)
     }
 
     @Test

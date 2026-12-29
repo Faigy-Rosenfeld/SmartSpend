@@ -3,13 +3,22 @@ package com.smartspend.app.ui.transactions
 import com.smartspend.app.R
 import com.smartspend.app.categories.CategoriesFixtures
 import com.smartspend.app.categories.CategoriesRepositoryImpl
+import com.smartspend.app.dashboard.DashboardFixtures
+import com.smartspend.app.dashboard.DashboardRepositoryImpl
 import com.smartspend.app.dashboard.FakeCategoriesApi
+import com.smartspend.app.dashboard.FakeDashboardApi
 import com.smartspend.app.transactions.FakeTransactionsApi
+import com.smartspend.app.transactions.FakeTransactionsApi.Request
+import com.smartspend.app.transactions.TransactionsFilter
 import com.smartspend.app.transactions.TransactionsFixtures.id
 import com.smartspend.app.transactions.TransactionsFixtures.json
 import com.smartspend.app.transactions.TransactionsFixtures.page
+import com.smartspend.app.transactions.TransactionsModule
 import com.smartspend.app.transactions.TransactionsRepository
 import com.smartspend.app.ui.auth.UiText
+import java.time.Clock
+import java.time.Instant
+import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -28,6 +37,8 @@ import org.junit.Test
 class TransactionsViewModelTest {
     private val transactions = FakeTransactionsApi()
     private val categories = FakeCategoriesApi()
+    private val dashboard = FakeDashboardApi()
+    private var clock: Clock = jerusalemAt("2026-11-15T10:00:00Z")
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -35,8 +46,30 @@ class TransactionsViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() =
-        TransactionsViewModel(TransactionsRepository(transactions), CategoriesRepositoryImpl(categories))
+    private fun viewModel() = TransactionsViewModel(
+        TransactionsRepository(transactions),
+        CategoriesRepositoryImpl(categories),
+        DashboardRepositoryImpl(dashboard, categories),
+        clock,
+    )
+
+    private fun jerusalemAt(instant: String) = Clock.fixed(Instant.parse(instant), TransactionsModule.clock().zone)
+
+    private fun months(vararg months: String) = months.map(YearMonth::parse)
+
+    /** A view model whose first page holds one row and has a next page. */
+    private fun loadedViewModel(): TransactionsViewModel {
+        categories.on(200, CategoriesFixtures.FULL)
+        transactions.on(200, page(listOf(json(1)), nextCursor = "c1"))
+        return viewModel()
+    }
+
+    private fun TransactionsViewModel.assertOnly(number: Int) {
+        assertEquals(listOf(id(number)), ids())
+        assertNull(state.value.error)
+        assertNull(state.value.nextCursor)
+        assertFalse(state.value.loading)
+    }
 
     private fun TransactionsViewModel.ids() = state.value.items.map { it.id }
 
@@ -46,7 +79,7 @@ class TransactionsViewModelTest {
         transactions.on(200, page(listOf(json(3), json(1, categoryId = "transfers"), json(2))))
         val viewModel = viewModel()
         assertEquals(listOf(id(3), id(1), id(2)), viewModel.ids())
-        assertEquals(listOf(null to 50), transactions.requests)
+        assertEquals(listOf(Request(null, 50)), transactions.requests)
         assertEquals(CategoriesFixtures.FULL_LIST, viewModel.state.value.categories)
         assertTrue(viewModel.state.value.loaded)
         assertFalse(viewModel.state.value.loading)
@@ -62,7 +95,7 @@ class TransactionsViewModelTest {
         viewModel.loadMore()
         viewModel.loadMore()
         assertEquals(listOf(id(1), id(2), id(3)), viewModel.ids())
-        assertEquals(listOf(null to 50, "c1" to 50), transactions.requests)
+        assertEquals(listOf(Request(null, 50), Request("c1", 50)), transactions.requests)
         assertEquals(1, categories.calls)
         assertNull(viewModel.state.value.nextCursor)
     }
@@ -90,7 +123,7 @@ class TransactionsViewModelTest {
         viewModel.loadMore()
         assertNull(viewModel.state.value.error)
         assertEquals(listOf(id(1)), viewModel.ids())
-        assertEquals(listOf(null to 50, null to 50), transactions.requests)
+        assertEquals(listOf(Request(null, 50), Request(null, 50)), transactions.requests)
     }
 
     @Test
@@ -121,6 +154,174 @@ class TransactionsViewModelTest {
         transactions.on(200, page(listOf(json(2))))
         viewModel.loadMore()
         assertEquals(listOf(id(1), id(2)), viewModel.ids())
-        assertEquals(listOf(null to 50, "c1" to 50, "c1" to 50), transactions.requests)
+        assertEquals(listOf(Request(null, 50), Request("c1", 50), Request("c1", 50)), transactions.requests)
+    }
+
+    @Test
+    fun loadMoreIsIgnoredWhileALoadIsRunning() {
+        val viewModel = loadedViewModel()
+        transactions.on(200, page(listOf(json(2))))
+        val answer = transactions.holdNext()
+        viewModel.loadMore()
+        viewModel.loadMore()
+        viewModel.loadMore()
+        assertEquals(2, transactions.requests.size)
+        assertTrue(viewModel.state.value.loading)
+        answer.release()
+        assertEquals(listOf(id(1), id(2)), viewModel.ids())
+        assertEquals(2, transactions.requests.size)
+    }
+
+    @Test
+    fun theScreenOpensWithNoFilterAndOffersTheMonthsFromFirstMonthToTheCurrentOne() {
+        dashboard.on(200, DashboardFixtures.DASHBOARD)
+        val viewModel = loadedViewModel()
+        assertEquals(listOf(Request(null, 50)), transactions.requests)
+        assertEquals(TransactionsFilter(), viewModel.state.value.filter)
+        assertEquals(months("2026-11", "2026-10", "2026-09"), viewModel.state.value.months)
+        assertEquals(listOf<String?>(null), dashboard.months)
+    }
+
+    @Test
+    fun withoutAFirstMonthOnlyTheCurrentMonthIsOffered() {
+        dashboard.on(200, DashboardFixtures.EMPTY_DASHBOARD)
+        assertEquals(months("2026-12"), loadedViewModel().state.value.months)
+    }
+
+    @Test
+    fun aFailedFirstMonthLoadStillShowsTheListAndOffersTheCurrentIsraeliMonth() {
+        clock = jerusalemAt("2026-12-31T22:30:00Z")
+        dashboard.onIoError()
+        val viewModel = loadedViewModel()
+        assertEquals(listOf(id(1)), viewModel.ids())
+        assertNull(viewModel.state.value.error)
+        assertEquals(months("2027-01"), viewModel.state.value.months)
+    }
+
+    @Test
+    fun anUnreadableFirstMonthKeepsTheCurrentMonthOnly() {
+        dashboard.on(200, DashboardFixtures.DASHBOARD.replace("\"2026-09\"", "\"2026-13\""))
+        assertEquals(months("2026-11"), loadedViewModel().state.value.months)
+    }
+
+    @Test
+    fun filtersCombineAndEveryChangeStartsAgainFromTheFirstPageWithTheSameFiltersOnLaterPages() {
+        val viewModel = loadedViewModel()
+        transactions.on(200, page(listOf(json(2)), nextCursor = "m1"))
+        viewModel.filterByMonth(YearMonth.of(2026, 10))
+        assertEquals(listOf(id(2)), viewModel.ids())
+        transactions.on(200, page(listOf(json(3)), nextCursor = "b1"))
+        viewModel.filterByCategory("uncategorized")
+        assertEquals(listOf(id(3)), viewModel.ids())
+        transactions.on(200, page(listOf(json(4))))
+        viewModel.loadMore()
+        assertEquals(listOf(id(3), id(4)), viewModel.ids())
+        transactions.on(200, page(listOf(json(5))))
+        viewModel.filterByMonth(null)
+        viewModel.assertOnly(5)
+        transactions.on(200, page(listOf(json(6))))
+        viewModel.filterByCategory(null)
+        viewModel.assertOnly(6)
+        assertEquals(
+            listOf(
+                Request(null, 50),
+                Request(null, 50, month = "2026-10"),
+                Request(null, 50, month = "2026-10", categoryId = "uncategorized"),
+                Request("b1", 50, month = "2026-10", categoryId = "uncategorized"),
+                Request(null, 50, categoryId = "uncategorized"),
+                Request(null, 50),
+            ),
+            transactions.requests,
+        )
+        assertEquals(1, categories.calls)
+    }
+
+    @Test
+    fun choosingTheCurrentFilterAgainRequestsNothing() {
+        val viewModel = loadedViewModel()
+        viewModel.filterByMonth(null)
+        viewModel.filterByCategory(null)
+        assertEquals(1, transactions.requests.size)
+        assertEquals(listOf(id(1)), viewModel.ids())
+    }
+
+    @Test
+    fun aFilterWithNoTransactionsIsALoadedEmptyList() {
+        val viewModel = loadedViewModel()
+        transactions.on(200, page(emptyList()))
+        viewModel.filterByCategory(CategoriesFixtures.ARCHIVED_ID)
+        assertTrue(viewModel.state.value.loaded)
+        assertTrue(viewModel.state.value.items.isEmpty())
+        assertEquals(CategoriesFixtures.ARCHIVED_ID, transactions.requests.last().categoryId)
+    }
+
+    @Test
+    fun aMissingCategoryShowsItsHebrewMessageAndRetryKeepsTheFilter() {
+        val viewModel = loadedViewModel()
+        transactions.onError(404, "CATEGORY_NOT_FOUND")
+        viewModel.filterByCategory(CategoriesFixtures.ACTIVE_ID)
+        assertEquals(UiText(R.string.category_error_not_found), viewModel.state.value.error)
+        assertEquals(CategoriesFixtures.FULL_LIST, viewModel.state.value.categories)
+        transactions.on(200, page(listOf(json(2))))
+        viewModel.loadMore()
+        viewModel.assertOnly(2)
+        assertEquals(Request(null, 50, categoryId = CategoriesFixtures.ACTIVE_ID), transactions.requests.last())
+    }
+
+    private fun discardsAHeldFirstPage(answer: FakeTransactionsApi.() -> Unit) {
+        categories.on(200, CategoriesFixtures.FULL)
+        categories.on(200, CategoriesFixtures.FULL)
+        transactions.answer()
+        val old = transactions.holdNext()
+        val viewModel = viewModel()
+        transactions.on(200, page(listOf(json(2))))
+        viewModel.filterByCategory("groceries")
+        viewModel.assertOnly(2)
+        old.release()
+        viewModel.assertOnly(2)
+    }
+
+    private fun discardsAHeldNextPage(answer: FakeTransactionsApi.() -> Unit) {
+        val viewModel = loadedViewModel()
+        transactions.answer()
+        val old = transactions.holdNext()
+        viewModel.loadMore()
+        transactions.on(200, page(listOf(json(2))))
+        viewModel.filterByMonth(YearMonth.of(2026, 10))
+        viewModel.assertOnly(2)
+        old.release()
+        viewModel.assertOnly(2)
+    }
+
+    private val staleRows: FakeTransactionsApi.() -> Unit = { on(200, page(listOf(json(9)), nextCursor = "stale")) }
+    private val staleError: FakeTransactionsApi.() -> Unit = { onError(500, "INTERNAL_ERROR") }
+
+    @Test
+    fun aLateFirstPageOfTheOldFilterIsDiscarded() = discardsAHeldFirstPage(staleRows)
+
+    @Test
+    fun aLateFirstPageErrorOfTheOldFilterIsDiscarded() = discardsAHeldFirstPage(staleError)
+
+    @Test
+    fun aLateNextPageOfTheOldFilterIsDiscarded() = discardsAHeldNextPage(staleRows)
+
+    @Test
+    fun aLateNextPageErrorOfTheOldFilterIsDiscarded() = discardsAHeldNextPage(staleError)
+
+    @Test
+    fun aFilterChangeCancelsTheRunningRequestAndTheNewLoadStaysInProgress() {
+        val viewModel = loadedViewModel()
+        transactions.on(200, page(listOf(json(9))))
+        val old = transactions.holdNext(cancellable = true)
+        viewModel.loadMore()
+        transactions.on(200, page(listOf(json(2))))
+        val new = transactions.holdNext()
+        viewModel.filterByCategory("groceries")
+        assertTrue(old.cancelled)
+        assertTrue(viewModel.state.value.loading)
+        assertTrue(viewModel.state.value.items.isEmpty())
+        assertNull(viewModel.state.value.error)
+        new.release()
+        viewModel.assertOnly(2)
     }
 }
