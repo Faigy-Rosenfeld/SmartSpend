@@ -34,26 +34,45 @@ import com.smartspend.app.ui.categories.CategoryNames
 import com.smartspend.app.ui.categories.SwatchFill
 import com.smartspend.app.ui.imports.DescribedText
 import com.smartspend.app.ui.imports.described
+import java.time.YearMonth
 
 @Composable
 fun TransactionsScreen(onBack: () -> Unit, viewModel: TransactionsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    TransactionsContent(state, onLoadMore = viewModel::loadMore, onBack = onBack)
+    TransactionsContent(
+        state,
+        onLoadMore = viewModel::loadMore,
+        onMonth = viewModel::filterByMonth,
+        onCategory = viewModel::filterByCategory,
+        onBack = onBack,
+    )
 }
 
 /** The footer item loads the next page when the user scrolls to the end of the list (AC-08.2). */
 @Composable
-fun TransactionsContent(state: TransactionsState, onLoadMore: () -> Unit, onBack: () -> Unit) {
-    ScreenWithBackBar(onBack) { TransactionsBody(state, onLoadMore) }
+fun TransactionsContent(
+    state: TransactionsState,
+    onLoadMore: () -> Unit,
+    onMonth: (YearMonth?) -> Unit,
+    onCategory: (String?) -> Unit,
+    onBack: () -> Unit,
+) {
+    ScreenWithBackBar(onBack) { TransactionsBody(state, onLoadMore, onMonth, onCategory) }
 }
 
 @Composable
-private fun TransactionsBody(state: TransactionsState, onLoadMore: () -> Unit) {
+private fun TransactionsBody(
+    state: TransactionsState,
+    onLoadMore: () -> Unit,
+    onMonth: (YearMonth?) -> Unit,
+    onCategory: (String?) -> Unit,
+) {
     val resources = LocalResources.current
     val names = remember(state.categories) { CategoryNames(state.categories) { resources.getString(it) } }
     val colors = remember(state.categories) { state.categories.associate { it.id to it.color } }
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
         ScreenTitle(stringResource(R.string.transactions_title))
+        TransactionFilters(state, names, onMonth, onCategory)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
             items(state.items, key = { it.id }) {
                 TransactionRow(it, names.label(it.categoryId), colors[it.categoryId])

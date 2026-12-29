@@ -8,5 +8,10 @@ import retrofit2.http.Query
 /** Contract operation listTransactions. */
 interface TransactionsApi {
     @GET("api/v1/transactions")
-    suspend fun list(@Query("cursor") cursor: String?, @Query("limit") limit: Int): Response<ResponseBody>
+    suspend fun list(
+        @Query("cursor") cursor: String?,
+        @Query("limit") limit: Int,
+        @Query("month") month: String?,
+        @Query("categoryId") categoryId: String?,
+    ): Response<ResponseBody>
 }

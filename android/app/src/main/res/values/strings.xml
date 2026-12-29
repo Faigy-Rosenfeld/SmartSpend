@@ -184,6 +184,11 @@
   <string name="transactions_button">עסקאות</string>
   <string name="transactions_title">עסקאות</string>
   <string name="transactions_empty">אין עסקאות</string>
+  <string name="transactions_month_filter">חודש: %1$s</string>
+  <string name="transactions_category_filter">קטגוריה: %1$s</string>
+  <string name="transactions_all_months">כל החודשים</string>
+  <string name="transactions_all_categories">כל הקטגוריות</string>
+  <string name="transactions_filter_archived">%1$s (בארכיון)</string>
   <string name="transaction_row_description">תאריך %1$s, %2$s, סכום %3$s, קטגוריה %4$s</string>
   <string name="transaction_foreign_description">%1$s, סכום במטבע המקור %2$s</string>
 </resources>
