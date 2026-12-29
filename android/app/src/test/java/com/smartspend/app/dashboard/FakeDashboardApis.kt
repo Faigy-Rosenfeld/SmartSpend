@@ -1,6 +1,7 @@
 package com.smartspend.app.dashboard
 
 import com.smartspend.app.categories.CategoriesApi
+import kotlinx.coroutines.CompletableDeferred
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
@@ -43,9 +44,14 @@ class FakeDashboardApi :
     DashboardApi {
     val months = mutableListOf<String?>()
 
+    /** While set, a call answers only after it is completed. */
+    var gate: CompletableDeferred<Unit>? = null
+
     override suspend fun get(month: String?): Response<ResponseBody> {
         months += month
-        return next()
+        val answer = next()
+        gate?.await()
+        return answer
     }
 }
 

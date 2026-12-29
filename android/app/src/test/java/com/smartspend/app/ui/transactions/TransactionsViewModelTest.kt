@@ -19,6 +19,7 @@ import com.smartspend.app.ui.auth.UiText
 import java.time.Clock
 import java.time.Instant
 import java.time.YearMonth
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -196,6 +197,65 @@ class TransactionsViewModelTest {
         assertEquals(listOf(id(1)), viewModel.ids())
         assertNull(viewModel.state.value.error)
         assertEquals(months("2027-01"), viewModel.state.value.months)
+    }
+
+    /** A view model opened with no connection: the list, the categories and the first month all failed. */
+    private fun offlineViewModel(): TransactionsViewModel {
+        dashboard.onIoError()
+        categories.onIoError()
+        transactions.onIoError()
+        return viewModel()
+    }
+
+    private fun reconnectTheList() {
+        categories.on(200, CategoriesFixtures.FULL)
+        transactions.on(200, page(listOf(json(1)), nextCursor = "c1"))
+    }
+
+    @Test
+    fun retryAfterAnOfflineOpenCompletesTheMonthMenu() {
+        val viewModel = offlineViewModel()
+        assertEquals(months("2026-11"), viewModel.state.value.months)
+        reconnectTheList()
+        dashboard.on(200, DashboardFixtures.DASHBOARD)
+        viewModel.loadMore()
+        assertEquals(listOf(id(1)), viewModel.ids())
+        assertEquals(months("2026-11", "2026-10", "2026-09"), viewModel.state.value.months)
+        assertEquals(2, dashboard.calls)
+    }
+
+    @Test
+    fun aFirstMonthLoadThatFailsAgainOnRetryStillShowsTheList() {
+        val viewModel = offlineViewModel()
+        reconnectTheList()
+        dashboard.onIoError()
+        viewModel.loadMore()
+        assertEquals(listOf(id(1)), viewModel.ids())
+        assertNull(viewModel.state.value.error)
+        assertEquals(months("2026-11"), viewModel.state.value.months)
+        assertEquals(2, dashboard.calls)
+    }
+
+    @Test
+    fun retrySendsNoSecondFirstMonthRequestWhileOneIsRunningOrAfterItSucceeded() {
+        val gate = CompletableDeferred<Unit>()
+        dashboard.gate = gate
+        dashboard.on(200, DashboardFixtures.DASHBOARD)
+        categories.on(200, CategoriesFixtures.FULL)
+        transactions.onIoError()
+        val viewModel = viewModel()
+        reconnectTheList()
+        viewModel.loadMore()
+        assertEquals(listOf(id(1)), viewModel.ids())
+        assertEquals(1, dashboard.calls)
+        gate.complete(Unit)
+        assertEquals(months("2026-11", "2026-10", "2026-09"), viewModel.state.value.months)
+        transactions.onIoError()
+        viewModel.loadMore()
+        transactions.on(200, page(listOf(json(2))))
+        viewModel.loadMore()
+        assertEquals(listOf(id(1), id(2)), viewModel.ids())
+        assertEquals(1, dashboard.calls)
     }
 
     @Test

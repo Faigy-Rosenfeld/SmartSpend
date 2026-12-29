@@ -41,7 +41,7 @@ data class TransactionsState(
 /**
  * The user's transactions in the API's order, one page at a time. The first load also needs the categories, because a
  * row cannot be drawn without its category name and color. The month choices load on their own, so their failure never
- * blocks the list (AC-08.35).
+ * blocks the list (AC-08.35). A retry of the list also loads them again if they never arrived.
  */
 @HiltViewModel
 class TransactionsViewModel @Inject constructor(
@@ -54,6 +54,8 @@ class TransactionsViewModel @Inject constructor(
     val state: StateFlow<TransactionsState> = _state.asStateFlow()
 
     private var pageLoad: Job? = null
+    private var monthsLoad: Job? = null
+    private var monthsLoaded = false
 
     init {
         loadMonths()
@@ -69,6 +71,7 @@ class TransactionsViewModel @Inject constructor(
         val current = _state.value
         if (current.loading || (current.loaded && current.nextCursor == null)) return
         _state.value = current.copy(loading = true, error = null)
+        if (current.error != null) loadMonths()
         pageLoad = viewModelScope.launch {
             val known = async {
                 if (current.categories.isEmpty()) categories.list() else ApiResult.Success(current.categories)
@@ -104,7 +107,8 @@ class TransactionsViewModel @Inject constructor(
     }
 
     private fun loadMonths() {
-        viewModelScope.launch {
+        if (monthsLoaded || monthsLoad?.isActive == true) return
+        monthsLoad = viewModelScope.launch {
             val answer = dashboard.dashboard() as? ApiResult.Success ?: return@launch
             val months = try {
                 monthsBack(
@@ -114,6 +118,7 @@ class TransactionsViewModel @Inject constructor(
             } catch (_: DateTimeParseException) {
                 return@launch
             }
+            monthsLoaded = true
             _state.update { it.copy(months = months) }
         }
     }
