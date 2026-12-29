@@ -29,6 +29,8 @@ On acceptance, the "Errors" bullet of ADR-0020 §2 is read as this one sentence:
 
 > Any exception thrown by `XLSX.read`, or a workbook with no readable worksheet, is mapped to `IMPORT_FILE_UNREADABLE` (ADR-0012), while a readable workbook that is not an Isracard export — no worksheet named `פירוט עסקאות`, or no header row with the eight header texts of TEMPLATE.md §3 — is mapped to `IMPORT_UNSUPPORTED_TEMPLATE` (ADR-0007, Spec 02 AC-02.9), and this template check runs before the file-level `IMPORT_FILE_UNREADABLE` checks of ADR-0018 §2; the library message is not returned to the client and not logged with file content (ADR-0005 redaction).
 
+*Amended by ADR-0029 §2: an OpenDocument file that SheetJS cannot read gets `IMPORT_UNSUPPORTED_TEMPLATE`, and an Apple Numbers file whose contents are in a nested `Index.zip` gets `IMPORT_FILE_UNREADABLE`; ADR-0029 §2 also adds input checks before `XLSX.read`.*
+
 Order of checks in the parser (for S1-10), derived from that sentence and the Accepted ADRs:
 1. Magic bytes (ADR-0007, ADR-0020 §2 "Format gate"): not a ZIP → rejected before the library (AC-02.10); `.xlsm` → `IMPORT_MACRO_ENABLED_FILE` (unchanged).
 2. `XLSX.read` throws, or the workbook has no readable worksheet → `IMPORT_FILE_UNREADABLE`.

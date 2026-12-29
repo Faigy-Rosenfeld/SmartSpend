@@ -1,8 +1,10 @@
 # ADR-0029 — Excel Upload: Unpacked-Size Limit, SheetJS Read Options and Parser Memory
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Accepted-by:** owner, 2026-12-29, relayed by ceo: "I accept ADR-0029 with the recommended option for all seven decisions." (Odelia Nakache, comment on PR #108, https://github.com/Faigy-Rosenfeld/SmartSpend/pull/108#issuecomment-8180004830)
+- **Accepted-by:** owner, 2026-12-29, relayed by ceo: "I accept ADR-0029 with the recommended option for all seven decisions." (Faigy Rosenfeld, comment on PR #108, https://github.com/Faigy-Rosenfeld/SmartSpend/pull/108#issuecomment-8180006035)
 - **Date:** 2026-12-25, revised twice on 2026-12-26 after review
-- **Resolves:** ADR-0026 §"Known gaps" (decompressed size, SheetJS read options, parser memory). **Refines** ADR-0020 §2 (adds two read options, changes none of its values). **Changes, once Accepted:** ADR-0007 §Limits, ADR-0012 and Spec 02 AC-02.11 for some files over 10,000 rows (§6), the ADR-0012 meaning of `SERVICE_UNAVAILABLE` (§4), and the ADR-0021 §1 result of two kinds of non-Excel file (§2, "Effect on users"); the rest of ADR-0021 §1 is unchanged. The 5 MB (5,000,000 bytes) upload limit of ADR-0026 is **unchanged**.
+- **Resolves:** ADR-0026 §"Known gaps" (decompressed size, SheetJS read options, parser memory). **Refines** ADR-0020 §2 (adds two read options, changes none of its values). **Changes:** ADR-0007 §Limits, ADR-0012 and Spec 02 AC-02.11 for some files over 10,000 rows (§6), the ADR-0012 meaning of `SERVICE_UNAVAILABLE` (§4), and the ADR-0021 §1 result of two kinds of non-Excel file (§2, "Effect on users"); the rest of ADR-0021 §1 is unchanged. The 5 MB (5,000,000 bytes) upload limit of ADR-0026 is **unchanged**.
 
 ## Context
 An `.xlsx` file is a ZIP archive. ADR-0026 limits the uploaded bytes, but nothing limits what they unpack to. The 10,000-row limit (ADR-0007) is checked only after `XLSX.read` has returned. `XLSX.read` is synchronous: while it runs, the server answers no other request, and if the Node.js heap runs out the whole server stops, for all users.
@@ -20,10 +22,10 @@ What the installed SheetJS CE 0.20.3 does (read in `node_modules/xlsx/xlsx.mjs`;
 
 **Size of a legitimate file.** A synthetic Excel-style sheet with 10,002 rows unpacks to **4,076,401 bytes** (measured). No real export was measured (ADR-0003); S1-23 can check one by hand.
 
-## Decision (proposed)
+## Decision
 Two layers: **input rules** (§1, §2) that reject cheaply what can be recognized, and **isolation** (§4) for everything else. The review and our own attacks showed that input rules alone are not complete.
 
-### 1. Unpacked-size limit (owners choose one)
+### 1. Unpacked-size limit (owners chose A)
 The same in every option:
 - **What is counted:** the sum of the **actual** unpacked bytes of **all** entries, used or not. 1 MB = 1,000,000 bytes, as in ADR-0026. Exactly the limit is accepted; one byte more is rejected.
 - **When:** after the ZIP signature and macro checks and **before `XLSX.read`**. Each entry is unpacked with `node:zlib` and an output cap (`maxOutputLength`), the output is discarded, and the check stops at the limit.
@@ -68,7 +70,7 @@ A file over 10,000 rows can also get another code than today (§6). Some unusual
 - **Not used: `dense`.** In review, 100,000 rows with one cell in column ALM peaked at 1,405 MB with it and 104 MB without it.
 - **Not used: `sheets`** (read one sheet only). It would change the two error results above. The cost of repeated sheets is contained by §4 instead.
 
-### 4. Isolation of the parser (owners choose one)
+### 4. Isolation of the parser (owners chose P1)
 | Option | What it does | Result in our tests |
 |---|---|---|
 | **P1 (recommended): separate process** | A Node.js child process runs §2 rules 2 to 7, `XLSX.read` and the Isracard parsing. Heap limit **256 MB**, timeout **10 s**, then it is killed. | The server process survived every file that exhausted the parser's memory or time. **It needs the answer limit below:** without one, a 231 KB file ended the server process. |
@@ -82,7 +84,7 @@ A file over 10,000 rows can also get another code than today (§6). Some unusual
 - Cost: starting the process took up to 0.26 s in our final runs. `adapter.parse` becomes asynchronous.
 - 10 s is about eight times the slowest 10,000-row parse (1.3 s, with the real Isracard parser). A slower host needs a new check.
 
-**Limit on the parser's answer (owners decide).** Many rows can share one text. Inside the parser that text exists once, but the message to the server holds a copy per row. In review, 9,900 rows sharing one 100,000-character merchant name ended a server process with a 512 MB heap.
+**Limit on the parser's answer (owners chose 5,000,000 characters).** Many rows can share one text. Inside the parser that text exists once, but the message to the server holds a copy per row. In review, 9,900 rows sharing one 100,000-character merchant name ended a server process with a 512 MB heap.
 - **What is counted:** the characters (JavaScript string length) of every text in the answer: dates, merchant names, voucher numbers, currency codes and rejection reasons. Exactly the limit is accepted.
 - **When:** inside the parser process, after the row limit and before anything is sent. Over the limit, only an error code is sent: the whole file gets `IMPORT_FILE_UNREADABLE` and nothing is stored. **Text is never shortened.**
 
@@ -94,7 +96,7 @@ A file over 10,000 rows can also get another code than today (§6). Some unusual
 
 The normal file has 20-character names and 9-digit vouchers; the longest name in the committed fixtures has 19 characters. It peaked at 48 / 58 MB in the same server process. **Recommendation: 5,000,000.** It leaves room for unusually long names at a small cost. It also keeps one row with all the text under MongoDB's 16 MB document limit (at most 15 MB of text, calculated); 10,000,000 does not. *Alternative:* a limit per text field, for example 500 characters per name. It is easier to explain, but one long cell would reject the file, and we have no real export to choose the value from.
 
-**Maximum queue length (owners decide).** Without one, any number of uploads of up to 5 MB each could wait in memory.
+**Maximum queue length (owners chose 3 waiting uploads).** Without one, any number of uploads of up to 5 MB each could wait in memory.
 - **Recommended: at most 3 waiting uploads** besides the one being parsed. The next one is refused at once and nothing is stored.
 - **Why 3:** the Android app sets no read timeout, so its HTTP library's default of 10 s applies; after that the user sees "no connection to the server". With the largest normal files (10,000 rows, 4.9 MB) the last of 1 + 3 uploads finished after 6.3 s, but the last of 1 + 5 after 9.8 s.
 - **What the user sees:** 503 `SERVICE_UNAVAILABLE`, with its existing text: השירות אינו זמין כרגע. נסו שוב מאוחר יותר (proposed English: The service is not available right now. Try again later).
@@ -148,7 +150,7 @@ Two processes use memory: the parser process and the server process.
 | Repeated merges, rich text, attributes, defined names, content types, relationships, external links; unclosed tags; cells in the last column | Finished, at most 350 MB and 8.6 s |
 | False sizes, 1,000 or more entries, nested ZIP, six OpenDocument name variants | Rejected by §2 before the library |
 
-### 6. What the user sees when the size limit is passed (owners choose one)
+### 6. What the user sees when the size limit is passed (owners chose 1)
 In every option nothing is stored and no import record is created.
 
 | Option | Status and code | Hebrew | English (proposed; no English strings exist until S1-26) | Changes needed |
@@ -159,7 +161,7 @@ In every option nothing is stored and no import record is created.
 
 **Recommendation: 1.** A genuine export is not expected to reach the limit, and downloading it again is the right advice for a damaged file. Its weakness: if a genuine file did reach the size, time or memory limit, the message would not say why. The Spec 02 sentence needs the owners' approval; this ADR changes neither file.
 
-**Files over 10,000 rows (owners decide).** Today such a file always gets `IMPORT_TOO_MANY_ROWS` if it can be parsed (Spec 02 AC-02.11, ADR-0007). With this ADR, one that first hits the size, time or memory limit is stopped before its rows are counted.
+**Files over 10,000 rows (owners chose `IMPORT_FILE_UNREADABLE`).** Today such a file always gets `IMPORT_TOO_MANY_ROWS` if it can be parsed (Spec 02 AC-02.11, ADR-0007). With this ADR, one that first hits the size, time or memory limit is stopped before its rows are counted.
 - **Recommended:** it gets `IMPORT_FILE_UNREADABLE`, like any other file that hits those limits. **This changes AC-02.11.** Proposed sentence: "A file over 10,000 transaction rows that first exceeds the unpacked-size, time or memory limit of ADR-0029 gets `IMPORT_FILE_UNREADABLE` instead." ADR-0007 §Limits, the ADR-0012 table and the 422 description need the same note. (If option 2 or 3 above is chosen, a file over the size limit gets that result.)
 - **Measured:** 10,001 and 40,000 rows still gave `IMPORT_TOO_MANY_ROWS`. 60,000 rows (2.2 MB uploaded, 23.7 MB unpacked) hit the size limit; today that file gives `IMPORT_TOO_MANY_ROWS`. 12,000 rows with a whole-sheet hyperlink ran out of memory, and 12,000 rows with 150,000 comments listed twice ran out of time.
 - **Weakness:** the user is told the file is damaged, not that it has too many rows, and downloading it again does not help.
@@ -213,13 +215,14 @@ All files are synthetic and built in the test (ADR-0003). "Rejected for size" me
 - If the server itself stops during a parse, its timeout no longer applies to the parser process.
 
 ## Decisions for the owners
-1. The unpacked-size limit: A (recommended), B or C (§1).
-2. Isolation: P1 separate process (recommended), P2 or P3 (§4). With P1, a file that runs out of time or memory gets `IMPORT_FILE_UNREADABLE`.
-3. What the user sees when the size limit is passed: 1 (recommended), 2 or 3 (§6).
-4. The input rules of §2, including the 200-entry cap, the unusual files they newly reject, and the changed codes for unreadable OpenDocument files and for Numbers files with a nested `Index.zip` (recommended: accept).
-5. Files over 10,000 rows that first hit the size, time or memory limit: `IMPORT_FILE_UNREADABLE`, which changes AC-02.11 (recommended), or count row tags to keep `IMPORT_TOO_MANY_ROWS` for more files (§6).
-6. The limit on the parser's answer: 5,000,000 characters in total, otherwise `IMPORT_FILE_UNREADABLE` (recommended), 2,000,000 or 10,000,000, or a limit per text field (§4).
-7. The queue: at most 3 waiting uploads, then 503 `SERVICE_UNAVAILABLE` with a widened definition (recommended), 5 waiting, a new code, or no limit (§4).
+Both owners decided all seven on 2026-12-29 (see Accepted-by) and chose the recommended option each time. The other options are kept only as a record.
+1. The unpacked-size limit: A (recommended), B or C (§1). **Chosen: A, 20 MB (20,000,000 bytes).**
+2. Isolation: P1 separate process (recommended), P2 or P3 (§4). With P1, a file that runs out of time or memory gets `IMPORT_FILE_UNREADABLE`. **Chosen: P1, separate process.**
+3. What the user sees when the size limit is passed: 1 (recommended), 2 or 3 (§6). **Chosen: 1, the existing "file could not be read" (422 `IMPORT_FILE_UNREADABLE`).**
+4. The input rules of §2, including the 200-entry cap, the unusual files they newly reject, and the changed codes for unreadable OpenDocument files and for Numbers files with a nested `Index.zip` (recommended: accept). **Chosen: accept.**
+5. Files over 10,000 rows that first hit the size, time or memory limit: `IMPORT_FILE_UNREADABLE`, which changes AC-02.11 (recommended), or count row tags to keep `IMPORT_TOO_MANY_ROWS` for more files (§6). **Chosen: `IMPORT_FILE_UNREADABLE`; S1-47 makes the AC-02.11 change in Spec 02.**
+6. The limit on the parser's answer: 5,000,000 characters in total, otherwise `IMPORT_FILE_UNREADABLE` (recommended), 2,000,000 or 10,000,000, or a limit per text field (§4). **Chosen: 5,000,000 characters in total.**
+7. The queue: at most 3 waiting uploads, then 503 `SERVICE_UNAVAILABLE` with a widened definition (recommended), 5 waiting, a new code, or no limit (§4). **Chosen: 3 waiting uploads, then 503 `SERVICE_UNAVAILABLE`.**
 
 ## Alternatives considered
 - **Trust the sizes declared in the ZIP headers:** cheaper, but the headers can be false (Context item 2).
