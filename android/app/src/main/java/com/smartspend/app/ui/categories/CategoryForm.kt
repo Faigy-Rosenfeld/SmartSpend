@@ -9,7 +9,7 @@ import com.smartspend.app.api.model.CreateCategoryRequest
 import com.smartspend.app.api.model.ErrorCode
 import com.smartspend.app.api.model.UpdateCategoryRequest
 import com.smartspend.app.ui.auth.UiText
-import com.smartspend.app.ui.dashboard.toUiText
+import com.smartspend.app.ui.toUiText
 
 const val CATEGORY_NAME_MAX = 40
 
