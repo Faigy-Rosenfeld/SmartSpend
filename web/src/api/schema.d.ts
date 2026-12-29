@@ -1676,6 +1676,9 @@ export interface operations {
             /**
              * @description The file is rejected as a whole; no row is imported and no import record is created.
              *     - `IMPORT_TOO_MANY_ROWS` — more than 10,000 transaction rows.
+             *       **Proposed (ADR-0029), pending Spec 02 approval:** a file over 10,000 transaction rows that
+             *       first exceeds the unpacked-size, time or memory limit of ADR-0029 gets
+             *       `IMPORT_FILE_UNREADABLE` instead.
              *     - `IMPORT_UNSUPPORTED_TEMPLATE` — not an unedited Isracard export (another company, a CSV, an
              *       edited export).
              *     - `IMPORT_MACRO_ENABLED_FILE` — a macro-enabled workbook (`.xlsm`), detected by content.
@@ -1683,6 +1686,11 @@ export interface operations {
              *       H6 cell is missing or unreadable, whose H6 month differs from the C2 month, or that has a
              *       second section with a different charge date or with no charge-date line of its own
              *       (ADR-0018 §2).
+             *       **Proposed (ADR-0029), pending Spec 02 approval:** also an `.xlsx` file that unpacks to more
+             *       than 20,000,000 bytes, that fails a ZIP input rule for which ADR-0029 §2 gives this code, that
+             *       exceeds the parser's time or memory limit, or whose parsed text is over 5,000,000 characters
+             *       in total (checked after the row limit). A macro-enabled file still gets
+             *       `IMPORT_MACRO_ENABLED_FILE`.
              */
             422: {
                 headers: {
@@ -1702,7 +1710,27 @@ export interface operations {
             426: components["responses"]["AppUpdateRequired"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
-            503: components["responses"]["ServiceUnavailable"];
+            /**
+             * @description `SERVICE_UNAVAILABLE` — the database is unreachable.
+             *     **Proposed (ADR-0029), pending Spec 02 approval:** also an upload refused because one upload is
+             *     being parsed and 3 are already waiting. Nothing is stored, and the refused upload still counts
+             *     toward the 20 uploads per user per hour.
+             */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "SERVICE_UNAVAILABLE",
+                     *       "message": "Service unavailable",
+                     *       "details": []
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getImport: {
