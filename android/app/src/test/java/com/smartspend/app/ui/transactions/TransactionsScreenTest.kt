@@ -4,9 +4,12 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -31,6 +34,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 
 /** Hebrew RTL Compose tests of the transactions list (AC-08.6, .17, .32, .33, .34). */
 @RunWith(RobolectricTestRunner::class)
@@ -120,6 +124,28 @@ class TransactionsScreenTest {
         node(row(-100, "Synthetic pets", "Synthetic shop 1")).assertIsDisplayed()
         node(row(-200, "Synthetic old gigs", "Synthetic shop 2")).assertIsDisplayed()
         node(row(-300, "חיות מחמד סינתטי", "Synthetic shop 3")).assertIsDisplayed()
+    }
+
+    private fun colorsDrawnIn(description: String): Set<Color> {
+        val image = node(description).captureToImage().toPixelMap()
+        return buildSet { for (x in 0 until image.width) for (y in 0 until image.height) add(image[x, y]) }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aRowDrawsItsCategoryColorAndGreyWhenTheCategoryHasNone() {
+        show(
+            loaded(
+                json(1, categoryId = CategoriesFixtures.ACTIVE_ID),
+                json(2, categoryId = CategoriesFixtures.NO_COLOR_ID),
+            ),
+        )
+        val teal = Color(composeRule.activity.getColor(R.color.category_teal_light))
+        val grey = Color(composeRule.activity.getColor(R.color.category_grey_light))
+        val colored = colorsDrawnIn(row(-100, "Synthetic pets", "Synthetic shop 1"))
+        val uncolored = colorsDrawnIn(row(-200, "חיות מחמד סינתטי", "Synthetic shop 2"))
+        assertTrue(teal in colored && grey !in colored)
+        assertTrue(grey in uncolored && teal !in uncolored)
     }
 
     @Test

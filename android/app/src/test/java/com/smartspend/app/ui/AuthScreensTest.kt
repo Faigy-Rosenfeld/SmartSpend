@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.smartspend.app.MainActivity
 import com.smartspend.app.R
@@ -199,7 +200,7 @@ class AuthScreensTest {
         assertEquals(1, clicks)
         assertEveryElementIsDescribed()
         show { HomeContent(HomeUiState(loggingOut = true), onLogout = { clicks++ }) }
-        description(R.string.loading_description).assertIsDisplayed()
+        description(R.string.loading_description).performScrollTo().assertIsDisplayed()
         description(R.string.logout_button).assertIsNotEnabled()
     }
 
