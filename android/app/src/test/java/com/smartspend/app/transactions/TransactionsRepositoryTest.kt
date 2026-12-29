@@ -1,0 +1,59 @@
+package com.smartspend.app.transactions
+
+import com.smartspend.app.api.ApiResult
+import com.smartspend.app.auth.AuthInterceptor
+import com.smartspend.app.auth.InMemorySessionStore
+import com.smartspend.app.auth.SessionManager
+import com.smartspend.app.auth.SessionState
+import com.smartspend.app.network.ApiClientFactory
+import kotlinx.coroutines.test.runTest
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/** listTransactions on the wire: paging parameters only, and an expired session (AC-08.2, AC-01.12). */
+class TransactionsRepositoryTest {
+    private val server = MockWebServer()
+    private val session = SessionManager(InMemorySessionStore("synthetic-token-1"))
+
+    @Before
+    fun setUp() = server.start()
+
+    @After
+    fun tearDown() = server.close()
+
+    private fun repository() = TransactionsRepository(
+        ApiClientFactory.retrofit(
+            server.url("/").toString(),
+            ApiClientFactory.okHttpClient(listOf(AuthInterceptor(session))),
+        ).create(TransactionsApi::class.java),
+    )
+
+    private fun answer(code: Int, body: String) = server.enqueue(MockResponse.Builder().code(code).body(body).build())
+
+    @Test
+    fun aPageAsksForFiftyWithTheCursorOfThePreviousPageAndNoFilter() = runTest {
+        answer(200, TransactionsFixtures.page(listOf(TransactionsFixtures.json(3)), nextCursor = "c1"))
+        answer(200, TransactionsFixtures.page(emptyList()))
+        val repository = repository()
+        val first = repository.page(null) as ApiResult.Success
+        assertEquals("c1", first.value.nextCursor)
+        val second = repository.page(first.value.nextCursor) as ApiResult.Success
+        assertNull(second.value.nextCursor)
+        val urls = listOf(server.takeRequest().url, server.takeRequest().url)
+        assertEquals(listOf("/api/v1/transactions", "/api/v1/transactions"), urls.map { it.encodedPath })
+        assertEquals(listOf("limit=50", "cursor=c1&limit=50"), urls.map { it.encodedQuery })
+    }
+
+    @Test
+    fun anUnauthenticatedAnswerEndsTheSession() = runTest {
+        answer(401, """{"code":"AUTH_UNAUTHENTICATED","message":"English text","details":[]}""")
+        assertTrue(repository().page(null) is ApiResult.Failure)
+        assertTrue(session.state.value !is SessionState.SignedIn)
+    }
+}
