@@ -55,6 +55,7 @@ On Android (slice 1) the user picks the file with the system file picker (Storag
 
 ### Limits
 - Maximum **5 MB** and **10,000 transaction rows** per file; maximum 20 uploads per user per hour.
+  *Amended by ADR-0029 §6: a file over 10,000 rows that first exceeds the unpacked-size, time or memory limit of ADR-0029 gets `IMPORT_FILE_UNREADABLE`, not `IMPORT_TOO_MANY_ROWS`.*
 
 ### Duplicates
 - If a voucher number is present: fingerprint = `hash(userId, sourceId, reference)`.

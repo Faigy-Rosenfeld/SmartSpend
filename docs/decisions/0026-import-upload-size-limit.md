@@ -33,6 +33,7 @@ For `POST /api/v1/imports` only, an oversized upload gets **413 `IMPORT_FILE_TOO
 
 ## Known gaps
 - **Decompressed size (zip bomb).** An `.xlsx` is a zip archive. No ADR limits the decompressed size or parser memory (ADR-0007, ADR-0018, ADR-0020 set none; the 10,000-row limit is checked only after parsing). A follow-up ADR after the demo (2026-12-23) sets the unzipped-size limit and the SheetJS read options. It is not part of S1-11 before the demo.
+  *Resolved by ADR-0029: unpacked-size limit, SheetJS read options and parser isolation. The 5 MB (5,000,000 bytes) upload limit is unchanged.*
 
 ## Follow-up for S1-11 (contract)
 In `api/openapi.yaml`, `uploadImport`'s size text (description lines about 505-506, 413 description line 542) is to read "5 MB (5,000,000 bytes)". This ADR does not edit the contract: under Ground Rule 7 the contract changes only after this ADR is Accepted, and S1-11 owns that change.
