@@ -7,7 +7,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import okhttp3.RequestBody
 import okhttp3.ResponseBody
+import okio.Buffer
 import retrofit2.Response
 
 /** Synthetic contract-shaped transactions (ADR-0003). */
@@ -63,6 +65,7 @@ class FakeTransactionsApi :
     }
 
     val requests = mutableListOf<Request>()
+    val corrections = mutableListOf<Pair<String, String>>()
     private var held: Held? = null
 
     /**
@@ -78,6 +81,15 @@ class FakeTransactionsApi :
         categoryId: String?,
     ): Response<ResponseBody> {
         requests += Request(cursor, limit, month, categoryId)
+        return answer()
+    }
+
+    override suspend fun correct(id: String, body: RequestBody): Response<ResponseBody> {
+        corrections += id to Buffer().also { body.writeTo(it) }.readUtf8()
+        return answer()
+    }
+
+    private suspend fun answer(): Response<ResponseBody> {
         val wait = held.also { held = null }
         val answer = next()
         wait?.await()

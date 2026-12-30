@@ -4,6 +4,10 @@ import com.smartspend.app.api.model.Error
 import com.smartspend.app.api.model.ErrorCode
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.encodeToString
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.ResponseBody
 import retrofit2.Response
 
@@ -38,6 +42,9 @@ suspend fun <T> apiCall(request: suspend () -> Response<ResponseBody>, decode: (
 } catch (_: Exception) {
     ApiResult.Failure(ApiFailure.Api(code = null))
 }
+
+inline fun <reified T> T.toJsonBody(): RequestBody =
+    ApiJson.encodeToString(this).toRequestBody("application/json; charset=utf-8".toMediaType())
 
 private fun parseApiFailure(text: String, response: Response<*>): ApiFailure.Api {
     val retryAfter = response.headers()["Retry-After"]?.trim()?.toIntOrNull()?.takeIf { it > 0 }

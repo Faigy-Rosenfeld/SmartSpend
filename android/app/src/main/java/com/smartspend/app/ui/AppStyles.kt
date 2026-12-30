@@ -59,6 +59,6 @@ internal fun SecondaryButton(label: String, onClick: () -> Unit, enabled: Boolea
 
 private fun buttonModifier(label: String) = Modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT).described(label)
 
-private val CARD_SHAPE = RoundedCornerShape(14.dp)
+internal val CARD_SHAPE = RoundedCornerShape(14.dp)
 private val CARD_BORDER = 1.dp
 private val BUTTON_HEIGHT = 48.dp
