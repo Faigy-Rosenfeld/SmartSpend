@@ -312,4 +312,10 @@ class TransactionsScreenTest {
         val category = categoryButton(string(R.string.transactions_all_categories)).fetchSemanticsNode().boundsInRoot
         assertTrue(category.right <= month.left)
     }
+
+    @Test
+    fun aChosenMonthOutsideTheOptionsStaysOnItsButton() {
+        show(filterable.copy(filter = TransactionsFilter(month = YearMonth.of(1999, 12))))
+        monthButton(YearMonth.of(1999, 12).hebrewLabel()).assertIsDisplayed()
+    }
 }
