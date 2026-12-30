@@ -48,6 +48,5 @@ fun ApiFailure.toCategoryUiText(): UiText = when ((this as? ApiFailure.Api)?.cod
     ErrorCode.CATEGORY_LIMIT_REACHED -> UiText(R.string.category_error_limit_reached)
     ErrorCode.CATEGORY_IN_USE -> UiText(R.string.category_error_in_use)
     ErrorCode.CATEGORY_READ_ONLY -> UiText(R.string.category_error_read_only)
-    ErrorCode.CATEGORY_NOT_FOUND -> UiText(R.string.category_error_not_found)
     else -> toUiText()
 }
