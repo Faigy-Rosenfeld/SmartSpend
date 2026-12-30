@@ -5,7 +5,7 @@
 
 import * as XLSX from "xlsx";
 import { ImportFileError } from "../../adapter.js";
-import { hasVbaProject, isZip } from "../../zip.js";
+import { isZip, zipRejection } from "../../zip.js";
 
 export const SHEET_NAME = "פירוט עסקאות";
 export const HEADERS = [
@@ -91,10 +91,11 @@ export interface Opened {
   headerRows: number[];
 }
 
-/** Steps 1-3 of ADR-0021 §1: magic bytes, readable workbook, template detection. */
+/** Steps 1-3 of ADR-0021 §1 (magic bytes, readable workbook, template) with ADR-0029 §2. */
 export function openWorkbook(file: Buffer): Opened {
   if (!isZip(file)) throw unsupported();
-  if (hasVbaProject(file)) throw new ImportFileError("IMPORT_MACRO_ENABLED_FILE");
+  const rejection = zipRejection(file);
+  if (rejection !== undefined) throw new ImportFileError(rejection);
 
   let wb: XLSX.WorkBook;
   try {

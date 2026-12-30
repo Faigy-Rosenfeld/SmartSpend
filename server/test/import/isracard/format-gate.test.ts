@@ -64,7 +64,7 @@ describe("step 1: magic bytes, decided from content before the library is called
 describe("step 2: unreadable", () => {
   it("corrupted-file.xlsx (ZIP signature, invalid archive) -> IMPORT_FILE_UNREADABLE", () => {
     expect(codeOf(fixtureBytes("corrupted-file"))).toBe("IMPORT_FILE_UNREADABLE");
-    expect(XLSX.read).toHaveBeenCalledTimes(1);
+    expect(XLSX.read).not.toHaveBeenCalled();
   });
 
   it("a workbook with no worksheet -> IMPORT_FILE_UNREADABLE", () => {
@@ -92,7 +92,7 @@ describe("step 2: unreadable", () => {
     );
     let thrown: unknown;
     try {
-      isracardAdapter.parse(fixtureBytes("corrupted-file"));
+      isracardAdapter.parse(fixtureBytes("normal-month"));
     } catch (error) {
       thrown = error;
     }
