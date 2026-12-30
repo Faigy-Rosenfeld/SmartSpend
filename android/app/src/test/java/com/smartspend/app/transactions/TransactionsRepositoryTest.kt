@@ -77,6 +77,24 @@ class TransactionsRepositoryTest {
     }
 
     @Test
+    fun aCorrectionPatchesTheTransactionWithTheCategoryOnly() = runTest {
+        answer(200, TransactionsFixtures.json(3, categoryId = "health"))
+        val result = repository().correct(TransactionsFixtures.id(3), "health") as ApiResult.Success
+        assertEquals("health", result.value.categoryId)
+        val request = server.takeRequest()
+        assertEquals("PATCH", request.method)
+        assertEquals("/api/v1/transactions/${TransactionsFixtures.id(3)}", request.url.encodedPath)
+        assertEquals("""{"categoryId":"health"}""", request.body?.utf8())
+    }
+
+    @Test
+    fun anUnauthenticatedCorrectionEndsTheSession() = runTest {
+        answer(401, """{"code":"AUTH_UNAUTHENTICATED","message":"English text","details":[]}""")
+        assertTrue(repository().correct(TransactionsFixtures.id(1), "health") is ApiResult.Failure)
+        assertTrue(session.state.value !is SessionState.SignedIn)
+    }
+
+    @Test
     fun anUnauthenticatedAnswerEndsTheSession() = runTest {
         answer(401, """{"code":"AUTH_UNAUTHENTICATED","message":"English text","details":[]}""")
         assertTrue(repository().page(null) is ApiResult.Failure)

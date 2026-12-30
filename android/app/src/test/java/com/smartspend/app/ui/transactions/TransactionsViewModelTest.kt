@@ -225,18 +225,6 @@ class TransactionsViewModelTest {
     }
 
     @Test
-    fun aFilterChangeAfterAnOfflineOpenCompletesTheMonthMenu() {
-        val viewModel = offlineViewModel()
-        reconnectTheList()
-        dashboard.on(200, DashboardFixtures.DASHBOARD)
-        viewModel.filterByCategory("groceries")
-        assertEquals(months("2026-11", "2026-10", "2026-09"), viewModel.state.value.months)
-        transactions.on(200, page(listOf(json(2))))
-        viewModel.filterByCategory(null)
-        assertEquals(2, dashboard.calls)
-    }
-
-    @Test
     fun aFirstMonthLoadThatFailsAgainOnRetryStillShowsTheList() {
         val viewModel = offlineViewModel()
         reconnectTheList()
@@ -395,5 +383,197 @@ class TransactionsViewModelTest {
         assertNull(viewModel.state.value.error)
         new.release()
         viewModel.assertOnly(2)
+    }
+
+    @Test
+    fun aFilterChangeAfterAnOfflineOpenCompletesTheMonthMenu() {
+        val viewModel = offlineViewModel()
+        reconnectTheList()
+        dashboard.on(200, DashboardFixtures.DASHBOARD)
+        viewModel.filterByCategory("groceries")
+        assertEquals(months("2026-11", "2026-10", "2026-09"), viewModel.state.value.months)
+        transactions.on(200, page(listOf(json(2))))
+        viewModel.filterByCategory(null)
+        assertEquals(2, dashboard.calls)
+    }
+
+    /** [loadedViewModel] with two rows of one merchant, the first one open for correction. */
+    private fun correctingViewModel(nextCursor: String? = null): TransactionsViewModel {
+        categories.on(200, CategoriesFixtures.FULL)
+        transactions.on(200, page(listOf(shop(1), shop(2)), nextCursor))
+        return viewModel().also { it.openCorrection(it.state.value.items.first()) }
+    }
+
+    private fun shop(number: Int, categoryId: String = "groceries") =
+        json(number, description = "Synthetic chain", categoryId = categoryId)
+
+    private fun TransactionsViewModel.categoryIds() = state.value.items.map { it.categoryId }
+
+    private fun TransactionsViewModel.message() = correction.value.message
+
+    @Test
+    fun aCorrectionSendsTheCategoryAndChangesOnlyTheChosenRow() {
+        val viewModel = correctingViewModel()
+        transactions.on(200, shop(1, "health"))
+        viewModel.correct("health")
+        assertEquals(listOf(id(1) to """{"categoryId":"health"}"""), transactions.corrections)
+        assertEquals(listOf("health", "groceries"), viewModel.categoryIds())
+        assertEquals("health", viewModel.correction.value.selected?.categoryId)
+        assertEquals(UiText(R.string.correction_future_imports), viewModel.message())
+        assertFalse(viewModel.correction.value.sending)
+        viewModel.dismissMessage()
+        viewModel.closeCorrection()
+        assertEquals(CorrectionState(), viewModel.correction.value)
+        assertEquals(1, transactions.requests.size)
+    }
+
+    @Test
+    fun aCorrectionToUncategorizedSaysTheSavedCategoryWasRemoved() {
+        val viewModel = correctingViewModel()
+        transactions.on(200, shop(1, "uncategorized"))
+        viewModel.correct("uncategorized")
+        assertEquals(UiText(R.string.correction_rule_removed), viewModel.message())
+    }
+
+    @Test
+    fun underACategoryFilterTheCorrectedRowStaysUntilTheListIsLoadedAgain() {
+        val viewModel = loadedViewModel()
+        transactions.on(200, page(listOf(shop(1), shop(2))))
+        viewModel.filterByCategory("groceries")
+        viewModel.openCorrection(viewModel.state.value.items.first())
+        transactions.on(200, shop(1, "health"))
+        viewModel.correct("health")
+        viewModel.closeCorrection()
+        viewModel.loadMore()
+        assertEquals(listOf("health", "groceries"), viewModel.categoryIds())
+        assertEquals(2, transactions.requests.size)
+        transactions.on(200, page(listOf(shop(2))))
+        viewModel.filterByMonth(YearMonth.of(2026, 10))
+        assertEquals(listOf(id(2)), viewModel.ids())
+    }
+
+    private fun failsWith(code: Int, errorCode: String, message: Int) {
+        val viewModel = correctingViewModel()
+        transactions.onError(code, errorCode)
+        viewModel.correct("health")
+        assertEquals(UiText(message), viewModel.message())
+        assertEquals(listOf("groceries", "groceries"), viewModel.categoryIds())
+        assertEquals("groceries", viewModel.correction.value.selected?.categoryId)
+        assertFalse(viewModel.correction.value.sending)
+    }
+
+    @Test
+    fun aMissingCategoryKeepsTheRow() = failsWith(404, "CATEGORY_NOT_FOUND", R.string.category_error_not_found)
+
+    @Test
+    fun aMissingTransactionKeepsTheRow() = failsWith(404, "TRANSACTION_NOT_FOUND", R.string.error_transaction_not_found)
+
+    @Test
+    fun anArchivedCategoryKeepsTheRow() = failsWith(409, "CATEGORY_ARCHIVED", R.string.error_category_archived)
+
+    @Test
+    fun anUnknownCodeKeepsTheRowAndShowsTheGenericMessage() = failsWith(500, "SOMETHING_NEW", R.string.error_generic)
+
+    @Test
+    fun aSecondChoiceIsNotSentWhileACorrectionIsOut() {
+        val viewModel = correctingViewModel()
+        transactions.on(200, shop(1, "health"))
+        val answer = transactions.holdNext()
+        viewModel.correct("health")
+        viewModel.correct("travel")
+        viewModel.closeCorrection()
+        viewModel.openCorrection(viewModel.state.value.items.last())
+        viewModel.correct("travel")
+        assertEquals(1, transactions.corrections.size)
+        assertTrue(viewModel.correction.value.sending)
+        answer.release()
+        assertEquals(id(2), viewModel.correction.value.selected?.id)
+        assertEquals("groceries", viewModel.correction.value.selected?.categoryId)
+        assertEquals(listOf("health", "groceries"), viewModel.categoryIds())
+    }
+
+    @Test
+    fun aNextPageThatWasLoadingDoesNotRestoreTheOldCategory() {
+        val viewModel = correctingViewModel(nextCursor = "c1")
+        transactions.on(200, page(listOf(json(3))))
+        val nextPage = transactions.holdNext()
+        viewModel.loadMore()
+        transactions.on(200, shop(1, "health"))
+        viewModel.correct("health")
+        nextPage.release()
+        assertEquals(listOf(id(1), id(2), id(3)), viewModel.ids())
+        assertEquals(listOf("health", "groceries", "groceries"), viewModel.categoryIds())
+    }
+
+    /** A filter change while the correction is out; [newPage] is the answer of the new filter. */
+    private fun changesTheFilterWhileSending(answerFirst: Boolean, newPage: String): TransactionsViewModel {
+        val viewModel = correctingViewModel()
+        transactions.on(200, shop(1, "health"))
+        val write = transactions.holdNext(cancellable = true)
+        viewModel.correct("health")
+        viewModel.closeCorrection()
+        transactions.on(200, newPage)
+        val load = transactions.holdNext()
+        viewModel.filterByMonth(YearMonth.of(2026, 10))
+        assertFalse(write.cancelled)
+        if (answerFirst) {
+            write.release()
+            load.release()
+        } else {
+            load.release()
+            write.release()
+        }
+        assertEquals(UiText(R.string.correction_future_imports), viewModel.message())
+        return viewModel
+    }
+
+    @Test
+    fun aFilterChangeDoesNotCancelTheWriteAndOldRowsStayGone() {
+        val viewModel = changesTheFilterWhileSending(answerFirst = true, newPage = page(listOf(json(5))))
+        assertEquals(listOf(id(5)), viewModel.ids())
+    }
+
+    @Test
+    fun aPageReadBeforeTheWriteAndAnsweredAfterItShowsTheNewCategory() {
+        val viewModel = correctingViewModel()
+        transactions.on(200, shop(1, "health"))
+        val write = transactions.holdNext()
+        viewModel.correct("health")
+        transactions.on(200, page(listOf(shop(1))))
+        val load = transactions.holdNext()
+        viewModel.filterByMonth(YearMonth.of(2026, 10))
+        write.release()
+        load.release()
+        assertEquals(listOf("health"), viewModel.categoryIds())
+    }
+
+    @Test
+    fun aCorrectionAnsweredAfterTheNewListUpdatesOnlyItsRows() {
+        val viewModel = changesTheFilterWhileSending(answerFirst = false, newPage = page(listOf(shop(1), json(5))))
+        assertEquals(listOf("health", "groceries"), viewModel.categoryIds())
+    }
+
+    @Test
+    fun aFailureAfterAFilterChangeIsStillShownAndNoOldRowReturns() {
+        val viewModel = correctingViewModel()
+        transactions.onError(500, "INTERNAL_ERROR")
+        val write = transactions.holdNext()
+        viewModel.correct("health")
+        viewModel.closeCorrection()
+        transactions.on(200, page(listOf(json(5))))
+        viewModel.filterByMonth(YearMonth.of(2026, 10))
+        write.release()
+        assertEquals(UiText(R.string.error_internal), viewModel.message())
+        assertEquals(listOf(id(5)), viewModel.ids())
+    }
+
+    @Test
+    fun aLaterLoadShowsWhatTheServerAnswersAfterAnEarlierCorrection() {
+        val viewModel = correctingViewModel()
+        transactions.on(200, shop(1, "health"))
+        viewModel.correct("health")
+        transactions.on(200, page(listOf(shop(1, "travel"))))
+        viewModel.filterByMonth(YearMonth.of(2026, 10))
+        assertEquals(listOf("travel"), viewModel.categoryIds())
     }
 }

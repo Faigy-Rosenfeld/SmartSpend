@@ -191,4 +191,11 @@
   <string name="transactions_filter_archived">%1$s (בארכיון)</string>
   <string name="transaction_row_description">תאריך %1$s, %2$s, סכום %3$s, קטגוריה %4$s</string>
   <string name="transaction_foreign_description">%1$s, סכום במטבע המקור %2$s</string>
+  <!-- Category correction (S1-20 PR C); Hebrew only until S1-26 -->
+  <string name="correction_title">שינוי קטגוריה</string>
+  <string name="correction_choose_title">בחרו קטגוריה חדשה</string>
+  <string name="correction_future_imports">בייבואים הבאים, עסקאות מבית העסק הזה יקבלו את הקטגוריה שבחרת.</string>
+  <string name="correction_rule_removed">הקטגוריה השמורה לבית העסק הזה הוסרה.</string>
+  <string name="error_category_archived">הקטגוריה הזאת בארכיון. בחרו קטגוריה אחרת</string>
+  <string name="error_transaction_not_found">העסקה הזאת כבר לא קיימת</string>
 </resources>

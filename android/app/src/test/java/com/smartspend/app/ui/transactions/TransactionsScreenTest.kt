@@ -8,9 +8,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -25,13 +34,28 @@ import com.smartspend.app.MainActivity
 import com.smartspend.app.R
 import com.smartspend.app.api.model.Transaction
 import com.smartspend.app.categories.CategoriesFixtures
+import com.smartspend.app.categories.CategoriesRepositoryImpl
+import com.smartspend.app.dashboard.DashboardFixtures
+import com.smartspend.app.dashboard.DashboardRepositoryImpl
+import com.smartspend.app.dashboard.FakeCategoriesApi
+import com.smartspend.app.dashboard.FakeDashboardApi
+import com.smartspend.app.transactions.FakeTransactionsApi
 import com.smartspend.app.transactions.TransactionsFilter
 import com.smartspend.app.transactions.TransactionsFixtures.json
+import com.smartspend.app.transactions.TransactionsFixtures.page
 import com.smartspend.app.transactions.TransactionsFixtures.transaction
+import com.smartspend.app.transactions.TransactionsModule
+import com.smartspend.app.transactions.TransactionsRepository
 import com.smartspend.app.ui.auth.UiText
+import com.smartspend.app.ui.categories.CategoryNames
 import com.smartspend.app.ui.dashboard.hebrewLabel
 import com.smartspend.app.ui.theme.SmartSpendTheme
 import java.time.YearMonth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -42,6 +66,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Hebrew RTL Compose tests of the transactions list (AC-08.6, .17, .32, .33, .34). */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class TransactionsScreenTest {
     private companion object {
@@ -57,6 +82,13 @@ class TransactionsScreenTest {
     private val pickedMonths = mutableListOf<YearMonth?>()
     private val pickedCategories = mutableListOf<String?>()
 
+    private var correction by mutableStateOf(CorrectionState())
+    private val opened = mutableListOf<Transaction>()
+    private val chosen = mutableListOf<String>()
+    private var closed = 0
+    private var dismissed = 0
+    private var left = 0
+
     private fun string(id: Int, vararg args: Any) = composeRule.activity.getString(id, *args)
 
     private fun show(initial: TransactionsState) {
@@ -65,10 +97,12 @@ class TransactionsScreenTest {
             SmartSpendTheme {
                 TransactionsContent(
                     state,
+                    correction,
+                    CorrectionActions({ opened += it }, { chosen += it }, { closed++ }, { dismissed++ }),
                     onLoadMore = { loads++ },
                     onMonth = { pickedMonths += it },
                     onCategory = { pickedCategories += it },
-                    onBack = {},
+                    onBack = { left++ },
                 )
             }
         }
@@ -317,5 +351,112 @@ class TransactionsScreenTest {
     fun aChosenMonthOutsideTheOptionsStaysOnItsButton() {
         show(filterable.copy(filter = TransactionsFilter(month = YearMonth.of(1999, 12))))
         monthButton(YearMonth.of(1999, 12).hebrewLabel()).assertIsDisplayed()
+    }
+
+    private val groceriesRow get() = row(-100, string(R.string.category_groceries), "Synthetic shop 1")
+
+    @Test
+    fun aRowOpensItsCorrectionAndTalkBackNamesTheAction() {
+        show(loaded(json(1)))
+        val node = node(groceriesRow).assertHasClickAction()
+        assertEquals(
+            string(R.string.correction_title),
+            node.fetchSemanticsNode().config[SemanticsActions.OnClick].label,
+        )
+        node.performClick()
+        assertEquals(listOf(state.items.single()), opened)
+    }
+
+    private fun showCorrection(categoryId: String = "groceries", sending: Boolean = false) {
+        correction = CorrectionState(transaction(json(1, categoryId = categoryId)), sending)
+        show(loaded(json(1, categoryId = categoryId)))
+    }
+
+    private fun option(name: String) = node(name).performScrollTo()
+
+    @Test
+    fun thePickerOffersEverySystemAndActiveCustomCategoryAndNoArchivedOne() {
+        showCorrection()
+        val offered = CategoriesFixtures.SYSTEM_COLORS.keys.filter { it != "groceries" }
+            .map { string(CategoryNames.SYSTEM_NAMES.getValue(it)) } +
+            listOf("Synthetic pets", "חיות מחמד סינתטי")
+        offered.forEach { option(it).assertIsDisplayed().assertIsEnabled().assertIsNotSelected() }
+        option(string(R.string.category_option_selected, string(R.string.category_groceries))).assertIsSelected()
+        composeRule.onAllNodesWithContentDescription("Synthetic old gigs", substring = true).assertCountEquals(0)
+        composeRule.onAllNodes(isSelectable()).assertCountEquals(offered.size + 1)
+    }
+
+    @Test
+    fun aChoiceIsReportedWithItsCategoryId() {
+        showCorrection()
+        option(string(R.string.category_uncategorized)).performClick()
+        option("Synthetic pets").performClick()
+        assertEquals(listOf("uncategorized", CategoriesFixtures.ACTIVE_ID), chosen)
+    }
+
+    @Test
+    fun theCorrectionShowsTheTransactionWithNothingElseToEditAndNoUndo() {
+        showCorrection(CategoriesFixtures.ARCHIVED_ID)
+        node(row(-100, "Synthetic old gigs", "Synthetic shop 1")).assertIsDisplayed().assertHasNoClickAction()
+        node(string(R.string.correction_title)).assertIsDisplayed()
+        node(string(R.string.correction_choose_title)).assertIsDisplayed()
+        composeRule.onAllNodes(hasSetTextAction()).assertCountEquals(0)
+        composeRule.onAllNodes(hasClickAction() and !isSelectable()).assertCountEquals(1)
+    }
+
+    @Test
+    fun whileACorrectionIsSentTheChoicesAreDisabledAndItIsAnnounced() {
+        showCorrection(sending = true)
+        node(string(R.string.loading_description)).assertIsDisplayed()
+        option("Synthetic pets").assertIsNotEnabled()
+    }
+
+    @Test
+    fun theBackArrowAndSystemBackCloseTheCorrectionAndNotTheScreen() {
+        showCorrection()
+        node(string(R.string.back_button)).performClick()
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        assertEquals(2, closed)
+        assertEquals(0, left)
+    }
+
+    @Test
+    fun theOutcomeIsShownInADialogOnTheListToo() {
+        correction = CorrectionState(message = UiText(R.string.correction_future_imports))
+        show(loaded(json(1)))
+        node("בייבואים הבאים, עסקאות מבית העסק הזה יקבלו את הקטגוריה שבחרת.").assertIsDisplayed()
+        node(string(R.string.category_dialog_close)).performClick()
+        assertEquals(1, dismissed)
+    }
+
+    @Test
+    fun choosingACategoryUpdatesTheRowOnReturnWithoutLoadingTheListAgain() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        try {
+            val transactions = FakeTransactionsApi()
+            val categories = FakeCategoriesApi()
+            categories.on(200, CategoriesFixtures.FULL)
+            transactions.on(200, page(listOf(json(1))))
+            val viewModel = TransactionsViewModel(
+                TransactionsRepository(transactions),
+                CategoriesRepositoryImpl(categories),
+                DashboardRepositoryImpl(
+                    FakeDashboardApi().apply { on(200, DashboardFixtures.DASHBOARD) },
+                    categories,
+                ),
+                TransactionsModule.clock(),
+            )
+            composeRule.activity.setContent { SmartSpendTheme { TransactionsScreen(onBack = {}, viewModel) } }
+            node(groceriesRow).performClick()
+            transactions.on(200, json(1, categoryId = "health"))
+            option(string(R.string.category_health)).performClick()
+            node(string(R.string.correction_future_imports)).assertIsDisplayed()
+            node(string(R.string.category_dialog_close)).performClick()
+            node(string(R.string.back_button)).performClick()
+            node(row(-100, string(R.string.category_health), "Synthetic shop 1")).assertIsDisplayed()
+            assertEquals(1, transactions.requests.size)
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 }

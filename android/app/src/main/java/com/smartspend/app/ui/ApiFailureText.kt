@@ -24,5 +24,7 @@ private fun codeMessage(code: ErrorCode?): Int = when (code) {
     ErrorCode.SERVICE_UNAVAILABLE -> R.string.error_service_unavailable
     ErrorCode.APP_UPDATE_REQUIRED -> R.string.error_app_update_required
     ErrorCode.CATEGORY_NOT_FOUND -> R.string.category_error_not_found
+    ErrorCode.CATEGORY_ARCHIVED -> R.string.error_category_archived
+    ErrorCode.TRANSACTION_NOT_FOUND -> R.string.error_transaction_not_found
     else -> R.string.error_generic
 }

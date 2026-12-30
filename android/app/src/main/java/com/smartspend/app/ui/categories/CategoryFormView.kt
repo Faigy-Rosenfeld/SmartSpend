@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -69,7 +68,9 @@ internal fun CategoryFormCard(form: CategoryForm, actions: CategoryFormActions, 
                 keyboardType = KeyboardType.Text,
             )
             SectionTitle(R.string.category_form_type_title)
-            FORM_TYPES.forEach { TypeOption(it, it == form.type, !form.pending) { actions.onType(it) } }
+            FORM_TYPES.forEach {
+                RadioOption(stringResource(it.label()), it == form.type, !form.pending, { actions.onType(it) })
+            }
             SectionTitle(R.string.category_form_color_title)
             CATEGORY_COLORS.keys.chunked(COLORS_PER_ROW).forEach { rowColors ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -94,8 +95,13 @@ internal fun CategoryFormCard(form: CategoryForm, actions: CategoryFormActions, 
 }
 
 @Composable
-private fun TypeOption(type: CategoryType, selected: Boolean, enabled: Boolean, onSelect: () -> Unit) {
-    val label = stringResource(type.label())
+internal fun RadioOption(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onSelect: () -> Unit,
+    mark: @Composable () -> Unit = {},
+) {
     val description = if (selected) stringResource(R.string.category_option_selected, label) else label
     Row(
         modifier = Modifier.heightIn(min = 48.dp).selectable(
@@ -104,10 +110,12 @@ private fun TypeOption(type: CategoryType, selected: Boolean, enabled: Boolean, 
             role = Role.RadioButton,
             onClick = onSelect,
         ).described(description),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null, enabled = enabled)
-        Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 8.dp))
+        mark()
+        Text(text = label, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
