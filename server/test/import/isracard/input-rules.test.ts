@@ -147,6 +147,23 @@ describe("rule 3: a complete directory and headers that agree", () => {
   });
 });
 
+// SheetJS reads a ZIP64 value even when the field is too short for it, missing bytes as zero.
+describe("rule 3: a short ZIP64 extra field is read as SheetJS reads it", () => {
+  /** A ZIP64 extra field holding only these bytes. */
+  const short = (...bytes: number[]): Buffer => Buffer.from([1, 0, bytes.length, 0, ...bytes]);
+  const unpacked = short(7, 0, 0, 0);
+  const compressed = short(0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0);
+
+  it.each<[string, Partial<ZipEntry>]>([
+    ["4 bytes in the central header only", { centralExtra: unpacked }],
+    ["4 bytes in the local header only", { localExtra: unpacked }],
+    ["a short second value in the central header only", { centralExtra: compressed }],
+    ["a short second value in the local header only", { localExtra: compressed }],
+  ])("rejects %s", (_case, change) => {
+    expect(rejection(buildZip(changed(change)))).toBe("IMPORT_FILE_UNREADABLE");
+  });
+});
+
 describe("rule 4: no two entries with the same normalized name", () => {
   it.each([
     "[Content_Types].xml",

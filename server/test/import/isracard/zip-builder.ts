@@ -33,6 +33,9 @@ export interface ZipEntry {
   localSizes?: Sizes;
   centralSizes?: Sizes;
   badSignature?: "local" | "central";
+  /** Raw extra-field bytes, used when `zip64` is not set. */
+  localExtra?: Buffer;
+  centralExtra?: Buffer;
 }
 
 export interface ZipCounts {
@@ -69,8 +72,12 @@ export function buildZip(entries: ZipEntry[], counts: ZipCounts = {}): Buffer {
     const localName = Buffer.from(entry.name, "latin1");
     const centralName = Buffer.from(entry.centralName ?? entry.name, "latin1");
     const wide = entry.zip64 === true;
-    const localExtra = wide ? zip64Extra(inLocal.usz, inLocal.csz) : Buffer.alloc(0);
-    const centralExtra = wide ? zip64Extra(inCentral.usz, inCentral.csz) : Buffer.alloc(0);
+    const localExtra = wide
+      ? zip64Extra(inLocal.usz, inLocal.csz)
+      : (entry.localExtra ?? Buffer.alloc(0));
+    const centralExtra = wide
+      ? zip64Extra(inCentral.usz, inCentral.csz)
+      : (entry.centralExtra ?? Buffer.alloc(0));
 
     const head = Buffer.alloc(30);
     head.writeUInt32LE(entry.badSignature === "local" ? 0 : 0x04034b50, 0);
