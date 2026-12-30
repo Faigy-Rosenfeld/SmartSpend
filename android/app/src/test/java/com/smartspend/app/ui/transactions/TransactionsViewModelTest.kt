@@ -225,6 +225,18 @@ class TransactionsViewModelTest {
     }
 
     @Test
+    fun aFilterChangeAfterAnOfflineOpenCompletesTheMonthMenu() {
+        val viewModel = offlineViewModel()
+        reconnectTheList()
+        dashboard.on(200, DashboardFixtures.DASHBOARD)
+        viewModel.filterByCategory("groceries")
+        assertEquals(months("2026-11", "2026-10", "2026-09"), viewModel.state.value.months)
+        transactions.on(200, page(listOf(json(2))))
+        viewModel.filterByCategory(null)
+        assertEquals(2, dashboard.calls)
+    }
+
+    @Test
     fun aFirstMonthLoadThatFailsAgainOnRetryStillShowsTheList() {
         val viewModel = offlineViewModel()
         reconnectTheList()

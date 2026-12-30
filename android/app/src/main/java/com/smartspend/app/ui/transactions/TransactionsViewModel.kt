@@ -41,7 +41,7 @@ data class TransactionsState(
 /**
  * The user's transactions in the API's order, one page at a time. The first load also needs the categories, because a
  * row cannot be drawn without its category name and color. The month choices load on their own, so their failure never
- * blocks the list (AC-08.35). A retry of the list also loads them again if they never arrived.
+ * blocks the list (AC-08.35). A retry or a filter change also loads them again if they never arrived.
  */
 @HiltViewModel
 class TransactionsViewModel @Inject constructor(
@@ -103,6 +103,7 @@ class TransactionsViewModel @Inject constructor(
         if (filter == current.filter) return
         pageLoad?.cancel()
         _state.value = TransactionsState(categories = current.categories, filter = filter, months = current.months)
+        loadMonths()
         loadMore()
     }
 
