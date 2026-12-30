@@ -194,7 +194,7 @@
   <!-- Category correction (S1-20 PR C); Hebrew only until S1-26 -->
   <string name="correction_title">שינוי קטגוריה</string>
   <string name="correction_choose_title">בחרו קטגוריה חדשה</string>
-  <string name="correction_future_imports">בייבואים הבאים, עסקאות מבית העסק הזה יקבלו את הקטגוריה שבחרת.</string>
+  <string name="correction_future_imports">בייבואים הבאים, עסקאות מבית העסק הזה יקבלו את הקטגוריה שבחרתם.</string>
   <string name="correction_rule_removed">הקטגוריה השמורה לבית העסק הזה הוסרה.</string>
   <string name="error_category_archived">הקטגוריה הזאת בארכיון. בחרו קטגוריה אחרת</string>
   <string name="error_transaction_not_found">העסקה הזאת כבר לא קיימת</string>

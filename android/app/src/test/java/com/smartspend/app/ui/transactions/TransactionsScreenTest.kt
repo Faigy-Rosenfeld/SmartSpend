@@ -424,7 +424,7 @@ class TransactionsScreenTest {
     fun theOutcomeIsShownInADialogOnTheListToo() {
         correction = CorrectionState(message = UiText(R.string.correction_future_imports))
         show(loaded(json(1)))
-        node("בייבואים הבאים, עסקאות מבית העסק הזה יקבלו את הקטגוריה שבחרת.").assertIsDisplayed()
+        node("בייבואים הבאים, עסקאות מבית העסק הזה יקבלו את הקטגוריה שבחרתם.").assertIsDisplayed()
         node(string(R.string.category_dialog_close)).performClick()
         assertEquals(1, dismissed)
     }
