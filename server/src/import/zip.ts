@@ -40,8 +40,11 @@ function sizes(compressed: number, unpacked: number, extra: Buffer): [number, nu
   for (let p = 0; p + 4 <= extra.length; p += 4 + extra.readUInt16LE(p + 2)) {
     if (extra.readUInt16LE(p) === 0x0001) zip64 = extra.subarray(p + 4);
   }
+  // A short field still counts: SheetJS reads the missing bytes as zero.
   const value = (at: number): number =>
-    zip64 !== undefined && at + 8 <= zip64.length ? Number(zip64.readBigUInt64LE(at)) : 0;
+    zip64 === undefined
+      ? 0
+      : Number(Buffer.concat([zip64.subarray(at, at + 8)], 8).readBigUInt64LE(0));
   return [value(8) || compressed, value(0) || unpacked];
 }
 
