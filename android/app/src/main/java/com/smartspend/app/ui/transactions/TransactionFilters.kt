@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.smartspend.app.R
@@ -30,23 +31,29 @@ internal fun TransactionFilters(
     onCategory: (String?) -> Unit,
 ) {
     val allMonths = stringResource(R.string.transactions_all_months)
-    val months = listOf(null to allMonths) + state.months.map { it to it.hebrewLabel() }
     val allCategories = stringResource(R.string.transactions_all_categories)
-    val categories = listOf(null to allCategories) + state.categories.map {
-        val name = names.label(it.id)
-        it.id to if (it.archived) stringResource(R.string.transactions_filter_archived, name) else name
+    val archived = state.categories.filter { it.archived }.map { it.id }.toSet()
+    val resources = LocalResources.current
+    val categoryName = { id: String? ->
+        when (id) {
+            null -> allCategories
+            in archived -> resources.getString(R.string.transactions_filter_archived, names.label(id))
+            else -> names.label(id)
+        }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         FilterMenu(
             label = R.string.transactions_month_filter,
-            options = months,
+            options = listOf(null) + state.months,
+            name = { it?.hebrewLabel() ?: allMonths },
             selected = state.filter.month,
             onSelect = onMonth,
             modifier = Modifier.weight(1f),
         )
         FilterMenu(
             label = R.string.transactions_category_filter,
-            options = categories,
+            options = listOf(null) + state.categories.map { it.id },
+            name = categoryName,
             selected = state.filter.categoryId,
             onSelect = onCategory,
             modifier = Modifier.weight(1f),
@@ -57,21 +64,22 @@ internal fun TransactionFilters(
 @Composable
 private fun <T> FilterMenu(
     label: Int,
-    options: List<Pair<T, String>>,
+    options: List<T>,
+    name: (T) -> String,
     selected: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
-    val current = options.firstOrNull { it.first == selected } ?: options.first()
     Box(modifier) {
-        SecondaryButton(stringResource(label, current.second), onClick = { open = true })
+        SecondaryButton(stringResource(label, name(selected)), onClick = { open = true })
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { (value, name) ->
+            options.forEach { value ->
+                val text = name(value)
                 val description =
-                    if (value == selected) stringResource(R.string.category_option_selected, name) else name
+                    if (value == selected) stringResource(R.string.category_option_selected, text) else text
                 DropdownMenuItem(
-                    text = { Text(name) },
+                    text = { Text(text) },
                     onClick = {
                         open = false
                         onSelect(value)
