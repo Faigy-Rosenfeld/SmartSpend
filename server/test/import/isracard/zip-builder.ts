@@ -21,6 +21,8 @@ export interface ZipEntry {
   name: string;
   data?: Buffer | string;
   method?: number;
+  /** Written as the entry's bytes instead of `data` compressed; the declared size stays that of `data`. */
+  compressed?: Buffer;
   /** Writes sizes after the data, and zeros in the local header. */
   descriptor?: boolean;
   /** Puts the sizes in ZIP64 extra fields. */
@@ -61,7 +63,7 @@ export function buildZip(entries: ZipEntry[], counts: ZipCounts = {}): Buffer {
   for (const entry of entries) {
     const raw = Buffer.from(entry.data ?? "");
     const method = entry.method ?? 8;
-    const data = method === 8 ? deflateRawSync(raw) : raw;
+    const data = entry.compressed ?? (method === 8 ? deflateRawSync(raw) : raw);
     const descriptorFlag = entry.descriptor === true ? 8 : 0;
     const real = { csz: data.length, usz: raw.length };
     const inLocal = {
@@ -130,7 +132,11 @@ export function buildZip(entries: ZipEntry[], counts: ZipCounts = {}): Buffer {
 
 /** The entries of a small, valid, synthetic Isracard export. */
 export function exportEntries(): ZipEntry[] {
-  const file = workbookBuffer({ rows: [tx("02.01.00", "חנות", 5)], total: 5 });
+  return entriesOf(workbookBuffer({ rows: [tx("02.01.00", "חנות", 5)], total: 5 }));
+}
+
+/** The entries of a synthetic workbook, to be packed again. */
+export function entriesOf(file: Buffer): (ZipEntry & { data: Buffer })[] {
   // The package types its ZIP reader as `any`.
   const cfb = (XLSX.CFB as CfbReader).read(file, { type: "buffer" });
   return cfb.FullPaths.flatMap((path, i) => {
