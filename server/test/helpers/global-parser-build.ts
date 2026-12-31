@@ -1,6 +1,7 @@
 // Builds the server once before the tests, so that the parser process has its JavaScript entry:
 // it cannot run from the TypeScript sources. Always a fresh build, in a git-ignored folder of its own
 // (never dist), inside server/ so that node_modules and "type": "module" apply.
+// One test run at a time per worktree: each run removes and rebuilds that folder.
 
 import { execFileSync } from "node:child_process";
 import { rmSync } from "node:fs";

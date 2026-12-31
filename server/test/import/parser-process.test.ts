@@ -3,15 +3,15 @@
 
 import { execFile, fork, type ChildProcess } from "node:child_process";
 import { EventEmitter } from "node:events";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { describe, expect, it, vi } from "vitest";
 import { ImportFileError } from "../../src/import/adapter.js";
 import { createProcessParser, type ProcessParserOptions } from "../../src/import/parser-process.js";
-import { isAlive, useEntries } from "../helpers/parser-entries.js";
+import { isAlive, NO_DUMP, useEntries } from "../helpers/parser-entries.js";
 import { builtFile } from "../helpers/parser.js";
-import { expectedOf, fixtureBytes, tx } from "./isracard/helpers.js";
+import { expectedOf, fixtureBytes, tx, workbookBuffer } from "./isracard/helpers.js";
 import { file22 } from "./parser-files.js";
 
 vi.mock("node:child_process", async (importOriginal) => {
@@ -111,9 +111,8 @@ describe("how a parser process ends", () => {
 
   it("out of memory: the file could not be read, before the time limit", async () => {
     const started = Date.now();
-    await unreadable(taking("const kept = []; for (;;) kept.push(new Array(100000).fill(0.5));"), {
-      timeLimitMs: 25_000,
-    });
+    const fill = "const kept = []; for (;;) kept.push(new Array(100000).fill(0.5));";
+    await unreadable(NO_DUMP + taking(fill), { timeLimitMs: 25_000 });
     expect(Date.now() - started).toBeLessThan(25_000);
   }, 40_000);
 
@@ -156,6 +155,124 @@ describe("how a parser process ends", () => {
 
     expect((error as ImportFileError).code).toBe("IMPORT_TOO_MANY_ROWS");
     expect(isAlive(pid)).toBe(false);
+  }, 30_000);
+});
+
+const { fork: realFork } =
+  await vi.importActual<typeof import("node:child_process")>("node:child_process");
+
+/**
+ * The next parser process refuses its first `refusals` kills, as Node.js reports it: "error" from
+ * inside kill(). `kills` counts every call.
+ */
+function refusingKills(refusals: number) {
+  const seen: { child?: ChildProcess; kills: number } = { kills: 0 };
+  vi.mocked(fork).mockImplementationOnce((...args: unknown[]) => {
+    const child = (realFork as (...a: unknown[]) => ChildProcess)(...args);
+    const kill = child.kill.bind(child);
+    child.kill = (signal) => {
+      seen.kills += 1;
+      if (seen.kills > refusals) return kill(signal);
+      child.emit("error", new Error("synthetic refusal"));
+      return false;
+    };
+    seen.child = child;
+    return child;
+  });
+  return seen;
+}
+
+describe("a kill that the system refuses", () => {
+  const answering = 'process.send({ type: "rejected", code: "IMPORT_TOO_MANY_ROWS" });';
+
+  it("is not repeated from its own error: the parse ends when the process does", async () => {
+    const seen = refusingKills(Number.POSITIVE_INFINITY);
+
+    const { error, pid } = await outcomeOf(
+      taking(`${answering} setTimeout(() => process.exit(0), 500);`),
+    );
+
+    expect((error as ImportFileError).code).toBe("IMPORT_TOO_MANY_ROWS");
+    expect(seen.kills).toBe(1);
+    expect(isAlive(pid)).toBe(false);
+  }, 30_000);
+
+  it.each([
+    ["after the answer", `${answering} ${stays}`, "IMPORT_TOO_MANY_ROWS"],
+    ["at the time limit", stays, "IMPORT_FILE_UNREADABLE"],
+  ])(
+    "once, %s: a later one ends the process",
+    async (_when, onFile, code) => {
+      const seen = refusingKills(1);
+
+      const { error, pid } = await outcomeOf(taking(onFile), { timeLimitMs: 3_000 });
+
+      expect((error as ImportFileError).code).toBe(code);
+      expect(seen.kills).toBe(2);
+      expect(isAlive(pid)).toBe(false);
+    },
+    30_000,
+  );
+});
+
+describe("another error of a running parser process", () => {
+  it("ends it at once, with one kill", async () => {
+    const entry = entries.entry(taking(`record({ event: "sent", type: "has-file" }); ${stays}`));
+    const seen = refusingKills(0);
+    const parser = createProcessParser({ entry: entry.url, timeLimitMs: 25_000 });
+    const outcome = failureOf(parser.parse(file));
+    await vi.waitFor(() => expect(entry.records()).toHaveLength(2), 10_000);
+
+    seen.child?.emit("error", new Error("synthetic"));
+
+    expect(((await outcome) as ImportFileError).code).toBe("IMPORT_FILE_UNREADABLE");
+    expect(seen.kills).toBe(1);
+    expect(isAlive(entry.started()[0]?.pid ?? 0)).toBe(false);
+  }, 20_000);
+});
+
+describe.runIf(process.platform === "linux")("the real parser process on Linux", () => {
+  const filterOf = (pid: number | "self"): string =>
+    readFileSync(`/proc/${pid}/coredump_filter`, "utf8").trim();
+
+  it("has no memory contents written to disk", async () => {
+    const child = realFork(fileURLToPath(REAL), [], {
+      env: {},
+      execArgv: [],
+      stdio: ["ignore", "ignore", "ignore", "ipc"],
+    });
+    try {
+      // "ready" is its first message.
+      await new Promise((resolve) => child.once("message", resolve));
+
+      expect(Number.parseInt(filterOf(child.pid ?? 0), 16)).toBe(0);
+      // Without this, a system where every filter is empty would pass.
+      expect(Number.parseInt(filterOf("self"), 16)).not.toBe(0);
+    } finally {
+      child.kill("SIGKILL");
+    }
+  }, 30_000);
+
+  it("goes on with a parse after SIGTERM", async () => {
+    let signalled = false;
+    vi.mocked(fork).mockImplementationOnce((...args: unknown[]) => {
+      const child = (realFork as (...a: unknown[]) => ChildProcess)(...args);
+      // Added after the parser's own listener, so the file has just been sent.
+      process.nextTick(() =>
+        child.once("message", () => {
+          signalled = child.kill("SIGTERM");
+        }),
+      );
+      return child;
+    });
+    const rows = Array.from({ length: 9_000 }, (_, n) =>
+      tx("02.01.00", "name", 5, { voucher: `${n}` }),
+    );
+
+    const result = await createProcessParser({ entry: REAL }).parse(workbookBuffer({ rows }));
+
+    expect(signalled).toBe(true);
+    expect(result.rows).toHaveLength(9_000);
   }, 30_000);
 });
 

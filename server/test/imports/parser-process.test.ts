@@ -2,10 +2,12 @@
 // part of 16, no rows sent in 22, a process that cannot start and the server's shutdown.
 // Every file is synthetic and built here (ADR-0003).
 
+import { Writable } from "node:stream";
 import { MongoClient } from "mongodb";
 import { describe, expect, inject, it, vi } from "vitest";
 import { validatesAgainst } from "../helpers/contract.js";
 import { isAlive, useEntries, type Recorded } from "../helpers/parser-entries.js";
+import { builtFile } from "../helpers/parser.js";
 import { tx, workbookBuffer, zip } from "../import/isracard/helpers.js";
 import { file14, file15, file21, file22 } from "../import/parser-files.js";
 import { useImportsApp, type ImportsHarness, type Reply } from "./helpers.js";
@@ -76,6 +78,10 @@ describe("a file the parser process cannot finish", () => {
 
     expect(Date.now() - started).toBeLessThan(20_000);
     expect(pidsOf(app.recorded.records()).filter(isAlive)).toEqual([]);
+    // It gave no answer of its own: the time limit ended it.
+    expect(app.recorded.records().filter((r) => r.event === "sent")).toMatchObject([
+      { type: "ready" },
+    ]);
     await expectNothingStored(app);
   }, 60_000);
 });
@@ -125,6 +131,38 @@ describe("a parser process that cannot start", () => {
 
     await expectNothingStored(app);
   });
+});
+
+describe("a fault of ours in the parser process", () => {
+  it("gives 500, and only the error's class name is sent and logged", async () => {
+    const parserModule = builtFile("import/templates/isracard/index.js").href;
+    const faulty = entries.recordedParser(`
+      const { isracardAdapter } = await import(${JSON.stringify(parserModule)});
+      class InventedFault extends Error {}
+      isracardAdapter.parse = () => {
+        throw new InventedFault("INVENTED_CONTENT");
+      };
+    `);
+    let log = "";
+    const logStream = new Writable({
+      write(chunk, _encoding, done) {
+        log += String(chunk);
+        done();
+      },
+    });
+    const app = await setup({ parserEntry: faulty.url, logLevel: "error", logStream });
+    const sourceId = await app.createSource(app.first);
+
+    expectError(await app.upload(app.first, sourceId, fileNamed("faulty")), 500, "INTERNAL_ERROR");
+
+    expect(faulty.records().filter((r) => r.event === "sent")).toMatchObject([
+      { type: "ready" },
+      { type: "failed", keys: ["type", "errorClass"] },
+    ]);
+    expect(log).toContain('"errorClass":"InventedFault"');
+    expect(log).not.toContain("INVENTED_CONTENT");
+    await expectNothingStored(app);
+  }, 30_000);
 });
 
 describe("the server's shutdown with uploads in flight", () => {

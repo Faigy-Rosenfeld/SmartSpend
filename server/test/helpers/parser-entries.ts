@@ -17,6 +17,15 @@ export const isAlive = (pid: number): boolean => {
   }
 };
 
+/** For a stand-in that runs out of memory without loading the real entry, which does this itself. */
+export const NO_DUMP = `
+  if (process.platform === "linux") {
+    try {
+      writeFileSync("/proc/self/coredump_filter", "0");
+    } catch {}
+  }
+`;
+
 export interface Recorded {
   event: "start" | "sent";
   pid: number;
@@ -51,7 +60,7 @@ export function useEntries() {
             .map((line) => JSON.parse(line) as Recorded)
         : [];
     const source = `
-      import { appendFileSync, existsSync, readFileSync } from "node:fs";
+      import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
       const log = ${JSON.stringify(log)};
       const record = (value) =>
         appendFileSync(log, JSON.stringify({ pid: process.pid, ...value }) + "\\n");
@@ -70,9 +79,13 @@ export function useEntries() {
     return { url, records, started };
   };
 
-  /** The real parser process of the fresh build, with every message it sends recorded. */
-  const recordedParser = () =>
+  /**
+   * The real parser process of the fresh build, with every message it sends recorded. `before` runs
+   * in that process before the real entry is loaded.
+   */
+  const recordedParser = (before = "") =>
     entry(`
+      ${before}
       const send = process.send.bind(process);
       process.send = (message, ...rest) => {
         const keys = Object.keys(message.result ?? message);
