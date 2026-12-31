@@ -169,6 +169,27 @@ class DashboardMapperTest {
     }
 
     @Test
+    fun aZeroRowIsListedButNotDrawnAndTheHighestColumnIsAmongTheDrawnOnes() {
+        val month = ApiJson.decodeFromString<Dashboard>(DashboardFixtures.DASHBOARD).current
+            .copy(spendingByCategory = listOf(amount("shopping", -900), amount("health", 0), amount("fees", -100)))
+
+        val figures = month.toFigures(names)
+
+        assertEquals(listOf("shopping", "fees", "health"), figures.spending.map { it.categoryId })
+        assertEquals(listOf("shopping", "fees"), figures.chartRows.map { it.categoryId })
+        // With the zero row still in the list it would be the highest value and take the highlight.
+        assertEquals(1, highestColumnIndex(figures.chartRows))
+    }
+
+    @Test
+    fun theTransfersTotalKeepsItsSign() {
+        val month = ApiJson.decodeFromString<Dashboard>(DashboardFixtures.DASHBOARD).current
+
+        assertEquals(formatIls(0), month.toFigures(names).transfers)
+        assertEquals(formatIls(-30_000), month.copy(transfersTotalMinor = -30_000).toFigures(names).transfers)
+    }
+
+    @Test
     fun theApiRatioIsASignedWholePercentAndNullStaysNotAvailable() {
         assertEquals("\u200E+50%", percentText(0.5))
         assertEquals("\u200E-20%", percentText(-0.2))

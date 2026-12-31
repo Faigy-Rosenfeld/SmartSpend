@@ -42,9 +42,15 @@ class DashboardViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun month(month: String, first: String? = "2026-09", spending: String = "[]", total: Long = 0) = """
+    private fun month(
+        month: String,
+        first: String? = "2026-09",
+        spending: String = "[]",
+        total: Long = 0,
+        transfers: Long = 0,
+    ) = """
         {"current": {"month": "$month", "currency": "ILS", "totalIncomeMinor": 0, "totalExpensesMinor": $total,
-          "netCashFlowMinor": ${-total}, "transfersTotalMinor": 0,
+          "netCashFlowMinor": ${-total}, "transfersTotalMinor": $transfers,
           "spendingByCategory": $spending, "incomeByCategory": []},
          "previous": {"month": "2026-01", "currency": "ILS", "totalIncomeMinor": 0, "totalExpensesMinor": 0,
           "netCashFlowMinor": 0, "transfersTotalMinor": 0, "spendingByCategory": [], "incomeByCategory": []},
@@ -102,6 +108,15 @@ class DashboardViewModelTest {
         assertEquals(YearMonth.of(2026, 12), empty.nav.month)
         assertTrue(empty.nav.canPrevious)
         assertFalse(empty.nav.canNext)
+    }
+
+    @Test
+    fun aMonthWithOnlyTransfersIsContentNotEmpty() {
+        dashboardApi.on(200, month("2026-11", transfers = -30_000))
+        categoriesApi.on(200, DashboardFixtures.CATEGORIES)
+        val content = DashboardViewModel(repository).content()
+        assertEquals(-30_000L, content.month.transfersTotalMinor)
+        assertTrue(content.month.spendingByCategory.isEmpty())
     }
 
     @Test

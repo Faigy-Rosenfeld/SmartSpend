@@ -37,6 +37,7 @@ import com.smartspend.app.ui.auth.MessageText
 import com.smartspend.app.ui.categories.CategoryNames
 import com.smartspend.app.ui.imports.DescribedText
 import com.smartspend.app.ui.imports.described
+import com.smartspend.app.ui.imports.formatIls
 import com.smartspend.app.ui.theme.AppTheme
 
 @Composable
@@ -85,6 +86,8 @@ private fun DashboardBody(state: DashboardState, onPrevious: () -> Unit, onNext:
             is DashboardState.Empty -> {
                 MonthHeader(state.nav, onPrevious, onNext)
                 DescribedText(stringResource(R.string.dashboard_empty))
+                // An empty month has no transfers, and the line is still shown (AC-04.24).
+                TransfersCard(formatIls(0))
             }
             is DashboardState.Content -> {
                 MonthHeader(state.nav, onPrevious, onNext)
@@ -130,9 +133,10 @@ private fun MonthBody(state: DashboardState.Content) {
     }
     val credit = stringResource(R.string.dashboard_credit)
     Totals(figures, credit)
-    if (figures.spending.isNotEmpty()) {
+    val chartRows = figures.chartRows
+    if (chartRows.isNotEmpty()) {
         AppCard {
-            CategoryChart(figures.spending, stringResource(R.string.dashboard_chart_description), credit)
+            CategoryChart(chartRows, stringResource(R.string.dashboard_chart_description), credit)
         }
     }
     CategorySection(R.string.dashboard_spending_title, figures.spending, credit)
@@ -155,6 +159,17 @@ private fun Totals(figures: MonthFigures, credit: String) {
     SideBySideOrStacked(gap = 12.dp) {
         TotalCard(R.string.dashboard_total_income, figures.totalIncome)
         TotalCard(R.string.dashboard_net_cash_flow, figures.netCashFlow)
+    }
+    TransfersCard(figures.transfers)
+}
+
+/** Its own line, apart from the three totals; the contract has no previous value or percentage for it. */
+@Composable
+private fun TransfersCard(value: String) {
+    val name = stringResource(R.string.dashboard_transfers)
+    AppCard(modifier = Modifier.described("$name: $value")) {
+        Text(name, style = MaterialTheme.typography.titleMedium)
+        Text(value, style = MaterialTheme.typography.titleLarge)
     }
 }
 
