@@ -11,6 +11,7 @@ import {
   type ImportRow,
   type ParseResult,
 } from "./adapter.js";
+import { answerWithinLimit } from "./answer-limit.js";
 import { decodeCursor, encodeCursor } from "./cursor.js";
 import { fingerprintRows } from "./fingerprint.js";
 import { parseObjectId } from "./ids.js";
@@ -153,6 +154,10 @@ function parseFile(adapter: ImportAdapter, file: Buffer): ParseResult {
   }
   if (parsed.counts.totalRows > MAX_ROWS) {
     throw new AppError({ status: 422, code: "IMPORT_TOO_MANY_ROWS" });
+  }
+  // After the row limit, so a file over both gets IMPORT_TOO_MANY_ROWS (ADR-0029 §6).
+  if (!answerWithinLimit(parsed)) {
+    throw new AppError({ status: 422, code: "IMPORT_FILE_UNREADABLE" });
   }
   return parsed;
 }
