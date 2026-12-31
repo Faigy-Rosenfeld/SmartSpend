@@ -1,7 +1,7 @@
 import type { FastifyRequest, RouteOptions } from "fastify";
 import { requireAuth } from "../auth/authenticate.js";
 import type { ContractRoute } from "../contract-route.js";
-import type { TransactionQuery, TransactionService } from "./service.js";
+import type { TransactionCorrection, TransactionQuery, TransactionService } from "./service.js";
 
 export interface TransactionRoutesDeps {
   service: TransactionService;
@@ -24,11 +24,7 @@ export function transactionRoutes({
     {
       ...contractRoute("correctTransactionCategory"),
       handler: (request) =>
-        service.correct(
-          userIdOf(request),
-          idOf(request),
-          (request.body as { categoryId: string }).categoryId,
-        ),
+        service.correct(userIdOf(request), idOf(request), request.body as TransactionCorrection),
     },
     {
       ...contractRoute("deleteTransaction"),

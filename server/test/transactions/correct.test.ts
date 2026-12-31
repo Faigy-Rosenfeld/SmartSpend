@@ -1,5 +1,6 @@
 // PATCH /transactions/{id} (AC-08.7 to 08.12, 08.15, AC-03.7 to 03.10, 03.17, 03.18).
 import { describe, expect, it, vi } from "vitest";
+import { ObjectId } from "mongodb";
 import { AppError } from "../../src/errors.js";
 import { validatesAgainst } from "../helpers/contract.js";
 import { useTransactionsApp } from "./helpers.js";
@@ -92,7 +93,7 @@ describe("AC-08.8 rejected categories change nothing", () => {
   });
 });
 
-describe("AC-08.9 category is the only editable field", () => {
+describe("AC-08.9 only the category and the note are editable", () => {
   it.each(["description", "amountMinor", "transactionDate", "needsReview", "categorySource"])(
     "a body with %s -> 400 VALIDATION_FAILED, UNKNOWN_FIELD",
     async (field) => {
@@ -112,11 +113,14 @@ describe("AC-08.9 category is the only editable field", () => {
     },
   );
 
-  it("a body without categoryId -> 400 REQUIRED", async () => {
-    const { first, seed, correct } = await setup();
-    const response = await correct(first, await seed(first), {});
+  it("an empty body -> 400 VALIDATION_FAILED with no details (AC-08.25)", async () => {
+    const { first, seed, correct, stored } = await setup();
+    const id = await seed(first);
+    const before = await stored(id);
+    const response = await correct(first, id, {});
     expect(response.status).toBe(400);
-    expect(response.body).toMatchObject({ details: [{ field: "categoryId", code: "REQUIRED" }] });
+    expect(response.body).toMatchObject({ code: "VALIDATION_FAILED", details: [] });
+    expect(await stored(id)).toEqual(before);
   });
 });
 
@@ -357,60 +361,48 @@ describe("AC-08.15 404 for foreign, unknown and malformed ids", () => {
 });
 
 type Doc = import("../../src/import/store.js").ImportedTransactionDocument;
-type Repository = import("../../src/transactions/repository.js").TransactionsRepository;
 
-// A service over an in-memory transaction; setCategory mirrors the real conditional filter.
+async function buildRepository() {
+  const { createTransactionsRepository } = await import("../../src/transactions/repository.js");
+  const { createImportStore } = await import("../../src/import/store.js");
+  const { createDbAccess } = await import("../../src/db.js");
+  const harness = await setup();
+  const repository = createTransactionsRepository(
+    createImportStore(createDbAccess(harness.mongoClient, harness.dbName)),
+  );
+  return { ...harness, repository };
+}
+
+// A service over the real repository, with a rule write that can fail.
 async function buildService(options: {
   saveRule: () => Promise<boolean>;
   failRollback?: Error;
-  beforeFailure?: (set: (state: Partial<Doc>) => void) => void;
+  beforeFailure?: (set: (state: Partial<Doc>) => Promise<unknown>) => Promise<unknown>;
   logger: { error: (...args: unknown[]) => void };
 }) {
   const { createTransactionService } = await import("../../src/transactions/service.js");
-  const { ObjectId } = await import("mongodb");
-  const userId = new ObjectId();
-  const id = new ObjectId();
-  let doc = {
-    _id: id,
-    userId,
-    sourceId: new ObjectId(),
-    importId: new ObjectId(),
-    transactionDate: "2026-01-15",
-    description: CAFE,
-    amountMinor: -100,
-    currency: "ILS",
-    categoryId: "uncategorized",
-    categorySource: "none",
-    needsReview: true,
-    createdAt: new Date(0),
-    updatedAt: new Date(0),
-  } as never as Doc;
-  let calls = 0;
-  const repository: Repository = {
-    list: vi.fn(),
-    remove: vi.fn(),
-    findOne: () => Promise.resolve(doc),
-    setCategory: (_user, _id, state, expectedUpdatedAt) => {
-      calls += 1;
-      if (calls > 1 && options.failRollback) return Promise.reject(options.failRollback);
-      if (expectedUpdatedAt && expectedUpdatedAt.getTime() !== doc.updatedAt.getTime()) {
-        return Promise.resolve(null);
-      }
-      doc = { ...doc, ...state };
-      return Promise.resolve(doc);
-    },
-  };
+  const { repository, first, seed, stored, transactions } = await buildRepository();
+  const userId = new ObjectId(first.user.id);
+  const id = await seed(first, { description: CAFE, extra: { updatedAt: new Date(0) } });
   const service = createTransactionService({
-    repository,
+    repository: {
+      ...repository,
+      edit: async (...args) => {
+        const applied = await repository.edit(...args);
+        const { failRollback } = options;
+        if (!applied || !failRollback) return applied;
+        return { ...applied, revert: () => Promise.reject(failRollback) };
+      },
+    },
     categories: {
       findVisible: () =>
         Promise.resolve({ id: "groceries", kind: "system", type: "expense", archived: false }),
     },
     rules: {
-      saveRule: () => {
-        options.beforeFailure?.((state) => {
-          doc = { ...doc, ...state };
-        });
+      saveRule: async () => {
+        await options.beforeFailure?.((state) =>
+          transactions.updateOne({ _id: new ObjectId(id) }, { $set: state }),
+        );
         return options.saveRule();
       },
       deleteRule: vi.fn(),
@@ -418,7 +410,7 @@ async function buildService(options: {
     clock: () => new Date(1000),
     logger: options.logger,
   });
-  return { service, userId, id: id.toHexString(), current: () => doc };
+  return { service, userId, id, current: () => stored(id) };
 }
 
 const failingRule = () =>
@@ -432,11 +424,11 @@ describe("the transaction update and the rule write do not fail separately", () 
       logger: { error },
     });
 
-    await expect(service.correct(userId, id, "groceries")).rejects.toMatchObject({
+    await expect(service.correct(userId, id, { categoryId: "groceries" })).rejects.toMatchObject({
       code: "SERVICE_UNAVAILABLE",
     });
 
-    expect(current()).toMatchObject({
+    expect(await current()).toMatchObject({
       categoryId: "uncategorized",
       categorySource: "none",
       needsReview: true,
@@ -457,7 +449,7 @@ describe("the transaction update and the rule write do not fail separately", () 
       logger,
     });
 
-    await expect(service.correct(userId, id, "groceries")).rejects.toMatchObject({
+    await expect(service.correct(userId, id, { categoryId: "groceries" })).rejects.toMatchObject({
       status: 503,
       code: "SERVICE_UNAVAILABLE",
     });
@@ -493,16 +485,17 @@ describe("the transaction update and the rule write do not fail separately", () 
           categoryId: "transfers",
           categorySource: "user",
           needsReview: false,
+          categoryChange: new ObjectId(),
           updatedAt: new Date(5000),
         }),
       logger: { error },
     });
 
-    await expect(service.correct(userId, id, "groceries")).rejects.toMatchObject({
+    await expect(service.correct(userId, id, { categoryId: "groceries" })).rejects.toMatchObject({
       code: "SERVICE_UNAVAILABLE",
     });
 
-    expect(current()).toMatchObject({
+    expect(await current()).toMatchObject({
       categoryId: "transfers",
       categorySource: "user",
       needsReview: false,
@@ -512,45 +505,34 @@ describe("the transaction update and the rule write do not fail separately", () 
   });
 });
 
-describe("setCategory with an expected updatedAt (AC-S1-31.4)", () => {
-  it("applies only when the stored updatedAt matches, scoped by user and id", async () => {
-    const { createTransactionsRepository } = await import("../../src/transactions/repository.js");
-    const { createImportStore } = await import("../../src/import/store.js");
-    const { createDbAccess } = await import("../../src/db.js");
-    const { ObjectId } = await import("mongodb");
-    const { first, second, seed, stored, mongoClient, dbName } = await setup();
-    const repository = createTransactionsRepository(
-      createImportStore(createDbAccess(mongoClient, dbName)),
-    );
+describe("reverting an edit (AC-S1-31.4)", () => {
+  it("is scoped by user and id, and applies only while its own write is the last one", async () => {
+    const { repository, first, second, seed, stored, transactions } = await buildRepository();
     const id = await seed(first);
     const objectId = new ObjectId(id);
-    const state = (updatedAt: Date) => ({
-      categoryId: "groceries",
-      categorySource: "user",
-      needsReview: false,
-      updatedAt,
-    });
     const owner = new ObjectId(first.user.id);
-
-    const stale = await repository.setCategory(owner, objectId, state(new Date(9)), new Date(1));
-    expect(stale).toBeNull();
-    expect(await stored(id)).toMatchObject({ categoryId: "uncategorized", categorySource: "none" });
+    const category = { categoryId: "groceries", categorySource: "user", needsReview: false };
 
     const stranger = new ObjectId(second.user.id);
-    const foreign = await repository.setCategory(
-      stranger,
-      objectId,
-      state(new Date(9)),
-      ((await stored(id)) as Doc).updatedAt,
-    );
-    expect(foreign).toBeNull();
+    expect(await repository.edit(stranger, objectId, { category }, new Date(9))).toBeNull();
+    expect(await stored(id)).toMatchObject({ categoryId: "uncategorized", categorySource: "none" });
 
-    const matching = await repository.setCategory(
+    const stale = await repository.edit(owner, objectId, { category }, new Date(9));
+    const latest = await repository.edit(
       owner,
       objectId,
-      state(new Date(9)),
-      ((await stored(id)) as Doc).updatedAt,
+      { category: { ...category, categoryId: "health" } },
+      new Date(9),
     );
-    expect(matching).toMatchObject({ categoryId: "groceries", updatedAt: new Date(9) });
+    await stale?.revert();
+    expect(await stored(id)).toMatchObject({ categoryId: "health", updatedAt: new Date(9) });
+
+    await transactions.updateOne({ _id: objectId }, { $set: { userId: stranger } });
+    await latest?.revert();
+    expect(await stored(id)).toMatchObject({ categoryId: "health" });
+
+    await transactions.updateOne({ _id: objectId }, { $set: { userId: owner } });
+    await latest?.revert();
+    expect(await stored(id)).toMatchObject({ categoryId: "groceries" });
   });
 });

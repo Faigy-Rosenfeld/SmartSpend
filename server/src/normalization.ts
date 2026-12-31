@@ -13,6 +13,7 @@ export const NORMALIZERS: Readonly<Record<string, Readonly<Record<string, Normal
   createCategory: { name: trim },
   updateCategory: { name: trim },
   createImportSource: { name: trim },
+  correctTransactionCategory: { note: trim },
 };
 
 export function normalizationHook(operationId: string): preValidationHookHandler | undefined {

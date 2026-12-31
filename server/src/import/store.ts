@@ -82,6 +82,10 @@ export interface ImportedTransactionDocument extends NormalizedRow {
   categoryId: string;
   categorySource: string;
   needsReview: boolean;
+  note?: string;
+  // Internal tokens of the last write of each editable part (ADR-0031); never returned by the API.
+  categoryChange?: ObjectId;
+  noteChange?: ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
