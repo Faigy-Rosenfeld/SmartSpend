@@ -11,7 +11,7 @@ import {
   encodeTransactionCursor,
   type TransactionCursor,
 } from "./cursor.js";
-import type { CategoryState, TransactionsRepository } from "./repository.js";
+import type { TransactionsRepository } from "./repository.js";
 
 export interface TransactionQuery {
   month?: string;
@@ -31,6 +31,7 @@ export interface TransactionView {
   categoryId: string;
   categorySource: string;
   needsReview: boolean;
+  note?: string;
   sourceId: string;
   importId: string;
   createdAt: string;
@@ -42,9 +43,19 @@ export interface TransactionPage {
   nextCursor: string | null;
 }
 
+/** At least one is present (the contract); a null note removes the note. */
+export interface TransactionCorrection {
+  categoryId?: string;
+  note?: string | null;
+}
+
 export interface TransactionService {
   list(userId: ObjectId, query: TransactionQuery): Promise<TransactionPage>;
-  correct(userId: ObjectId, id: string, categoryId: string): Promise<TransactionView>;
+  correct(
+    userId: ObjectId,
+    id: string,
+    correction: TransactionCorrection,
+  ): Promise<TransactionView>;
   remove(userId: ObjectId, id: string): Promise<void>;
 }
 
@@ -71,6 +82,7 @@ export const toTransactionView = (doc: ImportedTransactionDocument): Transaction
   categoryId: doc.categoryId,
   categorySource: doc.categorySource,
   needsReview: doc.needsReview,
+  ...(doc.note === undefined ? {} : { note: doc.note }),
   sourceId: doc.sourceId.toHexString(),
   importId: doc.importId.toHexString(),
   createdAt: doc.createdAt.toISOString(),
@@ -82,15 +94,8 @@ const categoryNotFound = (): AppError => new AppError({ status: 404, code: "CATE
 const transactionNotFound = (): AppError =>
   new AppError({ status: 404, code: "TRANSACTION_NOT_FOUND" });
 
-const stateOf = (doc: ImportedTransactionDocument): CategoryState => ({
-  categoryId: doc.categoryId,
-  categorySource: doc.categorySource,
-  needsReview: doc.needsReview,
-  updatedAt: doc.updatedAt,
-});
-
 // Only the transaction id and the error class and code are logged: never the description,
-// category, user or stack (AC-09.4, AC-09.5).
+// category, note, user or stack (AC-09.4, AC-09.5).
 const rollbackFailureFields = (id: ObjectId, error: unknown) => {
   const code = (error as { code?: unknown } | null)?.code;
   return {
@@ -114,6 +119,11 @@ export function createTransactionService(deps: TransactionServiceDependencies): 
     const found = id && (await repository.findOne(userId, id));
     if (!found) throw transactionNotFound();
     return found;
+  };
+
+  const requireUsable = async (userId: ObjectId, categoryId: string) => {
+    const category = await requireVisible(userId, categoryId);
+    if (category.archived) throw new AppError({ status: 409, code: "CATEGORY_ARCHIVED" });
   };
 
   const syncRule = (userId: ObjectId, description: string, categoryId: string) =>
@@ -144,33 +154,35 @@ export function createTransactionService(deps: TransactionServiceDependencies): 
       };
     },
 
-    async correct(userId, rawId, categoryId) {
+    async correct(userId, rawId, { categoryId, note }) {
       const current = await requireOwned(userId, rawId);
       const id = current._id;
-      const category = await requireVisible(userId, categoryId);
-      if (category.archived) throw new AppError({ status: 409, code: "CATEGORY_ARCHIVED" });
+      if (categoryId !== undefined) await requireUsable(userId, categoryId);
 
-      const updated = await repository.setCategory(userId, id, {
-        categoryId,
-        categorySource: "user",
-        needsReview: false,
-        updatedAt: clock(),
-      });
-      if (!updated) throw transactionNotFound();
-      try {
-        await syncRule(userId, current.description, categoryId);
-      } catch (error) {
-        // The rule is the second write; put the transaction back so neither change stays alone.
-        // The rollback applies only while updatedAt is still the value this correction wrote, so
-        // it cannot overwrite a later correction (null = superseded or deleted, not a failure).
-        await repository
-          .setCategory(userId, id, stateOf(current), updated.updatedAt)
-          .catch((rollbackError: unknown) => {
+      const applied = await repository.edit(
+        userId,
+        id,
+        {
+          ...(categoryId === undefined
+            ? {}
+            : { category: { categoryId, categorySource: "user", needsReview: false } }),
+          ...(note === undefined ? {} : { note }),
+        },
+        clock(),
+      );
+      if (!applied) throw transactionNotFound();
+      if (categoryId !== undefined) {
+        try {
+          await syncRule(userId, current.description, categoryId);
+        } catch (error) {
+          // The rule is the second write; put the transaction back so neither change stays alone.
+          await applied.revert().catch((rollbackError: unknown) => {
             logger.error(rollbackFailureFields(id, rollbackError), "correction rollback failed");
           });
-        throw error;
+          throw error;
+        }
       }
-      return toTransactionView(updated);
+      return toTransactionView(applied.transaction);
     },
 
     async remove(userId, rawId) {

@@ -12,6 +12,7 @@ export const REDACTED_KEYS = [
   "displayName",
   "file",
   "fileContent",
+  "note",
 ] as const;
 
 export const REDACT_PATHS: readonly string[] = [

@@ -73,6 +73,7 @@ describe("AC-6 redaction list", () => {
       "displayName",
       "file",
       "fileContent",
+      "note",
     ]) {
       expect(REDACT_PATHS).toEqual(
         expect.arrayContaining([key, `*.${key}`, `body.${key}`, `req.body.${key}`]),
