@@ -198,4 +198,7 @@
   <string name="correction_rule_removed">הקטגוריה השמורה לבית העסק הזה הוסרה.</string>
   <string name="error_category_archived">הקטגוריה הזאת בארכיון. בחרו קטגוריה אחרת</string>
   <string name="error_transaction_not_found">העסקה הזאת כבר לא קיימת</string>
+  <!-- Delete one transaction (S1-50); Hebrew only until S1-26 -->
+  <string name="transaction_delete_button">מחיקת עסקה</string>
+  <string name="transaction_delete_dialog_message">למחוק את העסקה? אי אפשר לבטל. ייבוא חוזר של אותו קובץ לאותו מקור לא יחזיר אותה.</string>
 </resources>

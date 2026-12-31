@@ -16,6 +16,8 @@ import com.smartspend.app.transactions.TransactionsFixtures.page
 import com.smartspend.app.transactions.TransactionsModule
 import com.smartspend.app.transactions.TransactionsRepository
 import com.smartspend.app.ui.auth.UiText
+import com.smartspend.app.ui.dashboard.DashboardState
+import com.smartspend.app.ui.dashboard.DashboardViewModel
 import java.time.Clock
 import java.time.Instant
 import java.time.YearMonth
@@ -33,7 +35,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** Loading, paging and errors of the transactions list (AC-08.1, .2, .34). Synthetic data, no network. */
+/** Loading, paging, errors, correction and delete of the transactions list (AC-08.1, .2, .23, .34). No network. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TransactionsViewModelTest {
     private val transactions = FakeTransactionsApi()
@@ -575,5 +577,167 @@ class TransactionsViewModelTest {
         transactions.on(200, page(listOf(shop(1, "travel"))))
         viewModel.filterByMonth(YearMonth.of(2026, 10))
         assertEquals(listOf("travel"), viewModel.categoryIds())
+    }
+
+    /** Deletes the open first row of [correctingViewModel]; [rest] is the list the server answers afterwards. */
+    private fun TransactionsViewModel.deleteAnswered(code: Int = 204, rest: String = page(listOf(shop(2)))) {
+        if (code == 204) transactions.on(204, "") else transactions.onError(code, "TRANSACTION_NOT_FOUND")
+        transactions.on(200, rest)
+        delete()
+    }
+
+    private fun removesTheRow(code: Int) {
+        val viewModel = correctingViewModel()
+        viewModel.deleteAnswered(code)
+        assertEquals(listOf(id(1)), transactions.deletes)
+        assertEquals(listOf(id(2)), viewModel.ids())
+        assertEquals(CorrectionState(), viewModel.correction.value)
+    }
+
+    @Test
+    fun aDeleteReturnsToTheListWithoutTheRow() = removesTheRow(204)
+
+    @Test
+    fun aDeleteOfATransactionThatIsAlreadyGoneLooksLikeASuccess() = removesTheRow(404)
+
+    @Test
+    fun aDeleteKeepsTheMonthAndCategoryFilters() {
+        val viewModel = loadedViewModel()
+        transactions.on(200, page(listOf(shop(1))))
+        viewModel.filterByMonth(YearMonth.of(2026, 10))
+        transactions.on(200, page(listOf(shop(1), shop(2))))
+        viewModel.filterByCategory("groceries")
+        viewModel.openCorrection(viewModel.state.value.items.first())
+        viewModel.deleteAnswered()
+        val filter = TransactionsFilter(YearMonth.of(2026, 10), "groceries")
+        assertEquals(filter, viewModel.state.value.filter)
+        assertEquals(Request(null, 50, month = "2026-10", categoryId = "groceries"), transactions.requests.last())
+        assertEquals(listOf(id(2)), viewModel.ids())
+    }
+
+    private fun keepsTheTransaction(message: Int, fail: FakeTransactionsApi.() -> Unit) {
+        val viewModel = correctingViewModel()
+        transactions.fail()
+        viewModel.delete()
+        assertEquals(UiText(message), viewModel.message())
+        assertEquals(listOf(id(1), id(2)), viewModel.ids())
+        assertEquals(id(1), viewModel.correction.value.selected?.id)
+        assertFalse(viewModel.correction.value.sending)
+        assertFalse(viewModel.correction.value.deleting)
+        assertEquals(1, transactions.requests.size)
+        viewModel.deleteAnswered()
+        assertEquals(listOf(id(1), id(1)), transactions.deletes)
+        assertEquals(listOf(id(2)), viewModel.ids())
+        assertNull(viewModel.message())
+    }
+
+    @Test
+    fun aDeleteWithNoConnectionKeepsTheTransactionAndCanBeRepeated() =
+        keepsTheTransaction(R.string.error_network) { onIoError() }
+
+    @Test
+    fun aDeleteTheServerFailsKeepsTheTransaction() =
+        keepsTheTransaction(R.string.error_internal) { onError(500, "INTERNAL_ERROR") }
+
+    @Test
+    fun aDeleteAnsweredNotFoundWithAnotherCodeKeepsTheTransaction() =
+        keepsTheTransaction(R.string.error_generic) { onError(404, "SOMETHING_NEW") }
+
+    @Test
+    fun whileADeleteIsOutNoSecondWriteStartsAlsoFromAnotherTransaction() {
+        val viewModel = correctingViewModel()
+        transactions.on(204, "")
+        val answer = transactions.holdNext()
+        viewModel.delete()
+        assertTrue(viewModel.correction.value.deleting)
+        viewModel.delete()
+        viewModel.correct("health")
+        viewModel.closeCorrection()
+        viewModel.openCorrection(viewModel.state.value.items.last())
+        viewModel.delete()
+        assertEquals(listOf(id(1)), transactions.deletes)
+        assertTrue(transactions.corrections.isEmpty())
+        transactions.on(200, page(listOf(shop(2))))
+        answer.release()
+        assertEquals(id(2), viewModel.correction.value.selected?.id)
+        assertFalse(viewModel.correction.value.sending)
+        assertEquals(listOf(id(2)), viewModel.ids())
+    }
+
+    @Test
+    fun noDeleteStartsWhileACorrectionIsOut() {
+        val viewModel = correctingViewModel()
+        transactions.on(200, shop(1, "health"))
+        transactions.holdNext()
+        viewModel.correct("health")
+        viewModel.delete()
+        assertTrue(transactions.deletes.isEmpty())
+        assertFalse(viewModel.correction.value.deleting)
+    }
+
+    @Test
+    fun aNextPageThatWasLoadingDoesNotBringTheDeletedRowBack() {
+        val viewModel = correctingViewModel(nextCursor = "c1")
+        transactions.on(200, page(listOf(shop(1), json(3))))
+        val nextPage = transactions.holdNext()
+        viewModel.loadMore()
+        viewModel.deleteAnswered()
+        nextPage.release()
+        assertEquals(listOf(id(2)), viewModel.ids())
+        assertFalse(viewModel.state.value.loading)
+    }
+
+    @Test
+    fun aDeleteAnsweredAfterAFilterChangeDropsTheListThatWasReadBeforeIt() {
+        val viewModel = correctingViewModel()
+        transactions.on(204, "")
+        val write = transactions.holdNext(cancellable = true)
+        viewModel.delete()
+        viewModel.closeCorrection()
+        transactions.on(200, page(listOf(shop(1), shop(2))))
+        val load = transactions.holdNext()
+        viewModel.filterByMonth(YearMonth.of(2026, 10))
+        transactions.on(200, page(listOf(shop(2))))
+        write.release()
+        load.release()
+        assertFalse(write.cancelled)
+        assertEquals(listOf(id(2)), viewModel.ids())
+        assertEquals(Request(null, 50, month = "2026-10"), transactions.requests.last())
+    }
+
+    @Test
+    fun afterADeleteTheMonthChoicesAreLoadedAgain() {
+        dashboard.on(200, DashboardFixtures.DASHBOARD)
+        val viewModel = correctingViewModel()
+        dashboard.on(200, DashboardFixtures.EMPTY_DASHBOARD)
+        viewModel.deleteAnswered(rest = page(emptyList()))
+        assertEquals(months("2026-12"), viewModel.state.value.months)
+        assertEquals(2, dashboard.calls)
+    }
+
+    @Test
+    fun aFirstMonthReadBeforeTheDeleteIsDropped() {
+        val gate = CompletableDeferred<Unit>()
+        dashboard.gate = gate
+        dashboard.on(200, DashboardFixtures.DASHBOARD)
+        val viewModel = correctingViewModel()
+        dashboard.gate = null
+        dashboard.on(200, DashboardFixtures.EMPTY_DASHBOARD)
+        viewModel.deleteAnswered()
+        gate.complete(Unit)
+        assertEquals(months("2026-12"), viewModel.state.value.months)
+    }
+
+    @Test
+    fun aDashboardOpenedAfterADeleteAsksTheServerForNewFigures() {
+        dashboard.on(200, DashboardFixtures.DASHBOARD)
+        val viewModel = correctingViewModel()
+        dashboard.on(200, DashboardFixtures.DASHBOARD)
+        viewModel.deleteAnswered()
+        dashboard.on(200, DashboardFixtures.EMPTY_DASHBOARD)
+        categories.on(200, CategoriesFixtures.FULL)
+        val opened = DashboardViewModel(DashboardRepositoryImpl(dashboard, categories))
+        assertTrue(opened.state.value is DashboardState.Empty)
+        assertEquals(3, dashboard.calls)
     }
 }
