@@ -124,8 +124,9 @@ private fun MonthHeader(nav: MonthNav, onPrevious: () -> Unit, onNext: () -> Uni
 @Composable
 private fun MonthBody(state: DashboardState.Content) {
     val resources = LocalResources.current
-    val figures = remember(state.month, state.categories) {
-        state.month.toFigures(CategoryNames(state.categories) { resources.getString(it) })
+    val figures = remember(state) {
+        val names = CategoryNames(state.categories) { resources.getString(it) }
+        state.month.toFigures(names, state.previous, state.change)
     }
     val credit = stringResource(R.string.dashboard_credit)
     Totals(figures, credit)
@@ -140,14 +141,16 @@ private fun MonthBody(state: DashboardState.Content) {
 
 @Composable
 private fun Totals(figures: MonthFigures, credit: String) {
-    val expenses = "${stringResource(R.string.dashboard_total_expenses)}: ${figures.totalExpenses.display(credit)}"
-    AppCard(main = true, modifier = Modifier.described(expenses)) {
-        Text(
-            stringResource(R.string.dashboard_total_expenses),
-            style = MaterialTheme.typography.titleMedium,
-            color = AppTheme.colors.onMainCardVariant,
-        )
-        Text(figures.totalExpenses.display(credit), style = MaterialTheme.typography.displaySmall)
+    val name = stringResource(R.string.dashboard_total_expenses)
+    val total = figures.totalExpenses
+    val value = total.value.display(credit)
+    val previous = previousLine(total.previous.display(credit))
+    val change = changeLine(total.change)
+    AppCard(main = true, modifier = Modifier.described("$name: $value, $previous, $change")) {
+        Text(name, style = MaterialTheme.typography.titleMedium, color = AppTheme.colors.onMainCardVariant)
+        Text(value, style = MaterialTheme.typography.displaySmall)
+        Text(previous, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.onMainCardVariant)
+        Text(change, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.onMainCardVariant)
     }
     SideBySideOrStacked(gap = 12.dp) {
         TotalCard(R.string.dashboard_total_income, figures.totalIncome)
@@ -156,13 +159,24 @@ private fun Totals(figures: MonthFigures, credit: String) {
 }
 
 @Composable
-private fun TotalCard(label: Int, value: String) {
+private fun TotalCard(label: Int, total: TotalFigure<String>) {
     val name = stringResource(label)
-    AppCard(modifier = Modifier.described("$name: $value")) {
+    val previous = previousLine(total.previous)
+    val change = changeLine(total.change)
+    AppCard(modifier = Modifier.described("$name: ${total.value}, $previous, $change")) {
         Text(name, style = MaterialTheme.typography.titleMedium)
-        Text(value, style = MaterialTheme.typography.titleLarge)
+        Text(total.value, style = MaterialTheme.typography.titleLarge)
+        Text(previous, style = MaterialTheme.typography.bodyMedium)
+        Text(change, style = MaterialTheme.typography.bodyMedium)
     }
 }
+
+@Composable
+private fun previousLine(value: String) = stringResource(R.string.dashboard_previous_value, value)
+
+@Composable
+private fun changeLine(change: String?) = change?.let { stringResource(R.string.dashboard_change, it) }
+    ?: stringResource(R.string.dashboard_change_unavailable)
 
 /** Two cards share a row only when each one's single-line text fits its half; otherwise they stack. */
 @Composable
@@ -196,18 +210,25 @@ private fun CategorySection(title: Int, rows: List<CategoryRow>, credit: String)
         Text(text = text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.described(text))
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Line(row.label, row.amount.display(credit))
+            Line(row.label, row.amount.display(credit), previousLine(row.previous.display(credit)))
         }
     }
 }
 
 @Composable
-private fun Line(label: String, amount: String) = Row(
-    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).described("$label: $amount"),
+private fun Line(label: String, amount: String, previous: String) = Row(
+    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).described("$label: $amount, $previous"),
     horizontalArrangement = Arrangement.SpaceBetween,
 ) {
     Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-    Text(text = amount, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+    Column(horizontalAlignment = Alignment.End) {
+        Text(text = amount, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+        Text(
+            text = previous,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 private fun AmountText.display(creditLabel: String) = if (credit) "$text $creditLabel" else text

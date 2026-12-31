@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
@@ -16,8 +17,11 @@ import androidx.compose.ui.test.performScrollTo
 import com.smartspend.app.MainActivity
 import com.smartspend.app.R
 import com.smartspend.app.api.ApiJson
+import com.smartspend.app.api.model.CategoryAmount
 import com.smartspend.app.api.model.CategoryList
 import com.smartspend.app.api.model.Dashboard
+import com.smartspend.app.api.model.DashboardChange
+import com.smartspend.app.api.model.DashboardMonth
 import com.smartspend.app.dashboard.DashboardFixtures
 import com.smartspend.app.ui.auth.UiText
 import com.smartspend.app.ui.dashboard.DashboardContent
@@ -44,7 +48,8 @@ class DashboardScreenTest {
 
     private val nav = MonthNav(YearMonth.of(2026, 11), canPrevious = true, canNext = false)
     private val categories = ApiJson.decodeFromString<CategoryList>(DashboardFixtures.CATEGORIES).items
-    private val month = ApiJson.decodeFromString<Dashboard>(DashboardFixtures.DASHBOARD).current
+    private val fixture = ApiJson.decodeFromString<Dashboard>(DashboardFixtures.DASHBOARD)
+    private val month = fixture.current
 
     private fun string(id: Int) = composeRule.activity.getString(id)
 
@@ -64,10 +69,24 @@ class DashboardScreenTest {
         onRetry: () -> Unit = {},
     ) = show { DashboardContent(state, onPrevious, onNext, onRetry, onBack = {}) }
 
-    private fun content(month: com.smartspend.app.api.model.DashboardMonth = this.month, nav: MonthNav = this.nav) =
-        DashboardState.Content(month, categories, nav)
+    private fun content(
+        month: DashboardMonth = this.month,
+        nav: MonthNav = this.nav,
+        previous: DashboardMonth = fixture.previous,
+        change: DashboardChange = fixture.change,
+    ) = DashboardState.Content(month, previous, change, categories, nav)
 
-    private fun line(label: Int, value: String) = text("${string(label)}: $value")
+    private fun before(value: String) = composeRule.activity.getString(R.string.dashboard_previous_value, value)
+
+    private fun change(percent: String?) = percent
+        ?.let { composeRule.activity.getString(R.string.dashboard_change, it) }
+        ?: string(R.string.dashboard_change_unavailable)
+
+    private fun line(label: Int, value: String, previous: String = formatIls(0), percent: String? = null) =
+        text("${string(label)}: $value, ${before(previous)}, ${change(percent)}")
+
+    private fun row(name: String, amount: String, previous: String = formatIls(0)) =
+        text("$name: $amount, ${before(previous)}")
 
     @Test
     fun theTotalsAreShownAsTheApiReturnsThem() {
@@ -88,13 +107,13 @@ class DashboardScreenTest {
     @Test
     fun categoriesAreSortedLargestFirstWithCustomAndSystemNames() {
         dashboard(content())
-        val groceries = text("${string(R.string.category_groceries)}: ${formatIls(20_000)}").performScrollTo()
-        val shopping = text("${string(R.string.category_shopping)}: ${formatIls(5_000)}").performScrollTo()
-        val custom = text("Synthetic pets: ${formatIls(50)}").performScrollTo()
+        val groceries = row(string(R.string.category_groceries), formatIls(20_000)).performScrollTo()
+        val shopping = row(string(R.string.category_shopping), formatIls(5_000)).performScrollTo()
+        val custom = row("Synthetic pets", formatIls(50)).performScrollTo()
         val top = { node: SemanticsNodeInteraction -> node.fetchSemanticsNode().boundsInRoot.top }
         assertTrue(top(groceries) < top(shopping))
         assertTrue(top(shopping) < top(custom))
-        text("${string(R.string.category_income)}: ${formatIls(1_000_000)}").performScrollTo().assertIsDisplayed()
+        row(string(R.string.category_income), formatIls(1_000_000)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -106,7 +125,7 @@ class DashboardScreenTest {
         ).current
         dashboard(content(refund))
         val credit = string(R.string.dashboard_credit)
-        text("${string(R.string.category_shopping)}: ${formatIls(3_690)} $credit").performScrollTo().assertIsDisplayed()
+        row(string(R.string.category_shopping), "${formatIls(3_690)} $credit").performScrollTo().assertIsDisplayed()
         line(R.string.dashboard_total_expenses, "${formatIls(3_690)} $credit").performScrollTo().assertIsDisplayed()
         assertTrue(!formatIls(3_690).contains("-"))
     }
@@ -117,7 +136,7 @@ class DashboardScreenTest {
             DashboardFixtures.DASHBOARD.replace("\"amountMinor\": 5000", "\"amountMinor\": 0"),
         ).current
         dashboard(content(zero))
-        text("${string(R.string.category_shopping)}: ${formatIls(0)}").performScrollTo().assertIsDisplayed()
+        row(string(R.string.category_shopping), formatIls(0)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -215,5 +234,46 @@ class DashboardScreenTest {
         show { HomeContent(HomeUiState(), onLogout = {}, onDashboard = { opened++ }) }
         description(R.string.dashboard_button).assertIsDisplayed().performClick()
         assertEquals(1, opened)
+    }
+
+    @Test
+    fun eachTotalShowsThePreviousMonthAndTheChangeAndDescribesBoth() {
+        val previous = fixture.previous.copy(
+            totalIncomeMinor = 20_000,
+            totalExpensesMinor = -5_000,
+            netCashFlowMinor = -5_000,
+        )
+        dashboard(content(previous = previous, change = DashboardChange(0.5, null, -0.2)))
+        val credit = "${formatIls(5_000)} ${string(R.string.dashboard_credit)}"
+
+        line(R.string.dashboard_total_income, formatIls(1_000_000), formatIls(20_000), "\u200E+50%")
+            .performScrollTo().assertIsDisplayed()
+        line(R.string.dashboard_total_expenses, formatIls(25_050), credit).performScrollTo().assertIsDisplayed()
+        line(R.string.dashboard_net_cash_flow, formatIls(974_950), formatIls(-5_000), "\u200E-20%")
+            .performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aRowShowsItsPreviousAmountAndAPreviousOnlyCategoryIsNotListed() {
+        val previous = fixture.previous.copy(
+            spendingByCategory = listOf(CategoryAmount("groceries", -700), CategoryAmount("health", 9_999)),
+        )
+        dashboard(content(previous = previous))
+        val credit = "${formatIls(700)} ${string(R.string.dashboard_credit)}"
+
+        row(string(R.string.category_groceries), formatIls(20_000), credit).performScrollTo().assertIsDisplayed()
+        row(string(R.string.category_shopping), formatIls(5_000)).performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithContentDescription(string(R.string.category_health), substring = true)
+            .assertCountEquals(0)
+    }
+
+    @Test
+    fun theIncomeAndNetCardsStackWhenTheirTextDoesNotFitHalfTheWidth() {
+        val large = 99_999_999_999
+        dashboard(content(previous = fixture.previous.copy(totalIncomeMinor = large, netCashFlowMinor = large)))
+
+        val income = line(R.string.dashboard_total_income, formatIls(1_000_000), formatIls(large))
+        val net = line(R.string.dashboard_net_cash_flow, formatIls(974_950), formatIls(large))
+        assertTrue(income.fetchSemanticsNode().boundsInRoot.bottom < net.fetchSemanticsNode().positionInRoot.y)
     }
 }
