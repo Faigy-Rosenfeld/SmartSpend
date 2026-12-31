@@ -50,6 +50,24 @@ jobs:
       - name: API types are up to date with api/openapi.yaml
         run: npm run check:types -w web
 
+  fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+          cache: npm
+      - run: npm ci
+      - run: npm run fixtures:isracard -w server
+      - name: Generated fixtures are up to date with generate.ts
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "::error::The fixture generator changed the working tree. Run npm run fixtures:isracard -w server and commit the result."
+            exit 1
+          fi
+
   gitleaks:
     runs-on: ubuntu-latest
     env:
