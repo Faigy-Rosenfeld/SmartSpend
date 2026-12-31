@@ -39,6 +39,7 @@ import kotlinx.serialization.Contextual
  * @param updatedAt UTC timestamp in ISO 8601 with `Z`.
  * @param originalAmountMinor Present only when the transaction currency differs from the charged currency.
  * @param originalCurrency Present only when the transaction currency differs from the charged currency.
+ * @param note The user's personal note, as plain text. Present only when the transaction has a note, never `null` (ADR-0031). 
  */
 @Serializable
 
@@ -94,7 +95,11 @@ data class Transaction (
 
     /* Present only when the transaction currency differs from the charged currency. */
     @SerialName(value = "originalCurrency")
-    val originalCurrency: kotlin.String? = null
+    val originalCurrency: kotlin.String? = null,
+
+    /* The user's personal note, as plain text. Present only when the transaction has a note, never `null` (ADR-0031).  */
+    @SerialName(value = "note")
+    val note: kotlin.String? = null
 
 ) {
 

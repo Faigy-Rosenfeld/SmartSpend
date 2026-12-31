@@ -307,11 +307,20 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change one transaction's category
-         * @description The category is the only editable field in slice 1; any other field returns 400
-         *     `VALIDATION_FAILED` with detail `UNKNOWN_FIELD`. Sets `categoryId`, `categorySource: "user"`,
-         *     `needsReview: false` and updates `updatedAt`. Any system category may be chosen, including
-         *     `uncategorized` and `transfers`. There is no undo and no single-transaction GET in slice 1.
+         * Change one transaction's category and/or personal note
+         * @description Accepts `categoryId`, `note` or both; at least one is required, and an empty body returns 400
+         *     `VALIDATION_FAILED`. Any other field returns 400 `VALIDATION_FAILED` with detail
+         *     `UNKNOWN_FIELD`. Every successful change updates `updatedAt` (ADR-0012, ADR-0031).
+         *
+         *     - With `categoryId`: sets `categoryId`, `categorySource: "user"` and `needsReview: false`. Any
+         *       system category may be chosen, including `uncategorized` and `transfers`. Without `note`, the
+         *       note stays as it is.
+         *     - With `note` only: `categoryId`, `categorySource` and `needsReview` stay as they are, and no
+         *       merchant rule is created, replaced or removed. `null` clears the note.
+         *     - With both: all or nothing. If the category is rejected or its merchant rule cannot be saved,
+         *       the note is not saved either.
+         *
+         *     There is no undo and no single-transaction GET in slice 1.
          */
         patch: operations["correctTransactionCategory"];
         trace?: never;
@@ -708,6 +717,12 @@ export interface components {
             categoryId: components["schemas"]["CategoryId"];
             categorySource: components["schemas"]["CategorySource"];
             needsReview: boolean;
+            /**
+             * @description The user's personal note, as plain text. Present only when the transaction has a note, never
+             *     `null` (ADR-0031).
+             * @example Sample note
+             */
+            note?: string;
             sourceId: components["schemas"]["ObjectId"];
             importId: components["schemas"]["ObjectId"];
             createdAt: components["schemas"]["Timestamp"];
@@ -717,12 +732,20 @@ export interface components {
             items: components["schemas"]["Transaction"][];
             nextCursor: components["schemas"]["NextCursor"];
         };
+        /** @description At least one of `categoryId` and `note`. */
         CorrectTransactionRequest: {
             /**
              * @description The new category: a system key or one of the caller's custom category ids. Malformed, unknown or
              *     another user's → 404 `CATEGORY_NOT_FOUND`; an archived custom category → 409 `CATEGORY_ARCHIVED`.
              */
-            categoryId: string;
+            categoryId?: string;
+            /**
+             * @description The new personal note; `null` clears it (ADR-0031). 1 to 200 characters, counted as Unicode
+             *     code points after trimming leading and trailing whitespace (the server trims before it
+             *     checks). An empty or whitespace-only string returns detail `TOO_SHORT`, a longer note
+             *     `TOO_LONG`; it is never cut. Line breaks inside the note are kept and counted.
+             */
+            note?: string | null;
         };
         CategoryAmount: {
             categoryId: components["schemas"]["CategoryId"];
@@ -2026,11 +2049,6 @@ export interface operations {
         };
         requestBody: {
             content: {
-                /**
-                 * @example {
-                 *       "categoryId": "groceries"
-                 *     }
-                 */
                 "application/json": components["schemas"]["CorrectTransactionRequest"];
             };
         };
