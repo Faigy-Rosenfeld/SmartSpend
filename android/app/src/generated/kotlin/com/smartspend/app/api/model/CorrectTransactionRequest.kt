@@ -21,9 +21,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * At least one of `categoryId` and `note`.
  *
  * @param categoryId The new category: a system key or one of the caller's custom category ids. Malformed, unknown or another user's → 404 `CATEGORY_NOT_FOUND`; an archived custom category → 409 `CATEGORY_ARCHIVED`. 
+ * @param note The new personal note; `null` clears it (ADR-0031). 1 to 200 characters, counted as Unicode code points after trimming leading and trailing whitespace (the server trims before it checks). An empty or whitespace-only string returns detail `TOO_SHORT`, a longer note `TOO_LONG`; it is never cut. Line breaks inside the note are kept and counted. 
  */
 @Serializable
 
@@ -31,7 +32,11 @@ data class CorrectTransactionRequest (
 
     /* The new category: a system key or one of the caller's custom category ids. Malformed, unknown or another user's → 404 `CATEGORY_NOT_FOUND`; an archived custom category → 409 `CATEGORY_ARCHIVED`.  */
     @SerialName(value = "categoryId")
-    val categoryId: kotlin.String
+    val categoryId: kotlin.String? = null,
+
+    /* The new personal note; `null` clears it (ADR-0031). 1 to 200 characters, counted as Unicode code points after trimming leading and trailing whitespace (the server trims before it checks). An empty or whitespace-only string returns detail `TOO_SHORT`, a longer note `TOO_LONG`; it is never cut. Line breaks inside the note are kept and counted.  */
+    @SerialName(value = "note")
+    val note: kotlin.String? = null
 
 ) {
 
