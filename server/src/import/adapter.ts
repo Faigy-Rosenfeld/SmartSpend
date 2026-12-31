@@ -61,3 +61,6 @@ export interface ImportAdapter {
   /** Parses the file; throws ImportFileError when the whole file is rejected. */
   parse(file: Buffer): ParseResult;
 }
+
+/** An adapter's `parse` as the imports service calls it: the answer comes asynchronously. */
+export type FileParser = (file: Buffer) => Promise<ParseResult>;

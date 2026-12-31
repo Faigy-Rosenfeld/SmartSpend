@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyRequest, RouteOptions } from "fastify";
+import type { ServerResponse } from "node:http";
 import { requireAuth } from "../auth/authenticate.js";
 import type { ContractRoute } from "../contract-route.js";
 import { createRateLimiter, type LimitRule } from "../rate-limit.js";
@@ -30,6 +31,17 @@ const userIdOf = (request: FastifyRequest) => requireAuth(request).user._id;
 
 const idOf = (request: FastifyRequest): string => (request.params as { id: string }).id;
 
+// Aborts when the connection closes before the answer was written.
+function disconnectSignal(response: ServerResponse): AbortSignal {
+  const controller = new AbortController();
+  const check = (): void => {
+    if (!response.writableEnded) controller.abort();
+  };
+  if (response.destroyed) check();
+  else response.once("close", check);
+  return controller.signal;
+}
+
 export function importRoutes(deps: ImportRoutesDeps): RouteOptions[] {
   const { app, sources, imports, contractRoute } = deps;
   const limitUploads = createRateLimiter(app, UPLOAD_RULES);
@@ -50,8 +62,16 @@ export function importRoutes(deps: ImportRoutesDeps): RouteOptions[] {
       ...contractRoute("uploadImport"),
       preHandler: limitUploads,
       handler: async (request, reply) => {
+        const signal = disconnectSignal(reply.raw);
         const { file, sourceId } = await readUpload(request, deps.drainMaxMs ?? DRAIN_MAX_MS);
-        return reply.code(201).send(await imports.upload(userIdOf(request), sourceId, file));
+        try {
+          const created = await imports.upload(userIdOf(request), sourceId, file, signal);
+          return await reply.code(201).send(created);
+        } catch (error) {
+          // The client left while its upload was waiting: there is no one to answer.
+          if (!signal.aborted || error !== signal.reason) throw error;
+          return reply.hijack();
+        }
       },
     },
     {

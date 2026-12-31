@@ -5,16 +5,12 @@ import { ObjectId } from "mongodb";
 import type { Clock } from "../auth/sessions.js";
 import type { Categorizer } from "../categorization/index.js";
 import { AppError } from "../errors.js";
-import {
-  ImportFileError,
-  type ImportAdapter,
-  type ImportRow,
-  type ParseResult,
-} from "./adapter.js";
+import { ImportFileError, type FileParser, type ImportRow, type ParseResult } from "./adapter.js";
 import { answerWithinLimit } from "./answer-limit.js";
 import { decodeCursor, encodeCursor } from "./cursor.js";
 import { fingerprintRows } from "./fingerprint.js";
 import { parseObjectId } from "./ids.js";
+import { createParseQueue } from "./parse-queue.js";
 import type { ImportsRepository } from "./repository.js";
 import type { SourceService } from "./sources.js";
 import type {
@@ -67,7 +63,13 @@ export interface HistoryQuery {
 }
 
 export interface ImportService {
-  upload(userId: ObjectId, sourceId: string, file: Buffer): Promise<ImportDetailView>;
+  /** `signal` aborts when the client disconnects: an upload still waiting for its turn is dropped. */
+  upload(
+    userId: ObjectId,
+    sourceId: string,
+    file: Buffer,
+    signal?: AbortSignal,
+  ): Promise<ImportDetailView>;
   get(userId: ObjectId, id: string): Promise<ImportDetailView>;
   list(
     userId: ObjectId,
@@ -80,7 +82,7 @@ export interface ImportService {
 export interface ImportServiceDeps {
   repository: ImportsRepository;
   sources: SourceService;
-  adapter: ImportAdapter;
+  parser: FileParser;
   categorizer: Categorizer;
   clock: Clock;
 }
@@ -144,10 +146,10 @@ const detailOf = (record: ImportDocument, sample?: SampleRowView[]): ImportDetai
   ...(record.status === "previewed" && sample ? { sample } : {}),
 });
 
-function parseFile(adapter: ImportAdapter, file: Buffer): ParseResult {
+async function parseFile(parser: FileParser, file: Buffer): Promise<ParseResult> {
   let parsed: ParseResult;
   try {
-    parsed = adapter.parse(file);
+    parsed = await parser(file);
   } catch (error) {
     if (error instanceof ImportFileError) throw new AppError({ status: 422, code: error.code });
     throw error;
@@ -163,7 +165,8 @@ function parseFile(adapter: ImportAdapter, file: Buffer): ParseResult {
 }
 
 export function createImportService(deps: ImportServiceDeps): ImportService {
-  const { repository, sources, adapter, categorizer, clock } = deps;
+  const { repository, sources, parser, categorizer, clock } = deps;
+  const inTurn = createParseQueue();
 
   // Lazy expiry (ADR-0013): a previewed import past expiresAt is expired when it is read or acted on.
   const settle = async (record: ImportDocument): Promise<ImportDocument> => {
@@ -251,9 +254,9 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
   }
 
   return {
-    async upload(userId, sourceId, file) {
+    async upload(userId, sourceId, file, signal) {
       const source = await sources.requireOwned(userId, sourceId);
-      const parsed = parseFile(adapter, file);
+      const parsed = await inTurn(() => parseFile(parser, file), signal);
       const fingerprints = fingerprintRows(userId, source._id, parsed.rows);
       const known = await repository.existingFingerprints(userId, [...new Set(fingerprints)]);
       const seen = new Set<string>();
