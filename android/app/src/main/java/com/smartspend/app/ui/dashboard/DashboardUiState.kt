@@ -8,11 +8,11 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** The month on screen and whether the arrows may move from it. Bounds come from the API; the app reads no clock. */
-data class MonthNav(val month: YearMonth, val canPrevious: Boolean, val canNext: Boolean)
+/** The month on screen and the months its menu offers, newest first. Both come from the API; the app reads no clock. */
+data class MonthNav(val month: YearMonth, val months: List<YearMonth>)
 
 sealed interface DashboardState {
-    /** The month being loaded, or the one still shown; null on the very first load. The arrows are disabled. */
+    /** The month being loaded, or the one still shown; null on the very first load. The month menu is disabled. */
     data class Loading(val month: YearMonth? = null) : DashboardState
 
     data class Content(

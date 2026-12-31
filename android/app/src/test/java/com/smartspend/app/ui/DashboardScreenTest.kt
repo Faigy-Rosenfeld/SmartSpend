@@ -29,9 +29,14 @@ import com.smartspend.app.api.model.Dashboard
 import com.smartspend.app.api.model.DashboardChange
 import com.smartspend.app.api.model.DashboardMonth
 import com.smartspend.app.dashboard.DashboardFixtures
+import com.smartspend.app.dashboard.DashboardRepositoryImpl
+import com.smartspend.app.dashboard.FakeCategoriesApi
+import com.smartspend.app.dashboard.FakeDashboardApi
 import com.smartspend.app.ui.auth.UiText
 import com.smartspend.app.ui.dashboard.DashboardContent
+import com.smartspend.app.ui.dashboard.DashboardScreen
 import com.smartspend.app.ui.dashboard.DashboardState
+import com.smartspend.app.ui.dashboard.DashboardViewModel
 import com.smartspend.app.ui.dashboard.MonthNav
 import com.smartspend.app.ui.dashboard.hebrewLabel
 import com.smartspend.app.ui.home.HomeContent
@@ -39,6 +44,7 @@ import com.smartspend.app.ui.home.HomeUiState
 import com.smartspend.app.ui.imports.formatIls
 import com.smartspend.app.ui.theme.SmartSpendTheme
 import java.time.YearMonth
+import kotlinx.serialization.encodeToString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -54,7 +60,7 @@ class DashboardScreenTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
-    private val nav = MonthNav(YearMonth.of(2026, 11), canPrevious = true, canNext = false)
+    private val nav = MonthNav(YearMonth.of(2026, 11), listOf(11, 10, 9).map { YearMonth.of(2026, it) })
     private val categories = ApiJson.decodeFromString<CategoryList>(DashboardFixtures.CATEGORIES).items
     private val fixture = ApiJson.decodeFromString<Dashboard>(DashboardFixtures.DASHBOARD)
     private val month = fixture.current
@@ -70,12 +76,18 @@ class DashboardScreenTest {
         composeRule.waitForIdle()
     }
 
-    private fun dashboard(
-        state: DashboardState,
-        onPrevious: () -> Unit = {},
-        onNext: () -> Unit = {},
-        onRetry: () -> Unit = {},
-    ) = show { DashboardContent(state, onPrevious, onNext, onRetry, onBack = {}) }
+    private fun dashboard(state: DashboardState, onMonth: (YearMonth) -> Unit = {}, onRetry: () -> Unit = {}) =
+        show { DashboardContent(state, onMonth, onRetry, onBack = {}) }
+
+    private fun picker(month: YearMonth) =
+        text(composeRule.activity.getString(R.string.transactions_month_filter, month.hebrewLabel()))
+
+    /** A menu entry; [selected] marks the month on screen. */
+    private fun option(month: YearMonth, selected: Boolean = false): SemanticsNodeInteraction {
+        val label = month.hebrewLabel()
+        val marked = composeRule.activity.getString(R.string.category_option_selected, label)
+        return text(if (selected) marked else label)
+    }
 
     private fun content(
         month: DashboardMonth = this.month,
@@ -110,11 +122,11 @@ class DashboardScreenTest {
     }
 
     @Test
-    fun theMonthHeaderShowsTheHebrewMonthAndYear() {
+    fun theMonthMenuButtonShowsTheHebrewMonthAndYear() {
         dashboard(content())
         val label = YearMonth.of(2026, 11).hebrewLabel()
         assertTrue(label, Regex("[\\u05D0-\\u05EA]+ 2026").matches(label))
-        text(label).assertIsDisplayed()
+        picker(YearMonth.of(2026, 11)).assertIsDisplayed()
     }
 
     @Test
@@ -217,7 +229,7 @@ class DashboardScreenTest {
         show {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
-                DashboardContent(content(), {}, {}, {}, onBack = {})
+                DashboardContent(content(), {}, {}, onBack = {})
             }
         }
         val name = string(R.string.category_groceries)
@@ -236,11 +248,11 @@ class DashboardScreenTest {
     }
 
     @Test
-    fun anEmptyMonthShowsTheEmptyTextAndKeepsTheArrows() {
+    fun anEmptyMonthShowsTheEmptyTextAndKeepsTheMonthMenu() {
         dashboard(DashboardState.Empty(nav))
         description(R.string.dashboard_empty).assertIsDisplayed()
         transfers(0).assertIsDisplayed()
-        description(R.string.dashboard_previous_month).assertIsEnabled()
+        picker(nav.month).assertIsEnabled()
     }
 
     @Test
@@ -250,12 +262,10 @@ class DashboardScreenTest {
     }
 
     @Test
-    fun loadingAMonthKeepsTheHeaderAndDisabledArrowsAboveTheIndicator() {
+    fun loadingAMonthKeepsItsMonthMenuDisabledAboveTheIndicator() {
         val loading = YearMonth.of(2026, 10)
         dashboard(DashboardState.Loading(loading))
-        text(loading.hebrewLabel()).assertIsDisplayed()
-        description(R.string.dashboard_previous_month).assertIsDisplayed().assertIsNotEnabled()
-        description(R.string.dashboard_next_month).assertIsDisplayed().assertIsNotEnabled()
+        picker(loading).assertIsDisplayed().assertIsNotEnabled()
         description(R.string.loading_description).assertIsDisplayed()
     }
 
@@ -269,23 +279,71 @@ class DashboardScreenTest {
     }
 
     @Test
-    fun theArrowsFollowTheBoundsAndCallBack() {
-        var previous = 0
-        var next = 0
-        dashboard(content(), onPrevious = { previous++ }, onNext = { next++ })
-        description(R.string.dashboard_previous_month).assertIsEnabled().performClick()
-        description(R.string.dashboard_next_month).assertIsNotEnabled()
-        assertEquals(1, previous)
-        assertEquals(0, next)
+    fun theMenuListsTheMonthsNewestFirstMarksTheShownOneAndCallsBack() {
+        var picked: YearMonth? = null
+        dashboard(content(), onMonth = { picked = it })
+        picker(nav.month).performClick()
+        val tops = listOf(option(nav.months[0], selected = true), option(nav.months[1]), option(nav.months[2]))
+            .map { it.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top }
+        assertEquals(tops.sorted(), tops)
+        composeRule.onAllNodesWithText(string(R.string.transactions_all_months)).assertCountEquals(0)
+
+        option(nav.months[2]).performClick()
+        assertEquals(YearMonth.of(2026, 9), picked)
     }
 
     @Test
-    fun thePreviousArrowIsDisabledAtTheFirstMonthAndTheNextOneWorksBefore() {
-        var next = 0
-        dashboard(content(nav = nav.copy(canPrevious = false, canNext = true)), onNext = { next++ })
-        description(R.string.dashboard_previous_month).assertIsNotEnabled()
-        description(R.string.dashboard_next_month).assertIsEnabled().performClick()
-        assertEquals(1, next)
+    fun anErrorAfterAShownMonthKeepsTheMenuWorking() {
+        var picked: YearMonth? = null
+        dashboard(DashboardState.Error(UiText(R.string.error_network), nav), onMonth = { picked = it })
+        picker(nav.month).assertIsEnabled().performClick()
+        option(nav.months[1]).performClick()
+        assertEquals(YearMonth.of(2026, 10), picked)
+    }
+
+    @Test
+    fun withManyMonthsTheMenuScrollsToTheOldestOne() {
+        val months = generateSequence(nav.month) { it.minusMonths(1) }.take(40).toList()
+        var picked: YearMonth? = null
+        dashboard(content(nav = MonthNav(nav.month, months)), onMonth = { picked = it })
+        picker(nav.month).performClick()
+        option(months.last()).performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(months.last(), picked)
+    }
+
+    /** The screen with its real view model: one pick replaces every figure of the month. */
+    @Test
+    fun pickingAnOldMonthReloadsTotalsTransfersChartAndComparisonAndKeepsLaterMonths() {
+        val old = fixture.copy(
+            current = month.copy(month = "2026-09", totalExpensesMinor = 700, transfersTotalMinor = -30_000),
+            previous = fixture.previous.copy(month = "2026-08", totalExpensesMinor = 1_400),
+            change = DashboardChange(null, -0.5, null),
+        )
+        val first = DashboardFixtures.EMPTY_DASHBOARD.replace("\"firstMonth\": null", "\"firstMonth\": \"2026-09\"")
+        val dashboardApi = FakeDashboardApi().apply {
+            on(200, first)
+            on(200, ApiJson.encodeToString(old))
+        }
+        val categoriesApi = FakeCategoriesApi().apply { on(200, DashboardFixtures.CATEGORIES) }
+        val viewModel = DashboardViewModel(DashboardRepositoryImpl(dashboardApi, categoriesApi))
+        show { DashboardScreen(onBack = {}, viewModel = viewModel) }
+        val current = YearMonth.of(2026, 12)
+        val september = YearMonth.of(2026, 9)
+        absent(R.string.dashboard_chart_description)
+
+        picker(current).performClick()
+        option(september).performClick()
+
+        picker(september).assertIsDisplayed()
+        line(R.string.dashboard_total_expenses, formatIls(700), formatIls(1_400), "\u200E-50%")
+            .performScrollTo().assertIsDisplayed()
+        transfers(-30_000).performScrollTo().assertIsDisplayed()
+        description(R.string.dashboard_chart_description).performScrollTo().assertIsDisplayed()
+        assertEquals(listOf(null, "2026-09"), dashboardApi.months)
+
+        picker(september).performScrollTo().performClick()
+        option(current).assertIsDisplayed()
+        option(YearMonth.of(2026, 10)).assertIsDisplayed()
     }
 
     @Test
@@ -298,7 +356,7 @@ class DashboardScreenTest {
     @Test
     fun theBackArrowReplacesTheTextButtonAndCallsBack() {
         var backed = 0
-        show { DashboardContent(content(), {}, {}, {}, onBack = { backed++ }) }
+        show { DashboardContent(content(), {}, {}, onBack = { backed++ }) }
         description(R.string.back_button).assertIsDisplayed().performClick()
         assertEquals(1, backed)
         composeRule.onAllNodesWithText(string(R.string.back_button)).assertCountEquals(0)
