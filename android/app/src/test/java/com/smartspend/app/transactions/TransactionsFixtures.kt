@@ -66,6 +66,7 @@ class FakeTransactionsApi :
 
     val requests = mutableListOf<Request>()
     val corrections = mutableListOf<Pair<String, String>>()
+    val deletes = mutableListOf<String>()
     private var held: Held? = null
 
     /**
@@ -86,6 +87,11 @@ class FakeTransactionsApi :
 
     override suspend fun correct(id: String, body: RequestBody): Response<ResponseBody> {
         corrections += id to Buffer().also { body.writeTo(it) }.readUtf8()
+        return answer()
+    }
+
+    override suspend fun delete(id: String): Response<ResponseBody> {
+        deletes += id
         return answer()
     }
 

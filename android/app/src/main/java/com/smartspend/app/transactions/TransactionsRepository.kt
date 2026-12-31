@@ -20,6 +20,8 @@ class TransactionsRepository @Inject constructor(private val api: TransactionsAp
             ApiJson.decodeFromString<Transaction>(it)
         }
 
+    suspend fun delete(id: String): ApiResult<Unit> = apiCall({ api.delete(id) }) {}
+
     companion object {
         const val PAGE_SIZE = 50
     }

@@ -1,11 +1,15 @@
 package com.smartspend.app.ui.transactions
 
+import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.activity.compose.setContent
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
@@ -65,7 +69,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Hebrew RTL Compose tests of the transactions list (AC-08.6, .17, .32, .33, .34). */
+/** Hebrew RTL Compose tests of the transactions list and the delete (AC-08.6, .17, .23, .32, .33, .34). */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class TransactionsScreenTest {
@@ -88,6 +92,7 @@ class TransactionsScreenTest {
     private var closed = 0
     private var dismissed = 0
     private var left = 0
+    private var deleted = 0
 
     private fun string(id: Int, vararg args: Any) = composeRule.activity.getString(id, *args)
 
@@ -98,7 +103,7 @@ class TransactionsScreenTest {
                 TransactionsContent(
                     state,
                     correction,
-                    CorrectionActions({ opened += it }, { chosen += it }, { closed++ }, { dismissed++ }),
+                    CorrectionActions({ opened += it }, { chosen += it }, { closed++ }, { dismissed++ }, { deleted++ }),
                     onLoadMore = { loads++ },
                     onMonth = { pickedMonths += it },
                     onCategory = { pickedCategories += it },
@@ -401,7 +406,7 @@ class TransactionsScreenTest {
         node(string(R.string.correction_title)).assertIsDisplayed()
         node(string(R.string.correction_choose_title)).assertIsDisplayed()
         composeRule.onAllNodes(hasSetTextAction()).assertCountEquals(0)
-        composeRule.onAllNodes(hasClickAction() and !isSelectable()).assertCountEquals(1)
+        composeRule.onAllNodes(hasClickAction() and !isSelectable()).assertCountEquals(2)
     }
 
     @Test
@@ -420,6 +425,155 @@ class TransactionsScreenTest {
         assertEquals(0, left)
     }
 
+    private fun deleteButton() = option(string(R.string.transaction_delete_button))
+
+    private fun dialogText() = node("למחוק את העסקה? אי אפשר לבטל. ייבוא חוזר של אותו קובץ לאותו מקור לא יחזיר אותה.")
+
+    @Test
+    fun theDeleteButtonSitsBelowEveryCategoryAndOnlyOpensTheConfirmation() {
+        showCorrection()
+        dialogText().assertDoesNotExist()
+        val button = deleteButton().assertIsDisplayed().assertIsEnabled()
+        val lastOption = node("חיות מחמד סינתטי").fetchSemanticsNode()
+        assertTrue(button.fetchSemanticsNode().positionInRoot.y >= lastOption.positionInRoot.y + lastOption.size.height)
+        button.performClick()
+        dialogText().assertIsDisplayed()
+        node(string(R.string.category_delete_button)).assertIsDisplayed()
+        node(string(R.string.category_form_cancel)).assertIsDisplayed()
+        assertEquals(0, deleted)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theDeleteButtonUsesTheThemeErrorColor() {
+        showCorrection()
+        deleteButton()
+        assertTrue(lightColorScheme().error in colorsDrawnIn(string(R.string.transaction_delete_button)))
+    }
+
+    @Test
+    fun confirmingTheDialogReportsOneDelete() {
+        showCorrection()
+        deleteButton().performClick()
+        node(string(R.string.category_delete_button)).performClick()
+        dialogText().assertDoesNotExist()
+        assertEquals(1, deleted)
+    }
+
+    private fun cancellingDeletesNothing(cancel: () -> Unit) {
+        showCorrection()
+        deleteButton().performClick()
+        cancel()
+        composeRule.waitForIdle()
+        dialogText().assertDoesNotExist()
+        deleteButton().assertIsDisplayed()
+        assertEquals(0, deleted)
+        assertEquals(0, closed)
+    }
+
+    @Test
+    fun theCancelButtonDeletesNothing() =
+        cancellingDeletesNothing { node(string(R.string.category_form_cancel)).performClick() }
+
+    /** The root view of the dialog's own window, which gets the system back and the taps outside it. */
+    private fun dialogWindow() = (dialogText().fetchSemanticsNode().root as ViewRootForTest).view.rootView
+
+    @Test
+    fun systemBackOnTheDialogDeletesNothingAndStaysOnTheTransaction() = cancellingDeletesNothing {
+        val window = dialogWindow()
+        composeRule.runOnUiThread {
+            listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).forEach { action ->
+                window.dispatchKeyEvent(KeyEvent(action, KeyEvent.KEYCODE_BACK))
+            }
+        }
+    }
+
+    @Test
+    fun aTapOutsideTheDialogDeletesNothing() = cancellingDeletesNothing {
+        val window = dialogWindow()
+        composeRule.runOnUiThread {
+            listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
+                val event = MotionEvent.obtain(0, 0, action, -1f, -1f, 0)
+                window.dispatchTouchEvent(event)
+                event.recycle()
+            }
+        }
+    }
+
+    @Test
+    fun aCreditAndATransferCanBeDeletedToo() {
+        correction = CorrectionState(transaction(json(1, amountMinor = 10_000, categoryId = "transfers")))
+        show(loaded())
+        deleteButton().assertIsDisplayed().assertIsEnabled()
+    }
+
+    @Test
+    fun whileADeleteIsSentItLoadsInPlaceOfTheButtonAndNoCategoryCanBeChosen() {
+        correction = CorrectionState(transaction(json(1)), sending = true, deleting = true)
+        show(loaded(json(1)))
+        option(string(R.string.loading_description)).assertIsDisplayed()
+        composeRule.onAllNodesWithContentDescription(string(R.string.transaction_delete_button)).assertCountEquals(0)
+        option("Synthetic pets").assertIsNotEnabled()
+    }
+
+    @Test
+    fun whileACorrectionIsSentTheDeleteButtonIsDisabled() {
+        showCorrection(sending = true)
+        deleteButton().assertIsNotEnabled()
+    }
+
+    /** The real view model on fakes, with the first row open. */
+    private fun withDeletingScreen(block: (FakeTransactionsApi) -> Unit) {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        try {
+            val transactions = FakeTransactionsApi()
+            val viewModel = viewModel(transactions)
+            composeRule.activity.setContent { SmartSpendTheme { TransactionsScreen(onBack = {}, viewModel) } }
+            node(groceriesRow).performClick()
+            block(transactions)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    private fun confirmDelete() {
+        deleteButton().performClick()
+        node(string(R.string.category_delete_button)).performClick()
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun aConfirmedDeleteReturnsToTheListWithoutTheRow() = withDeletingScreen { transactions ->
+        transactions.on(204, "")
+        transactions.on(200, page(emptyList()))
+        confirmDelete()
+        node(string(R.string.transactions_title)).assertIsDisplayed()
+        node(string(R.string.transactions_empty)).assertIsDisplayed()
+        composeRule.onAllNodesWithContentDescription(groceriesRow).assertCountEquals(0)
+    }
+
+    @Test
+    fun aFailedDeleteSaysWhyInHebrewAndKeepsTheTransaction() = withDeletingScreen { transactions ->
+        transactions.onIoError()
+        confirmDelete()
+        node(string(R.string.error_network)).assertIsDisplayed()
+        node(string(R.string.category_dialog_close)).performClick()
+        node(groceriesRow).assertExists()
+        deleteButton().assertIsEnabled()
+    }
+
+    private fun viewModel(transactions: FakeTransactionsApi): TransactionsViewModel {
+        val categories = FakeCategoriesApi().apply { on(200, CategoriesFixtures.FULL) }
+        transactions.on(200, page(listOf(json(1))))
+        val dashboard = FakeDashboardApi().apply { repeat(2) { on(200, DashboardFixtures.DASHBOARD) } }
+        return TransactionsViewModel(
+            TransactionsRepository(transactions),
+            CategoriesRepositoryImpl(categories),
+            DashboardRepositoryImpl(dashboard, categories),
+            TransactionsModule.clock(),
+        )
+    }
+
     @Test
     fun theOutcomeIsShownInADialogOnTheListToo() {
         correction = CorrectionState(message = UiText(R.string.correction_future_imports))
@@ -434,18 +588,7 @@ class TransactionsScreenTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         try {
             val transactions = FakeTransactionsApi()
-            val categories = FakeCategoriesApi()
-            categories.on(200, CategoriesFixtures.FULL)
-            transactions.on(200, page(listOf(json(1))))
-            val viewModel = TransactionsViewModel(
-                TransactionsRepository(transactions),
-                CategoriesRepositoryImpl(categories),
-                DashboardRepositoryImpl(
-                    FakeDashboardApi().apply { on(200, DashboardFixtures.DASHBOARD) },
-                    categories,
-                ),
-                TransactionsModule.clock(),
-            )
+            val viewModel = viewModel(transactions)
             composeRule.activity.setContent { SmartSpendTheme { TransactionsScreen(onBack = {}, viewModel) } }
             node(groceriesRow).performClick()
             transactions.on(200, json(1, categoryId = "health"))

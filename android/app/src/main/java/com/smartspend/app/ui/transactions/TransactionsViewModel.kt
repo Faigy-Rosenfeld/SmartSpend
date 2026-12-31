@@ -6,6 +6,7 @@ import com.smartspend.app.R
 import com.smartspend.app.api.ApiFailure
 import com.smartspend.app.api.ApiResult
 import com.smartspend.app.api.model.Category
+import com.smartspend.app.api.model.ErrorCode
 import com.smartspend.app.api.model.Transaction
 import com.smartspend.app.categories.CategoriesRepository
 import com.smartspend.app.dashboard.DashboardRepository
@@ -40,12 +41,14 @@ data class TransactionsState(
 )
 
 /**
- * [selected] is the transaction whose correction screen is open. [sending] and [message] outlive that screen, so the
- * answer to a correction is shown wherever the user is on the transactions screen by then.
+ * [selected] is the transaction whose correction screen is open. [sending] is true while a correction or a delete is
+ * out, and [deleting] only for a delete. [sending] and [message] outlive that screen, so the answer is handled
+ * wherever the user is on the transactions screen by then.
  */
 data class CorrectionState(
     val selected: Transaction? = null,
     val sending: Boolean = false,
+    val deleting: Boolean = false,
     val message: UiText? = null,
 )
 
@@ -124,22 +127,49 @@ class TransactionsViewModel @Inject constructor(
     fun dismissMessage() = _correction.update { it.copy(message = null) }
 
     /**
-     * Sends one correction at a time and never cancels it: a filter change only replaces the list. The corrected row
-     * stays, also under a category filter it no longer matches, until the list is loaded again (owner decision
-     * 2026-12-30).
+     * The corrected row stays, also under a category filter it no longer matches, until the list is loaded again (owner
+     * decision 2026-12-30).
      */
-    fun correct(categoryId: String) {
+    fun correct(categoryId: String) = write { id ->
+        when (val result = transactions.correct(id, categoryId)) {
+            is ApiResult.Success -> corrected(result.value)
+            is ApiResult.Failure -> writeFailed(result.failure)
+        }
+    }
+
+    /** A transaction that is already gone counts as deleted (ADR-0030 §2). */
+    fun delete() = write(deleting = true) { id ->
+        val result = transactions.delete(id)
+        if (result is ApiResult.Failure && !result.failure.isTransactionGone()) {
+            writeFailed(result.failure)
+        } else {
+            deleted(id)
+        }
+    }
+
+    /** Sends one write at a time and never cancels it: a filter change only replaces the list. */
+    private fun write(deleting: Boolean = false, request: suspend (id: String) -> Unit) {
         val current = _correction.value
         val target = current.selected ?: return
         if (current.sending) return
-        _correction.value = current.copy(sending = true, message = null)
-        viewModelScope.launch {
-            when (val result = transactions.correct(target.id, categoryId)) {
-                is ApiResult.Success -> corrected(result.value)
-                is ApiResult.Failure ->
-                    _correction.update { it.copy(sending = false, message = result.failure.toUiText()) }
-            }
-        }
+        _correction.value = current.copy(sending = true, deleting = deleting, message = null)
+        viewModelScope.launch { request(target.id) }
+    }
+
+    private fun writeFailed(failure: ApiFailure) =
+        _correction.update { it.copy(sending = false, deleting = false, message = failure.toUiText()) }
+
+    private fun ApiFailure.isTransactionGone() = this is ApiFailure.Api && code == ErrorCode.TRANSACTION_NOT_FOUND
+
+    /**
+     * Loads the list and the month choices again under the current filter. A page or a first month that was still on
+     * its way is dropped, so it cannot bring the deleted transaction back.
+     */
+    private fun deleted(id: String) {
+        _correction.update { CorrectionState(selected = it.selected?.takeUnless { open -> open.id == id }) }
+        monthsLoad?.cancel()
+        monthsLoaded = false
+        reload(_state.value.filter)
     }
 
     private fun corrected(transaction: Transaction) {
@@ -158,10 +188,13 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
-    /** Cancels the running load, so its answer never appears under the new filter, and starts from the first page. */
     private fun apply(filter: TransactionsFilter) {
+        if (filter != _state.value.filter) reload(filter)
+    }
+
+    /** Cancels the running load, so its answer never appears in the new list, and starts from the first page. */
+    private fun reload(filter: TransactionsFilter) {
         val current = _state.value
-        if (filter == current.filter) return
         pageLoad?.cancel()
         _state.value = TransactionsState(categories = current.categories, filter = filter, months = current.months)
         loadMonths()
@@ -180,6 +213,7 @@ class TransactionsViewModel @Inject constructor(
             } catch (_: DateTimeParseException) {
                 return@launch
             }
+            ensureActive()
             monthsLoaded = true
             _state.update { it.copy(months = months) }
         }

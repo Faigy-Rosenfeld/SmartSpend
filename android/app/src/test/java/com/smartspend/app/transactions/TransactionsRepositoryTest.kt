@@ -95,6 +95,23 @@ class TransactionsRepositoryTest {
     }
 
     @Test
+    fun aDeleteSendsNoBodyAndSucceedsOnAnEmptyAnswer() = runTest {
+        answer(204, "")
+        assertEquals(ApiResult.Success(Unit), repository().delete(TransactionsFixtures.id(3)))
+        val request = server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals("/api/v1/transactions/${TransactionsFixtures.id(3)}", request.url.encodedPath)
+        assertEquals(0L, request.bodySize)
+    }
+
+    @Test
+    fun anUnauthenticatedDeleteEndsTheSession() = runTest {
+        answer(401, """{"code":"AUTH_UNAUTHENTICATED","message":"English text","details":[]}""")
+        assertTrue(repository().delete(TransactionsFixtures.id(1)) is ApiResult.Failure)
+        assertTrue(session.state.value !is SessionState.SignedIn)
+    }
+
+    @Test
     fun anUnauthenticatedAnswerEndsTheSession() = runTest {
         answer(401, """{"code":"AUTH_UNAUTHENTICATED","message":"English text","details":[]}""")
         assertTrue(repository().page(null) is ApiResult.Failure)

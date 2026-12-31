@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -53,8 +54,15 @@ internal fun PrimaryButton(label: String, onClick: () -> Unit, enabled: Boolean 
 }
 
 @Composable
-internal fun SecondaryButton(label: String, onClick: () -> Unit, enabled: Boolean = true) {
-    OutlinedButton(onClick = onClick, enabled = enabled, modifier = buttonModifier(label)) { Text(label) }
+internal fun SecondaryButton(label: String, onClick: () -> Unit, enabled: Boolean = true, danger: Boolean = false) {
+    val colors = if (danger) {
+        ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+    } else {
+        ButtonDefaults.outlinedButtonColors()
+    }
+    OutlinedButton(onClick = onClick, enabled = enabled, colors = colors, modifier = buttonModifier(label)) {
+        Text(label)
+    }
 }
 
 private fun buttonModifier(label: String) = Modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT).described(label)

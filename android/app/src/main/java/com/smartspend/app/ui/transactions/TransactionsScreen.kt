@@ -54,6 +54,7 @@ fun TransactionsScreen(onBack: () -> Unit, viewModel: TransactionsViewModel = hi
             onChoose = viewModel::correct,
             onClose = viewModel::closeCorrection,
             onDismissMessage = viewModel::dismissMessage,
+            onDelete = viewModel::delete,
         ),
         onLoadMore = viewModel::loadMore,
         onMonth = viewModel::filterByMonth,
@@ -83,7 +84,16 @@ fun TransactionsContent(
         if (selected == null) {
             TransactionsBody(state, names, colors, listState, actions.onOpen, onLoadMore, onMonth, onCategory)
         } else {
-            TransactionCorrection(selected, state.categories, names, colors, correction.sending, actions.onChoose)
+            TransactionCorrection(
+                selected,
+                state.categories,
+                names,
+                colors,
+                correction.sending,
+                correction.deleting,
+                actions.onChoose,
+                actions.onDelete,
+            )
         }
     }
     CorrectionMessage(correction.message, actions.onDismissMessage)
