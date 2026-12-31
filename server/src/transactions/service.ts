@@ -45,6 +45,7 @@ export interface TransactionPage {
 export interface TransactionService {
   list(userId: ObjectId, query: TransactionQuery): Promise<TransactionPage>;
   correct(userId: ObjectId, id: string, categoryId: string): Promise<TransactionView>;
+  remove(userId: ObjectId, id: string): Promise<void>;
 }
 
 export interface TransactionServiceDependencies {
@@ -108,6 +109,13 @@ export function createTransactionService(deps: TransactionServiceDependencies): 
     return category;
   };
 
+  const requireOwned = async (userId: ObjectId, rawId: string) => {
+    const id = parseObjectId(rawId);
+    const found = id && (await repository.findOne(userId, id));
+    if (!found) throw transactionNotFound();
+    return found;
+  };
+
   const syncRule = (userId: ObjectId, description: string, categoryId: string) =>
     categoryId === UNCATEGORIZED
       ? rules.deleteRule(userId, description)
@@ -137,9 +145,8 @@ export function createTransactionService(deps: TransactionServiceDependencies): 
     },
 
     async correct(userId, rawId, categoryId) {
-      const id = parseObjectId(rawId);
-      const current = id && (await repository.findOne(userId, id));
-      if (!id || !current) throw transactionNotFound();
+      const current = await requireOwned(userId, rawId);
+      const id = current._id;
       const category = await requireVisible(userId, categoryId);
       if (category.archived) throw new AppError({ status: 409, code: "CATEGORY_ARCHIVED" });
 
@@ -164,6 +171,11 @@ export function createTransactionService(deps: TransactionServiceDependencies): 
         throw error;
       }
       return toTransactionView(updated);
+    },
+
+    async remove(userId, rawId) {
+      const current = await requireOwned(userId, rawId);
+      if (!(await repository.remove(userId, current))) throw transactionNotFound();
     },
   };
 }

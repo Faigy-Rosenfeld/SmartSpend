@@ -51,7 +51,7 @@ export interface ImportsRepository {
 const DUPLICATE_KEY = 11000;
 const CHUNK = 1000;
 
-const isDuplicateKey = (error: unknown): boolean =>
+export const isDuplicateKey = (error: unknown): boolean =>
   typeof error === "object" &&
   error !== null &&
   (error as { code?: unknown }).code === DUPLICATE_KEY;
@@ -174,13 +174,14 @@ export function createImportsRepository(store: ImportStore): ImportsRepository {
     },
 
     async existingFingerprints(userId, fingerprints) {
-      const { transactions } = await store.collections();
+      const { transactions, deletions } = await store.collections();
       const found = new Set<string>();
+      const options = { projection: { fingerprint: 1 } };
       for (const chunk of chunks(fingerprints)) {
-        const hits = await transactions
-          .find({ userId, fingerprint: { $in: chunk } }, { projection: { fingerprint: 1 } })
-          .toArray();
-        for (const hit of hits) found.add(hit.fingerprint);
+        const filter = { userId, fingerprint: { $in: chunk } };
+        const stored = await transactions.find(filter, options).toArray();
+        const deleted = await deletions.find(filter, options).toArray();
+        for (const hit of [...stored, ...deleted]) found.add(hit.fingerprint);
       }
       return found;
     },

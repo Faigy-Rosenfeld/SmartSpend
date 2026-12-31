@@ -10,6 +10,8 @@ export interface TransactionRoutesDeps {
 
 const userIdOf = (request: FastifyRequest) => requireAuth(request).user._id;
 
+const idOf = (request: FastifyRequest): string => (request.params as { id: string }).id;
+
 export function transactionRoutes({
   service,
   contractRoute,
@@ -24,9 +26,16 @@ export function transactionRoutes({
       handler: (request) =>
         service.correct(
           userIdOf(request),
-          (request.params as { id: string }).id,
+          idOf(request),
           (request.body as { categoryId: string }).categoryId,
         ),
+    },
+    {
+      ...contractRoute("deleteTransaction"),
+      handler: async (request, reply) => {
+        await service.remove(userIdOf(request), idOf(request));
+        return reply.code(204).send();
+      },
     },
   ];
 }
