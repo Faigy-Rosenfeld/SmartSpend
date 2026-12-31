@@ -7,6 +7,9 @@ on:
 permissions:
   contents: read
 
+env:
+  MONGOMS_DISABLE_POSTINSTALL: "1"
+
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -20,6 +23,14 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
+      - name: Identify the runner distribution
+        id: distro
+        run: . /etc/os-release && echo "name=${ID}-${VERSION_ID}" >> "${GITHUB_OUTPUT}"
+      - name: Cache the MongoDB test binary
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ steps.distro.outputs.name }}-${{ runner.arch }}-${{ hashFiles('server/test/helpers/mongo.ts') }}
       - run: npm test
       - run: npm run build
       - run: npm run contract:lint
