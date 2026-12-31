@@ -39,6 +39,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 
 /** Hebrew RTL Compose tests of the dashboard states and the Home entry (AC-04.1, .4, .8, .11, .20, .21, .23). */
 @RunWith(RobolectricTestRunner::class)
@@ -267,7 +268,9 @@ class DashboardScreenTest {
             .assertCountEquals(0)
     }
 
+    /** Native graphics: the default legacy mode gives every character a width of one pixel. */
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun theIncomeAndNetCardsStackWhenTheirTextDoesNotFitHalfTheWidth() {
         val large = 99_999_999_999
         dashboard(content(previous = fixture.previous.copy(totalIncomeMinor = large, netCashFlowMinor = large)))
