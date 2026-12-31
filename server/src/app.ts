@@ -27,7 +27,7 @@ import { frameworkErrorHandler, registerErrorHandlers } from "./errors.js";
 import { healthRoutes } from "./health.js";
 import { buildLoggerOptions } from "./logging.js";
 import type { FileParser } from "./import/adapter.js";
-import { isracardAdapter } from "./import/templates/isracard/index.js";
+import { createProcessParser } from "./import/parser-process.js";
 import { createImportsRepository } from "./import/repository.js";
 import { importRoutes } from "./import/routes.js";
 import { createImportService } from "./import/service.js";
@@ -52,6 +52,8 @@ export interface AppOptions {
   passwords?: PasswordService;
   categorizer?: Categorizer;
   fileParser?: FileParser;
+  /** Entry of the parser process; by default the built file beside this one. */
+  parserEntry?: URL;
   importDrainTimeoutMs?: number;
 }
 
@@ -86,11 +88,13 @@ export function buildApp(options: AppOptions): FastifyInstance {
   const importStore = createImportStore(database);
   const importsRepository = createImportsRepository(importStore);
   const importSources = createSourceService(importsRepository, clock);
+  const parserProcess = createProcessParser(
+    options.parserEntry === undefined ? {} : { entry: options.parserEntry },
+  );
   const imports = createImportService({
     repository: importsRepository,
     sources: importSources,
-    parser:
-      options.fileParser ?? ((file) => Promise.resolve().then(() => isracardAdapter.parse(file))),
+    parser: options.fileParser ?? parserProcess.parse,
     categorizer: options.categorizer ?? categorization.categorizer,
     clock,
   });
@@ -128,6 +132,8 @@ export function buildApp(options: AppOptions): FastifyInstance {
   registerErrorHandlers(app);
   registerRateLimit(app);
   app.addHook("onClose", () => database.close());
+  // Registered after the database's hook, so it runs before it (ADR-0029 §4).
+  app.addHook("onClose", () => parserProcess.close());
   app.register(
     (api, _options, done) => {
       const isUpload = (route: (typeof routes)[number]): boolean =>

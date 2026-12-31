@@ -6,7 +6,6 @@ import type { Clock } from "../auth/sessions.js";
 import type { Categorizer } from "../categorization/index.js";
 import { AppError } from "../errors.js";
 import { ImportFileError, type FileParser, type ImportRow, type ParseResult } from "./adapter.js";
-import { answerWithinLimit } from "./answer-limit.js";
 import { decodeCursor, encodeCursor } from "./cursor.js";
 import { fingerprintRows } from "./fingerprint.js";
 import { parseObjectId } from "./ids.js";
@@ -24,7 +23,6 @@ import type {
   StoredRejectedRow,
 } from "./store.js";
 
-export const MAX_ROWS = 10_000;
 export const PENDING_TTL_MS = 24 * 60 * 60 * 1000;
 export const SAMPLE_SIZE = 20;
 export const MAX_REJECTED_ROWS = 100;
@@ -147,21 +145,12 @@ const detailOf = (record: ImportDocument, sample?: SampleRowView[]): ImportDetai
 });
 
 async function parseFile(parser: FileParser, file: Buffer): Promise<ParseResult> {
-  let parsed: ParseResult;
   try {
-    parsed = await parser(file);
+    return await parser(file);
   } catch (error) {
     if (error instanceof ImportFileError) throw new AppError({ status: 422, code: error.code });
     throw error;
   }
-  if (parsed.counts.totalRows > MAX_ROWS) {
-    throw new AppError({ status: 422, code: "IMPORT_TOO_MANY_ROWS" });
-  }
-  // After the row limit, so a file over both gets IMPORT_TOO_MANY_ROWS (ADR-0029 §6).
-  if (!answerWithinLimit(parsed)) {
-    throw new AppError({ status: 422, code: "IMPORT_FILE_UNREADABLE" });
-  }
-  return parsed;
 }
 
 export function createImportService(deps: ImportServiceDeps): ImportService {

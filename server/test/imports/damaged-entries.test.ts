@@ -6,6 +6,7 @@ import { deflateRawSync } from "node:zlib";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as XLSX from "xlsx";
 import { validatesAgainst } from "../helpers/contract.js";
+import { inProcessParser } from "../helpers/parser.js";
 import { buildZip, exportEntries, type ZipEntry } from "../import/isracard/zip-builder.js";
 import { useImportsApp } from "./helpers.js";
 
@@ -17,7 +18,8 @@ vi.mock("xlsx", async (importOriginal) => {
   return { ...actual, read };
 });
 
-const setup = useImportsApp();
+// In this process, where the mock of the library applies.
+const setup = useImportsApp({ fileParser: inProcessParser });
 
 beforeEach(() => {
   vi.mocked(XLSX.read).mockClear();

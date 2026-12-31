@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as XLSX from "xlsx";
 import { MAX_FILE_BYTES } from "../../src/import/upload.js";
 import { validatesAgainst } from "../helpers/contract.js";
+import { inProcessParser } from "../helpers/parser.js";
 import { HEADERS, tx, workbookBuffer } from "../import/isracard/helpers.js";
 import {
   buildZip,
@@ -19,7 +20,8 @@ vi.mock("xlsx", async (importOriginal) => {
   return { ...actual, read: vi.fn(actual.read) };
 });
 
-const setup = useImportsApp();
+// In this process, where the mock of the library applies.
+const setup = useImportsApp({ fileParser: inProcessParser });
 
 beforeEach(() => {
   vi.mocked(XLSX.read).mockClear();

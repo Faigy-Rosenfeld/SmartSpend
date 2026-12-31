@@ -9,6 +9,7 @@ import {
   type JsonObject,
 } from "../../src/contract.js";
 import { contract, validatesSchema } from "./contract.js";
+import { builtFile } from "./parser.js";
 
 export const TEST_DB_NAME = "smartspend_test";
 export const UNREACHABLE_URI = "mongodb://127.0.0.1:1";
@@ -63,6 +64,7 @@ export function buildTestApp(options: TestAppOptions = {}) {
     logLevel: "silent",
     mongoClient: lazyClient(),
     dbName: TEST_DB_NAME,
+    parserEntry: builtFile("import/parser-child.js"),
     ...options,
   });
   app.addHook("onSend", (request, reply, payload, done) => {
