@@ -3,17 +3,23 @@ package com.smartspend.app.ui
 import android.view.View
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
 import com.smartspend.app.MainActivity
 import com.smartspend.app.R
 import com.smartspend.app.api.ApiJson
@@ -39,6 +45,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Hebrew RTL Compose tests of the dashboard states and the Home entry (AC-04.1, .4, .8, .11, .20, .21, .23, .24, .26). */
@@ -200,6 +207,32 @@ class DashboardScreenTest {
         absent(R.string.dashboard_chart_description)
         absent(R.string.dashboard_spending_title)
         absent(R.string.dashboard_income_title)
+    }
+
+    /** A 360 dp phone at double font size. Native graphics, so that text has real widths. */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun atDoubleFontSizeThePreviousAmountHasItsOwnLineAndTheNameKeepsItsRoom() {
+        show {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
+                DashboardContent(content(), {}, {}, {}, onBack = {})
+            }
+        }
+        val name = string(R.string.category_groceries)
+        val rowNode = row(name, formatIls(20_000)).performScrollTo().fetchSemanticsNode()
+        val inRow = hasAnyAncestor(hasContentDescription(name, substring = true))
+        fun part(text: String) = composeRule.onNode(hasText(text) and inRow, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+
+        val label = part(name)
+        val amount = part(formatIls(20_000))
+        val previous = part(before(formatIls(0)))
+
+        assertTrue("name ${label.width} of ${rowNode.size.width}", label.width >= rowNode.size.width / 2f)
+        assertTrue(previous.top >= maxOf(label.bottom, amount.bottom))
+        assertEquals(rowNode.size.width.toFloat(), previous.width, 1f)
     }
 
     @Test

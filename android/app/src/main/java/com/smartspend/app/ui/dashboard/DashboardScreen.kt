@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -231,19 +232,21 @@ private fun CategorySection(title: Int, rows: List<CategoryRow>, credit: String)
 }
 
 @Composable
-private fun Line(label: String, amount: String, previous: String) = Row(
+private fun Line(label: String, amount: String, previous: String) = Column(
     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).described("$label: $amount, $previous"),
-    horizontalArrangement = Arrangement.SpaceBetween,
 ) {
-    Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-    Column(horizontalAlignment = Alignment.End) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Text(text = amount, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-        Text(
-            text = previous,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
+    // On its own line, so that at large font sizes it does not take the category name's width.
+    Text(
+        text = previous,
+        modifier = Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.End,
+    )
 }
 
 private fun AmountText.display(creditLabel: String) = if (credit) "$text $creditLabel" else text
