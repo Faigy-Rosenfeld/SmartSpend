@@ -4,7 +4,10 @@
 
 /** File-level rejection codes (ADR-0012, ADR-0021 §1). */
 export type ImportFileErrorCode =
-  "IMPORT_UNSUPPORTED_TEMPLATE" | "IMPORT_FILE_UNREADABLE" | "IMPORT_MACRO_ENABLED_FILE";
+  | "IMPORT_UNSUPPORTED_TEMPLATE"
+  | "IMPORT_FILE_UNREADABLE"
+  | "IMPORT_MACRO_ENABLED_FILE"
+  | "IMPORT_TOO_MANY_ROWS";
 
 /** Row-level rejection reasons (ADR-0012, api/openapi.yaml RowReason). */
 export type RowReason =
