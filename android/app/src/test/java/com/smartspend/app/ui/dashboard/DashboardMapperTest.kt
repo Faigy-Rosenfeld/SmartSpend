@@ -6,6 +6,8 @@ import com.smartspend.app.api.model.Category
 import com.smartspend.app.api.model.CategoryAmount
 import com.smartspend.app.api.model.CategoryList
 import com.smartspend.app.api.model.Dashboard
+import com.smartspend.app.api.model.DashboardChange
+import com.smartspend.app.api.model.DashboardMonth
 import com.smartspend.app.dashboard.DashboardFixtures
 import com.smartspend.app.ui.categories.CategoryNames
 import com.smartspend.app.ui.imports.formatIls
@@ -21,15 +23,21 @@ class DashboardMapperTest {
 
     private fun amount(id: String, minor: Long) = CategoryAmount(id, minor)
 
+    /** This month against the fixture's previous month, which holds no data. */
+    private fun DashboardMonth.toFigures(names: CategoryNames): MonthFigures {
+        val fixture = ApiJson.decodeFromString<Dashboard>(DashboardFixtures.DASHBOARD)
+        return toFigures(names, fixture.previous, fixture.change)
+    }
+
     @Test
     fun agorotAreShekelsInTheHebrewLocaleFormat() {
         val dashboard = ApiJson.decodeFromString<Dashboard>(DashboardFixtures.DASHBOARD)
 
         val figures = dashboard.current.toFigures(names)
 
-        assertEquals("‎₪10000.00", figures.totalIncome)
-        assertEquals(AmountText("‎₪250.50", credit = false), figures.totalExpenses)
-        assertEquals("‎₪9749.50", figures.netCashFlow)
+        assertEquals("‎₪10000.00", figures.totalIncome.value)
+        assertEquals(AmountText("‎₪250.50", credit = false), figures.totalExpenses.value)
+        assertEquals("‎₪9749.50", figures.netCashFlow.value)
         assertEquals("2026-11", figures.month)
         assertFalse(figures.isEmpty)
     }
@@ -51,7 +59,7 @@ class DashboardMapperTest {
         val month = ApiJson.decodeFromString<Dashboard>(DashboardFixtures.DASHBOARD).current
             .copy(totalExpensesMinor = -1200)
 
-        assertEquals(AmountText("‎₪12.00", credit = true), month.toFigures(names).totalExpenses)
+        assertEquals(AmountText("‎₪12.00", credit = true), month.toFigures(names).totalExpenses.value)
     }
 
     @Test
@@ -158,5 +166,60 @@ class DashboardMapperTest {
         assertEquals(listOf(label), figures.income.map { it.label })
         assertEquals(700L, figures.spending.single().amountMinor)
         assertEquals(900L, figures.income.single().amountMinor)
+    }
+
+    @Test
+    fun theApiRatioIsASignedWholePercentAndNullStaysNotAvailable() {
+        assertEquals("\u200E+50%", percentText(0.5))
+        assertEquals("\u200E-20%", percentText(-0.2))
+        assertEquals("\u200E+29%", percentText(0.285))
+        assertEquals("\u200E-13%", percentText(-0.125))
+        assertEquals("\u200E0%", percentText(0.0))
+        assertEquals("\u200E0%", percentText(-0.004))
+        assertEquals("\u200E0%", percentText(0.004))
+        assertEquals("\u200E+1200%", percentText(12.0))
+        assertEquals(null, percentText(null))
+    }
+
+    @Test
+    fun previousValuesAndChangesComeFromTheApiForEachTotal() {
+        val dashboard = ApiJson.decodeFromString<Dashboard>(DashboardFixtures.DASHBOARD)
+        val previous = dashboard.previous.copy(
+            totalIncomeMinor = 0,
+            totalExpensesMinor = -5000,
+            netCashFlowMinor = -5000,
+        )
+
+        // The ratio disagrees with the amounts on purpose: the app shows what the API says.
+        val figures = dashboard.current.toFigures(names, previous, DashboardChange(null, null, 0.5))
+
+        assertEquals(TotalFigure(formatIls(1_000_000), formatIls(0), null), figures.totalIncome)
+        assertEquals(AmountText(formatIls(5000), credit = true), figures.totalExpenses.previous)
+        assertEquals(null, figures.totalExpenses.change)
+        assertEquals(formatIls(-5000), figures.netCashFlow.previous)
+        assertEquals("\u200E+50%", figures.netCashFlow.change)
+    }
+
+    @Test
+    fun aRowTakesThePreviousAmountOfItsCategoryInTheSameBreakdownOnly() {
+        val dashboard = ApiJson.decodeFromString<Dashboard>(DashboardFixtures.DASHBOARD)
+        val month = dashboard.current.copy(
+            spendingByCategory = listOf(amount("groceries", 200), amount("shopping", 100), amount("uncategorized", 50)),
+            incomeByCategory = listOf(amount("uncategorized", 900)),
+        )
+        val previous = dashboard.previous.copy(
+            spendingByCategory = listOf(amount("groceries", -700), amount("health", 9999)),
+            incomeByCategory = listOf(amount("uncategorized", 300), amount("shopping", 400)),
+        )
+
+        val figures = month.toFigures(names, previous, dashboard.change)
+
+        val none = AmountText(formatIls(0), credit = false)
+        assertEquals(listOf("groceries", "shopping", "uncategorized"), figures.spending.map { it.categoryId })
+        assertEquals(
+            listOf(AmountText(formatIls(700), credit = true), none, none),
+            figures.spending.map { it.previous },
+        )
+        assertEquals(AmountText(formatIls(300), credit = false), figures.income.single().previous)
     }
 }

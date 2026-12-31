@@ -90,6 +90,7 @@ class DashboardViewModel @Inject constructor(private val repository: DashboardRe
         shown = nav
         val data = dashboard.current
         val noActivity = data.spendingByCategory.isEmpty() && data.incomeByCategory.isEmpty()
-        return if (noActivity) DashboardState.Empty(nav) else DashboardState.Content(data, names, nav)
+        if (noActivity) return DashboardState.Empty(nav)
+        return DashboardState.Content(data, dashboard.previous, dashboard.change, names, nav)
     }
 }

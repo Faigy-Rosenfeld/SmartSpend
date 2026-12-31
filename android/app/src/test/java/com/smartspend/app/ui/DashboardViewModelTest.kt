@@ -238,8 +238,12 @@ class DashboardViewModelTest {
         dashboardApi.on(200, month("2026-11", "2026-09", credit, -3000))
         categoriesApi.on(200, DashboardFixtures.CATEGORIES)
         val content = DashboardViewModel(repository).content()
-        val figures = content.month.toFigures(CategoryNames(content.categories) { "name$it" })
+        val figures = content.month.toFigures(
+            CategoryNames(content.categories) { "name$it" },
+            content.previous,
+            content.change,
+        )
         assertTrue(figures.spending.single().amount.credit)
-        assertTrue(figures.totalExpenses.credit)
+        assertTrue(figures.totalExpenses.value.credit)
     }
 }

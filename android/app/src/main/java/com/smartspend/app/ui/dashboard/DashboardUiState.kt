@@ -1,6 +1,7 @@
 package com.smartspend.app.ui.dashboard
 
 import com.smartspend.app.api.model.Category
+import com.smartspend.app.api.model.DashboardChange
 import com.smartspend.app.api.model.DashboardMonth
 import com.smartspend.app.ui.auth.UiText
 import java.time.YearMonth
@@ -14,7 +15,13 @@ sealed interface DashboardState {
     /** The month being loaded, or the one still shown; null on the very first load. The arrows are disabled. */
     data class Loading(val month: YearMonth? = null) : DashboardState
 
-    data class Content(val month: DashboardMonth, val categories: List<Category>, val nav: MonthNav) : DashboardState
+    data class Content(
+        val month: DashboardMonth,
+        val previous: DashboardMonth,
+        val change: DashboardChange,
+        val categories: List<Category>,
+        val nav: MonthNav,
+    ) : DashboardState
 
     data class Empty(val nav: MonthNav) : DashboardState
 
