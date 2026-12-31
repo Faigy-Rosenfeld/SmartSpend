@@ -40,7 +40,7 @@ tags:
   - name: imports
     description: Isracard file upload, preview, commit, cancel and history (ADR-0007, ADR-0013, ADR-0018).
   - name: transactions
-    description: Transactions list, category correction and delete of one transaction (ADR-0012, ADR-0030).
+    description: Transactions list, category correction, personal note and delete of one transaction (ADR-0012, ADR-0030, ADR-0031).
   - name: dashboard
     description: Monthly totals compared with the previous month (ADR-0009, ADR-0012, ADR-0016).
   - name: health
@@ -833,12 +833,21 @@ paths:
     patch:
       tags: [transactions]
       operationId: correctTransactionCategory
-      summary: Change one transaction's category
+      summary: Change one transaction's category and/or personal note
       description: |
-        The category is the only editable field in slice 1; any other field returns 400
-        `VALIDATION_FAILED` with detail `UNKNOWN_FIELD`. Sets `categoryId`, `categorySource: "user"`,
-        `needsReview: false` and updates `updatedAt`. Any system category may be chosen, including
-        `uncategorized` and `transfers`. There is no undo and no single-transaction GET in slice 1.
+        Accepts `categoryId`, `note` or both; at least one is required, and an empty body returns 400
+        `VALIDATION_FAILED`. Any other field returns 400 `VALIDATION_FAILED` with detail
+        `UNKNOWN_FIELD`. Every successful change updates `updatedAt` (ADR-0012, ADR-0031).
+
+        - With `categoryId`: sets `categoryId`, `categorySource: "user"` and `needsReview: false`. Any
+          system category may be chosen, including `uncategorized` and `transfers`. Without `note`, the
+          note stays as it is.
+        - With `note` only: `categoryId`, `categorySource` and `needsReview` stay as they are, and no
+          merchant rule is created, replaced or removed. `null` clears the note.
+        - With both: all or nothing. If the category is rejected or its merchant rule cannot be saved,
+          the note is not saved either.
+
+        There is no undo and no single-transaction GET in slice 1.
       security:
         - bearerAuth: []
       parameters:
@@ -849,8 +858,24 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/CorrectTransactionRequest"
-            example:
-              categoryId: groceries
+            examples:
+              category:
+                summary: Change the category only
+                value:
+                  categoryId: groceries
+              note:
+                summary: Add or change the note only
+                value:
+                  note: Sample note
+              clearNote:
+                summary: Clear the note
+                value:
+                  note: null
+              both:
+                summary: Change the category and the note
+                value:
+                  categoryId: groceries
+                  note: Sample note
       responses:
         "200":
           description: The updated transaction.
@@ -1730,6 +1755,14 @@ components:
           $ref: "#/components/schemas/CategorySource"
         needsReview:
           type: boolean
+        note:
+          type: string
+          description: |
+            The user's personal note, as plain text. Present only when the transaction has a note, never
+            `null` (ADR-0031).
+          minLength: 1
+          maxLength: 200
+          example: Sample note
         sourceId:
           $ref: "#/components/schemas/ObjectId"
         importId:
@@ -1751,13 +1784,23 @@ components:
     CorrectTransactionRequest:
       type: object
       additionalProperties: false
-      required: [categoryId]
+      minProperties: 1
+      description: At least one of `categoryId` and `note`.
       properties:
         categoryId:
           type: string
           description: |
             The new category: a system key or one of the caller's custom category ids. Malformed, unknown or
             another user's → 404 `CATEGORY_NOT_FOUND`; an archived custom category → 409 `CATEGORY_ARCHIVED`.
+        note:
+          type: [string, "null"]
+          description: |
+            The new personal note; `null` clears it (ADR-0031). 1 to 200 characters, counted as Unicode
+            code points after trimming leading and trailing whitespace (the server trims before it
+            checks). An empty or whitespace-only string returns detail `TOO_SHORT`, a longer note
+            `TOO_LONG`; it is never cut. Line breaks inside the note are kept and counted.
+          minLength: 1
+          maxLength: 200
 
     # ---------- Dashboard (ADR-0009, ADR-0012 §Dashboard, ADR-0016 §3, ADR-0018 §4) ----------
     CategoryAmount:
