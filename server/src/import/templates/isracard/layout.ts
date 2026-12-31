@@ -2,6 +2,7 @@
 // Layout and rules: server/test/fixtures/isracard/TEMPLATE.md (not copied here); check order:
 // docs/decisions/0021-isracard-template-detection-and-total-row.md §1.
 // Only each cell's type `t` and raw value `v` are used (ADR-0020 §2): never `w`, no conversion.
+// Read options: ADR-0020 §2 and ADR-0029 §3.
 
 import * as XLSX from "xlsx";
 import { ImportFileError } from "../../adapter.js";
@@ -107,6 +108,9 @@ export function openWorkbook(file: Buffer): Opened {
       cellDates: false,
       bookVBA: false,
       sheetStubs: false,
+      cellText: false,
+      // Excel's maximum. Never lower: later rows would be dropped without an error.
+      sheetRows: 1_048_576,
     });
   } catch {
     throw unreadable(); // the library message is never returned or logged (ADR-0020 §2)

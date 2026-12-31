@@ -152,7 +152,7 @@ describe("step 3: template detection", () => {
 });
 
 describe("reading rules (AC-S1-10.9)", () => {
-  it("calls XLSX.read on the buffer with the ADR-0020 options", () => {
+  it("calls XLSX.read on the buffer with the ADR-0020 and ADR-0029 options", () => {
     isracardAdapter.parse(fixtureBytes("normal-month"));
     expect(Buffer.isBuffer(vi.mocked(XLSX.read).mock.calls[0]?.[0])).toBe(true);
     expect(optionsSeen).toEqual([
@@ -164,6 +164,8 @@ describe("reading rules (AC-S1-10.9)", () => {
         cellDates: false,
         bookVBA: false,
         sheetStubs: false,
+        cellText: false,
+        sheetRows: 1048576,
       },
     ]);
   });
