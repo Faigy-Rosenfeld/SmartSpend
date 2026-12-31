@@ -26,6 +26,7 @@ import { createDbAccess } from "./db.js";
 import { frameworkErrorHandler, registerErrorHandlers } from "./errors.js";
 import { healthRoutes } from "./health.js";
 import { buildLoggerOptions } from "./logging.js";
+import type { FileParser } from "./import/adapter.js";
 import { isracardAdapter } from "./import/templates/isracard/index.js";
 import { createImportsRepository } from "./import/repository.js";
 import { importRoutes } from "./import/routes.js";
@@ -50,6 +51,7 @@ export interface AppOptions {
   clock?: Clock;
   passwords?: PasswordService;
   categorizer?: Categorizer;
+  fileParser?: FileParser;
   importDrainTimeoutMs?: number;
 }
 
@@ -87,7 +89,8 @@ export function buildApp(options: AppOptions): FastifyInstance {
   const imports = createImportService({
     repository: importsRepository,
     sources: importSources,
-    adapter: isracardAdapter,
+    parser:
+      options.fileParser ?? ((file) => Promise.resolve().then(() => isracardAdapter.parse(file))),
     categorizer: options.categorizer ?? categorization.categorizer,
     clock,
   });
