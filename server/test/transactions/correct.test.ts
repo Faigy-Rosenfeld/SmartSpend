@@ -389,6 +389,7 @@ async function buildService(options: {
   let calls = 0;
   const repository: Repository = {
     list: vi.fn(),
+    remove: vi.fn(),
     findOne: () => Promise.resolve(doc),
     setCategory: (_user, _id, state, expectedUpdatedAt) => {
       calls += 1;

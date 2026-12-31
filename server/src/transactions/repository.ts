@@ -1,6 +1,7 @@
 // Data access of the transactions API. Every query is scoped by userId (AI guide §3).
 
-import type { Filter, ObjectId } from "mongodb";
+import { ObjectId, type Filter } from "mongodb";
+import { isDuplicateKey } from "../import/repository.js";
 import type { ImportedTransactionDocument, ImportStore } from "../import/store.js";
 import type { TransactionCursor } from "./cursor.js";
 
@@ -31,6 +32,11 @@ export interface TransactionsRepository {
     state: CategoryState,
     expectedUpdatedAt?: Date,
   ): Promise<ImportedTransactionDocument | null>;
+  /**
+   * Writes the deletion record, then removes the transaction (ADR-0030 §8). False when this call
+   * removed nothing.
+   */
+  remove(userId: ObjectId, transaction: ImportedTransactionDocument): Promise<boolean>;
 }
 
 // Dates are stored as YYYY-MM-DD, so a month is the string range of its first to its last possible day.
@@ -70,6 +76,18 @@ export function createTransactionsRepository(store: ImportStore): TransactionsRe
         { $set: state },
         { returnDocument: "after" },
       );
+    },
+
+    async remove(userId, { _id, fingerprint, importId }) {
+      const { transactions, deletions } = await store.collections();
+      if (fingerprint !== undefined) {
+        try {
+          await deletions.insertOne({ _id: new ObjectId(), userId, fingerprint, importId });
+        } catch (error) {
+          if (!isDuplicateKey(error)) throw error;
+        }
+      }
+      return (await transactions.deleteOne({ _id, userId })).deletedCount === 1;
     },
   };
 }

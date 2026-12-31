@@ -86,11 +86,19 @@ export interface ImportedTransactionDocument extends NormalizedRow {
   updatedAt: Date;
 }
 
+export interface DeletionDocument {
+  _id: ObjectId;
+  userId: ObjectId;
+  fingerprint: string;
+  importId: ObjectId;
+}
+
 export interface ImportCollections {
   sources: Collection<ImportSourceDocument>;
   imports: Collection<ImportDocument>;
   rows: Collection<PendingRowDocument>;
   transactions: Collection<ImportedTransactionDocument>;
+  deletions: Collection<DeletionDocument>;
 }
 
 export interface ImportStore {
@@ -104,6 +112,7 @@ async function openCollections(database: DbAccess): Promise<ImportCollections> {
     imports: db.collection("imports"),
     rows: db.collection("import_rows"),
     transactions: db.collection("transactions"),
+    deletions: db.collection("transaction_deletions"),
   };
   await Promise.all([
     collections.sources.createIndex({ userId: 1, nameKey: 1 }, { unique: true }),
@@ -117,6 +126,7 @@ async function openCollections(database: DbAccess): Promise<ImportCollections> {
       { unique: true, partialFilterExpression: { fingerprint: { $exists: true } } },
     ),
     collections.transactions.createIndex({ userId: 1, transactionDate: -1, _id: -1 }),
+    collections.deletions.createIndex({ userId: 1, fingerprint: 1 }, { unique: true }),
   ]);
   return collections;
 }

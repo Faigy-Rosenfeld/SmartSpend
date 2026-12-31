@@ -69,6 +69,7 @@ describe("ADR-0024 §5 coverage of the contract", () => {
       "createCategory",
       "createImportSource",
       "deleteCategory",
+      "deleteTransaction",
       "getDashboard",
       "getHealth",
       "getImport",
