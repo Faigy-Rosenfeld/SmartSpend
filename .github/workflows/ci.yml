@@ -140,8 +140,8 @@ jobs:
 
   android:
     needs: changes
-    # Skipped only when changes succeeded and reported exactly "false"; if it failed, the output is empty and android runs.
-    if: ${{ always() && needs.changes.outputs.android != 'false' }}
+    # Skipped only when the run is cancelled, or changes succeeded and reported exactly "false"; if it failed, the output is empty and android runs.
+    if: ${{ !cancelled() && needs.changes.outputs.android != 'false' }}
     runs-on: ubuntu-latest
     defaults:
       run:
