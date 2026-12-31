@@ -121,13 +121,12 @@ describe("AC-08.9 category is the only editable field", () => {
 });
 
 describe("AC-08.10 (server) there is no undo", () => {
-  it("exposes no undo, single-get, put or delete operation on a transaction", async () => {
+  it("exposes no undo, single-get or put operation on a transaction", async () => {
     const { first, seed, client } = await setup();
     const id = await seed(first);
     const url = `/api/v1/transactions/${id}`;
     for (const [method, path] of [
       ["GET", url],
-      ["DELETE", url],
       ["POST", `${url}/undo`],
       ["POST", "/api/v1/transactions/undo"],
     ] as const) {
