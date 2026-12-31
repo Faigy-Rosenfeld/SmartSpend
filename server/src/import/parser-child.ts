@@ -30,7 +30,11 @@ process.once("message", (file: Buffer) => {
     send(
       error instanceof ImportFileError
         ? { type: "rejected", code: error.code }
-        : { type: "failed" },
+        : // The class name only: a message could hold what was in the file.
+          {
+            type: "failed",
+            errorClass: error instanceof Error ? error.constructor.name : "unknown",
+          },
     );
   }
 });

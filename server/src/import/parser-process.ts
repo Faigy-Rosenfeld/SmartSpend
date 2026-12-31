@@ -21,7 +21,7 @@ export type ParserMessage =
   | { type: "ready" }
   | { type: "parsed"; result: ParseResult }
   | { type: "rejected"; code: ImportFileErrorCode }
-  | { type: "failed" };
+  | { type: "failed"; errorClass?: string };
 
 export interface ProcessParserOptions {
   entry?: URL;
@@ -73,7 +73,12 @@ export function createProcessParser(options: ProcessParserOptions = {}): Process
         if (closed) reject(unavailable());
         else if (answer?.type === "parsed") resolve(answer.result);
         else if (answer?.type === "rejected") reject(new ImportFileError(answer.code));
-        else if (answer) reject(new Error("The parser process failed."));
+        else if (answer) {
+          const fault = new Error("The parser process failed.");
+          // The server's log shows an error's name, so this is what reaches it.
+          fault.name = answer.errorClass ?? fault.name;
+          reject(fault);
+        }
         // It ran out of time or memory, or was killed, while it had the file.
         else if (ready) reject(new ImportFileError("IMPORT_FILE_UNREADABLE"));
         else reject(new Error("The parser process did not start."));
