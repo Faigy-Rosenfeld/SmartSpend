@@ -1,15 +1,18 @@
 // Content-based file checks that run before any spreadsheet library is called
-// (ADR-0021 §1 step 1, ADR-0020 §2 format gate, ADR-0029 §2 input rules 1 to 6). No dependency:
-// reads the ZIP end record, central directory and local headers.
+// (ADR-0021 §1 step 1, ADR-0020 §2 format gate, ADR-0029 §1 and §2 input rules 1 to 7). Only Node's
+// zlib: reads the ZIP end record, central directory and local headers, and unpacks each entry.
 // The reader follows SheetJS CE 0.20.3 (the library's parse_zip), so that it sees every entry the
 // library would read; a new library version must check this again.
 
+import { inflateRawSync } from "node:zlib";
 import type { ImportFileErrorCode } from "./adapter.js";
 
 const END_SIGNATURE = Buffer.from([0x50, 0x4b, 0x05, 0x06]);
 const CENTRAL_SIGNATURE = 0x02014b50;
 const LOCAL_SIGNATURE = 0x04034b50;
 const MAX_ENTRIES = 200;
+/** ADR-0029 §1: what all entries together may unpack to; exactly this much is accepted. */
+const MAX_UNPACKED_BYTES = 20_000_000;
 const DATA_DESCRIPTOR = 0x0008;
 const ENCRYPTED = 0x2041;
 // Longer than any name the rules look for, with the prefixes that normalizing removes.
@@ -22,6 +25,16 @@ interface Entry {
   centralName: Buffer;
   /** Call only after the entry limit: it may walk two 64 KB extra fields. */
   headersAgree: () => boolean;
+  /** Call only for an entry whose headers agree. */
+  contents: () => Contents;
+}
+
+/** An entry's bytes as stored, and the sizes declared for it. */
+interface Contents {
+  method: number;
+  data: Buffer;
+  compressed: number;
+  unpacked: number;
 }
 
 interface Directory {
@@ -57,7 +70,9 @@ function readEntry(file: Buffer, pos: number): { entry: Entry; end: number } {
   const centralName = file.subarray(pos + 46, extraStart);
   const offset = file.readUInt32LE(pos + 42);
   if (offset + 30 > file.length) {
-    return { entry: { name: centralName, centralName, headersAgree: () => false }, end };
+    const missing = { method: 0, data: file.subarray(0, 0), compressed: 0, unpacked: 0 };
+    const entry = { name: centralName, centralName, headersAgree: () => false };
+    return { entry: { ...entry, contents: () => missing }, end };
   }
 
   const flags = file.readUInt16LE(offset + 6);
@@ -65,12 +80,20 @@ function readEntry(file: Buffer, pos: number): { entry: Entry; end: number } {
   const localNameEnd = offset + 30 + file.readUInt16LE(offset + 26);
   const localExtraEnd = localNameEnd + file.readUInt16LE(offset + 28);
   const name = file.subarray(offset + 30, localNameEnd);
-  const headersAgree = (): boolean => {
-    const central = sizes(
+  // The declared sizes: the central ones, because a local size may be 0 (data descriptor).
+  const declared = (): [number, number] =>
+    sizes(
       file.readUInt32LE(pos + 20),
       file.readUInt32LE(pos + 24),
       file.subarray(extraStart, extraStart + extraLength),
     );
+  const contents = (): Contents => {
+    const [compressed, unpacked] = declared();
+    const data = file.subarray(localExtraEnd, localExtraEnd + compressed);
+    return { method, data, compressed, unpacked };
+  };
+  const headersAgree = (): boolean => {
+    const central = declared();
     const local = sizes(
       file.readUInt32LE(offset + 18),
       file.readUInt32LE(offset + 22),
@@ -90,7 +113,7 @@ function readEntry(file: Buffer, pos: number): { entry: Entry; end: number } {
       )
     );
   };
-  return { entry: { name, centralName, headersAgree }, end };
+  return { entry: { name, centralName, headersAgree, contents }, end };
 }
 
 /**
@@ -130,7 +153,37 @@ const isVbaProject = (name: Buffer): boolean =>
   name.length <= LONGEST_MATCHED_NAME && normalizedName(name) === "xl/vbaproject.bin";
 
 /**
- * ADR-0029 §2 rules 1 to 6, in that order: the error code of a ZIP file that must not reach the
+ * The unpacked length of a deflate stream that takes up all of `data` and unpacks to at most
+ * `declared` bytes; otherwise `undefined`. The output is thrown away.
+ */
+function inflatedLength(data: Buffer, declared: number): number | undefined {
+  try {
+    // `info` adds the engine, which counts the input bytes used; the types do not know it.
+    const options = { info: true, maxOutputLength: Math.max(declared, 1) };
+    const { buffer, engine } = inflateRawSync(data, options) as unknown as {
+      buffer: Buffer;
+      engine: { bytesWritten: number };
+    };
+    return engine.bytesWritten === data.length ? buffer.length : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Rule 7: every entry unpacks to its declared size, and all of them together stay in the limit. */
+function unpacksAsDeclared(entries: Entry[]): boolean {
+  let total = 0;
+  return entries.every((entry) => {
+    const { method, data, compressed, unpacked } = entry.contents();
+    total += unpacked;
+    // A declared total over the limit needs no unpacking: the real one is over it too, or differs.
+    if (total > MAX_UNPACKED_BYTES || data.length !== compressed) return false;
+    return (method === 0 ? data.length : inflatedLength(data, unpacked)) === unpacked;
+  });
+}
+
+/**
+ * ADR-0029 §2 rules 1 to 7, in that order: the error code of a ZIP file that must not reach the
  * library, or `undefined` for one that may.
  */
 export function zipRejection(file: Buffer): ImportFileErrorCode | undefined {
@@ -144,5 +197,6 @@ export function zipRejection(file: Buffer): ImportFileErrorCode | undefined {
   const names = new Set(entries.map((e) => normalizedName(e.name)));
   if (names.size !== entries.length) return "IMPORT_FILE_UNREADABLE";
   if (FOREIGN_ENTRIES.some((name) => names.has(name))) return "IMPORT_UNSUPPORTED_TEMPLATE";
-  return names.has("[content_types].xml") ? undefined : "IMPORT_FILE_UNREADABLE";
+  if (!names.has("[content_types].xml")) return "IMPORT_FILE_UNREADABLE";
+  return unpacksAsDeclared(entries) ? undefined : "IMPORT_FILE_UNREADABLE";
 }
