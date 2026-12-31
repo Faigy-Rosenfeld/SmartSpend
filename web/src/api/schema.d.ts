@@ -195,7 +195,8 @@ export interface paths {
          * @description Validates, parses and checks duplicates synchronously, then stores a pending import with status
          *     `previewed` for 24 hours. The raw file and its file name are never stored. A rejected file
          *     returns an error and creates no import record. Limits (ADR-0007, ADR-0026): 5 MB (5,000,000 bytes)
-         *     per file, 10,000 transaction rows per file, 20 uploads per user per hour.
+         *     per file, 10,000 transaction rows per file, 20 uploads per user per hour. A row whose transaction
+         *     the user deleted still counts as a duplicate for the same source (ADR-0030).
          */
         post: operations["uploadImport"];
         delete?: never;
@@ -244,8 +245,10 @@ export interface paths {
         /**
          * Commit a previewed import
          * @description Stores the accepted, non-duplicate rows as transactions and categorizes them; status becomes
-         *     `completed`. Duplicates are checked again at commit, so the counts can change. Idempotent:
-         *     committing a `completed` import again returns the same 200 result and creates nothing.
+         *     `completed`. Duplicates, including rows whose transaction the user deleted (ADR-0030), are checked
+         *     again at commit, so the counts can change. Idempotent: committing a `completed` import again
+         *     returns the same 200 result and creates nothing. Deleting a transaction later does not change the
+         *     import's counts or date range.
          */
         post: operations["commitImport"];
         delete?: never;
@@ -282,7 +285,10 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description Transaction id. A malformed, unknown or another user's id returns 404 `TRANSACTION_NOT_FOUND`. */
+                /**
+                 * @description Transaction id. A malformed, unknown, another user's or already deleted id returns 404
+                 *     `TRANSACTION_NOT_FOUND`.
+                 */
                 id: string;
             };
             cookie?: never;
@@ -290,7 +296,14 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete one transaction
+         * @description Permanently deletes one of the caller's transactions, including credits, transfers and rows with
+         *     amount 0; there is no undo. Each installment is its own transaction, so the others stay. A later
+         *     import of the same row from the same source counts it as a duplicate. Merchant rules and import
+         *     history do not change. No request body; response 204 with no body (ADR-0030).
+         */
+        delete: operations["deleteTransaction"];
         options?: never;
         head?: never;
         /**
@@ -1933,6 +1946,62 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    deleteTransaction: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description The client app version as a semantic version `MAJOR.MINOR.PATCH` (e.g. `1.0.0`). The Android app
+                 *     sends it on every request; requests without it are allowed. Not checked in slice 1: a missing,
+                 *     old or unknown version is served normally. When enforcement is added later, an unsupported
+                 *     version gets 426 `APP_UPDATE_REQUIRED`.
+                 * @example 1.0.0
+                 */
+                "X-App-Version"?: components["parameters"]["XAppVersion"];
+            };
+            path: {
+                /**
+                 * @description Transaction id. A malformed, unknown, another user's or already deleted id returns 404
+                 *     `TRANSACTION_NOT_FOUND`.
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Transaction deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            /**
+             * @description `TRANSACTION_NOT_FOUND` — the transaction id is malformed, unknown, another user's or already
+             *     deleted. The four cases give the same response.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "TRANSACTION_NOT_FOUND",
+                     *       "message": "Transaction not found",
+                     *       "details": []
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            426: components["responses"]["AppUpdateRequired"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     correctTransactionCategory: {
         parameters: {
             query?: never;
@@ -1947,7 +2016,10 @@ export interface operations {
                 "X-App-Version"?: components["parameters"]["XAppVersion"];
             };
             path: {
-                /** @description Transaction id. A malformed, unknown or another user's id returns 404 `TRANSACTION_NOT_FOUND`. */
+                /**
+                 * @description Transaction id. A malformed, unknown, another user's or already deleted id returns 404
+                 *     `TRANSACTION_NOT_FOUND`.
+                 */
                 id: string;
             };
             cookie?: never;
@@ -1975,7 +2047,7 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
             /**
-             * @description - `TRANSACTION_NOT_FOUND` — the transaction id is malformed, unknown or another user's.
+             * @description - `TRANSACTION_NOT_FOUND` — the transaction id is malformed, unknown, another user's or already deleted.
              *     - `CATEGORY_NOT_FOUND` — `categoryId` is malformed, unknown or another user's custom category.
              */
             404: {
