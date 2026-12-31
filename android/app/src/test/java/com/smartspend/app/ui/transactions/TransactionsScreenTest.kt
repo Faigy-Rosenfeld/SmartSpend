@@ -4,8 +4,12 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.activity.compose.setContent
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
@@ -98,20 +102,23 @@ class TransactionsScreenTest {
 
     private fun show(initial: TransactionsState) {
         state = initial
-        composeRule.activity.setContent {
-            SmartSpendTheme {
-                TransactionsContent(
-                    state,
-                    correction,
-                    CorrectionActions({ opened += it }, { chosen += it }, { closed++ }, { dismissed++ }, { deleted++ }),
-                    onLoadMore = { loads++ },
-                    onMonth = { pickedMonths += it },
-                    onCategory = { pickedCategories += it },
-                    onBack = { left++ },
-                )
-            }
-        }
+        composeRule.activity.setContent { Content() }
         composeRule.waitForIdle()
+    }
+
+    @Composable
+    private fun Content() {
+        SmartSpendTheme {
+            TransactionsContent(
+                state,
+                correction,
+                CorrectionActions({ opened += it }, { chosen += it }, { closed++ }, { dismissed++ }, { deleted++ }),
+                onLoadMore = { loads++ },
+                onMonth = { pickedMonths += it },
+                onCategory = { pickedCategories += it },
+                onBack = { left++ },
+            )
+        }
     }
 
     private fun loaded(vararg json: String, nextCursor: String? = null) = TransactionsState(
@@ -458,6 +465,32 @@ class TransactionsScreenTest {
         node(string(R.string.category_delete_button)).performClick()
         dialogText().assertDoesNotExist()
         assertEquals(1, deleted)
+    }
+
+    @Test
+    fun aDeleteDialogSavedByADeadProcessDoesNotOpenOnTheNextTransaction() {
+        var registry = SaveableStateRegistry(null) { true }
+        var alive by mutableStateOf(true)
+        state = loaded(json(1), json(2))
+        correction = CorrectionState(transaction(json(1)))
+        composeRule.activity.setContent {
+            if (alive) CompositionLocalProvider(LocalSaveableStateRegistry provides registry) { Content() }
+        }
+        deleteButton().performClick()
+        dialogText().assertIsDisplayed()
+
+        val saved = composeRule.runOnIdle { registry.performSave() }
+        alive = false
+        composeRule.waitForIdle()
+        registry = SaveableStateRegistry(saved) { true }
+        correction = CorrectionState()
+        alive = true
+        composeRule.waitForIdle()
+        correction = CorrectionState(transaction(json(2)))
+
+        deleteButton().assertIsDisplayed()
+        dialogText().assertDoesNotExist()
+        assertEquals(0, deleted)
     }
 
     private fun cancellingDeletesNothing(cancel: () -> Unit) {

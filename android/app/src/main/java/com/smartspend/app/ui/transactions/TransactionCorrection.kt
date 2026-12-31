@@ -12,7 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,7 +90,7 @@ internal fun TransactionCorrection(
 /** The delete button, which only opens the confirmation (AC-08.23). */
 @Composable
 private fun DeleteTransaction(enabled: Boolean, onDelete: () -> Unit) {
-    var confirming by rememberSaveable { mutableStateOf(false) }
+    var confirming by remember { mutableStateOf(false) }
     SecondaryButton(
         stringResource(R.string.transaction_delete_button),
         onClick = { confirming = true },
