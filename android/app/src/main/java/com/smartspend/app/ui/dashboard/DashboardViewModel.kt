@@ -89,7 +89,10 @@ class DashboardViewModel @Inject constructor(private val repository: DashboardRe
         )
         shown = nav
         val data = dashboard.current
-        val noActivity = data.spendingByCategory.isEmpty() && data.incomeByCategory.isEmpty()
+        // A month with only transfers is a normal month: it shows the transfers line, not the empty text (AC-04.24).
+        val noActivity = data.spendingByCategory.isEmpty() &&
+            data.incomeByCategory.isEmpty() &&
+            data.transfersTotalMinor == 0L
         if (noActivity) return DashboardState.Empty(nav)
         return DashboardState.Content(data, dashboard.previous, dashboard.change, names, nav)
     }

@@ -41,7 +41,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
-/** Hebrew RTL Compose tests of the dashboard states and the Home entry (AC-04.1, .4, .8, .11, .20, .21, .23). */
+/** Hebrew RTL Compose tests of the dashboard states and the Home entry (AC-04.1, .4, .8, .11, .20, .21, .23, .24, .26). */
 @RunWith(RobolectricTestRunner::class)
 class DashboardScreenTest {
     @get:Rule
@@ -88,6 +88,11 @@ class DashboardScreenTest {
 
     private fun row(name: String, amount: String, previous: String = formatIls(0)) =
         text("$name: $amount, ${before(previous)}")
+
+    private fun transfers(minor: Long) = text("${string(R.string.dashboard_transfers)}: ${formatIls(minor)}")
+
+    private fun absent(id: Int) = composeRule.onAllNodesWithContentDescription(string(id), substring = true)
+        .assertCountEquals(0)
 
     @Test
     fun theTotalsAreShownAsTheApiReturnsThem() {
@@ -150,21 +155,58 @@ class DashboardScreenTest {
     }
 
     @Test
-    fun theChartIsDrawnWhenEverySpendingAmountIsZero() {
-        val zeros = ApiJson.decodeFromString<Dashboard>(
-            DashboardFixtures.DASHBOARD
-                .replace("\"amountMinor\": 5000", "\"amountMinor\": 0")
-                .replace("\"amountMinor\": 20000", "\"amountMinor\": 0")
-                .replace("\"amountMinor\": 50", "\"amountMinor\": 0"),
-        ).current
-        dashboard(content(zeros))
-        description(R.string.dashboard_chart_description).performScrollTo().assertIsDisplayed()
+    fun aMonthWhoseOnlyRowIsZeroListsItWithNoChartAndNoCreditLabel() {
+        val zero = month.copy(
+            totalIncomeMinor = 0,
+            totalExpensesMinor = 0,
+            netCashFlowMinor = 0,
+            spendingByCategory = listOf(CategoryAmount("groceries", 0)),
+            incomeByCategory = emptyList(),
+        )
+        dashboard(content(zero))
+
+        line(R.string.dashboard_total_expenses, formatIls(0)).performScrollTo().assertIsDisplayed()
+        line(R.string.dashboard_total_income, formatIls(0)).performScrollTo().assertIsDisplayed()
+        line(R.string.dashboard_net_cash_flow, formatIls(0)).performScrollTo().assertIsDisplayed()
+        row(string(R.string.category_groceries), formatIls(0)).performScrollTo().assertIsDisplayed()
+        absent(R.string.dashboard_chart_description)
+        absent(R.string.dashboard_credit)
+        absent(R.string.dashboard_empty)
+    }
+
+    @Test
+    fun theTransfersLineShowsTheSignedTotalOfTheApi() {
+        dashboard(content(month.copy(transfersTotalMinor = -30_000)))
+        transfers(-30_000).performScrollTo().assertIsDisplayed()
+        assertTrue(formatIls(-30_000).contains("-"))
+        absent(R.string.dashboard_credit)
+    }
+
+    @Test
+    fun aMonthWithoutTransfersShowsTheTransfersLineWithZero() {
+        dashboard(content())
+        transfers(0).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aMonthWithOnlyTransfersShowsTheLineAndNoEmptyTextChartOrSections() {
+        val only = ApiJson.decodeFromString<Dashboard>(DashboardFixtures.EMPTY_DASHBOARD).current
+            .copy(transfersTotalMinor = -30_000)
+        dashboard(content(only))
+
+        transfers(-30_000).performScrollTo().assertIsDisplayed()
+        line(R.string.dashboard_total_expenses, formatIls(0)).performScrollTo().assertIsDisplayed()
+        absent(R.string.dashboard_empty)
+        absent(R.string.dashboard_chart_description)
+        absent(R.string.dashboard_spending_title)
+        absent(R.string.dashboard_income_title)
     }
 
     @Test
     fun anEmptyMonthShowsTheEmptyTextAndKeepsTheArrows() {
         dashboard(DashboardState.Empty(nav))
         description(R.string.dashboard_empty).assertIsDisplayed()
+        transfers(0).assertIsDisplayed()
         description(R.string.dashboard_previous_month).assertIsEnabled()
     }
 

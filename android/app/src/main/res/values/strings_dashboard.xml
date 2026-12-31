@@ -8,6 +8,7 @@
   <string name="dashboard_total_income">סך הכנסות</string>
   <string name="dashboard_total_expenses">סך הוצאות</string>
   <string name="dashboard_net_cash_flow">תזרים נטו</string>
+  <string name="dashboard_transfers">העברות</string>
   <string name="dashboard_previous_value">בחודש הקודם: %1$s</string>
   <string name="dashboard_change">שינוי: %1$s</string>
   <string name="dashboard_change_unavailable">שינוי: לא זמין</string>

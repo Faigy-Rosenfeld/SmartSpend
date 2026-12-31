@@ -33,8 +33,13 @@ data class MonthFigures(
     val netCashFlow: TotalFigure<String>,
     val spending: List<CategoryRow>,
     val income: List<CategoryRow>,
+    /** The API's signed total: a minus stays a minus and there is no "זיכוי". */
+    val transfers: String,
 ) {
     val isEmpty: Boolean get() = spending.isEmpty() && income.isEmpty()
+
+    /** The spending rows the chart draws: a zero row is listed but not drawn (AC-04.26). */
+    val chartRows: List<CategoryRow> get() = spending.filter { it.amountMinor != 0L }
 }
 
 /** Spending only: a negative amount is a credit shown without a minus sign; zero is never a credit (AC-04.20, AC-04.21, AC-04.26). */
@@ -95,4 +100,5 @@ fun DashboardMonth.toFigures(names: CategoryNames, previous: DashboardMonth, cha
         ),
         spending = sortedRows(spendingByCategory, names, ::creditAware, previous.spendingByCategory),
         income = sortedRows(incomeByCategory, names, ::plainAmount, previous.incomeByCategory),
+        transfers = formatIls(transfersTotalMinor),
     )
