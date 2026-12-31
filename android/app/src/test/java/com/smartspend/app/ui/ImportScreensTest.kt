@@ -17,6 +17,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -36,6 +37,7 @@ import com.smartspend.app.ui.imports.ImportFlowActions
 import com.smartspend.app.ui.imports.ImportFlowContent
 import com.smartspend.app.ui.imports.ImportFlowState
 import com.smartspend.app.ui.theme.SmartSpendTheme
+import com.smartspend.app.ui.transactions.formatShekels
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -191,12 +193,36 @@ class ImportScreensTest {
         description(R.string.date_range, "2000-01-03", "2000-01-08").assertIsDisplayed()
         description(R.string.rejected_row, 12, string(R.string.row_reason_invalid_installment)).performScrollTo()
             .assertIsDisplayed()
-        description(R.string.sample_row, "2000-01-03", "חנות לדוגמה", "\u200E-₪40.00").assertExists()
-        description(R.string.sample_row, "2000-01-08", "קפה לדוגמה", "\u200E-₪20.00").assertExists()
+        description(R.string.sample_row, "2000-01-03", "חנות לדוגמה", formatShekels(-4_000)).assertExists()
+        description(R.string.sample_row, "2000-01-08", "קפה לדוגמה", formatShekels(-2_000)).assertExists()
         assertEquals("expected.json lists two accepted rows", 2, accepted)
         assertTrue(expected.toString().contains("ROW_INVALID_INSTALLMENT"))
         assertEveryElementIsDescribed()
     }
+
+    // AC-08.33: sample amounts follow the transactions list
+
+    @Test
+    fun aSampleRowShowsTheAbsoluteAmountWithoutASignAndLabelsOnlyMoneyInAsCredit() {
+        val fixture = ImportFixtures.detail("installment-invalid")
+        val row = fixture.sample.orEmpty().first()
+        val sample = listOf(10_000L, -10_000L, 0L).mapIndexed { index, amountMinor ->
+            row.copy(description = "Synthetic shop $index", amountMinor = amountMinor)
+        }
+        flow(ImportFlowState(step = FlowStep.PREVIEW, detail = fixture.copy(sample = sample)))
+        val credit = string(R.string.dashboard_credit)
+        val amounts = listOf("${formatShekels(10_000)} $credit", formatShekels(-10_000), formatShekels(0))
+        assertEquals(listOf("100.00 ₪ $credit", "100.00 ₪", "0.00 ₪"), amounts.map { it.visible() })
+        sample.zip(amounts).forEach { (shown, amount) ->
+            composeRule.onNodeWithText(amount, useUnmergedTree = true).assertExists()
+            description(R.string.sample_row, shown.transactionDate, shown.description, amount).assertExists()
+        }
+        composeRule.onAllNodesWithText(credit, substring = true, useUnmergedTree = true).assertCountEquals(1)
+        assertEveryElementIsDescribed()
+    }
+
+    private fun String.visible() =
+        filterNot { Character.getType(it) == Character.FORMAT.toInt() }.replace('\u00A0', ' ')
 
     @Test
     fun aPreviewWithNoAcceptedRowsShowsTheNoRowsStateInsteadOfADateRange() {

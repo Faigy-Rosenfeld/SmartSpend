@@ -29,6 +29,7 @@ import com.smartspend.app.api.model.ImportStatus
 import com.smartspend.app.ui.AppCard
 import com.smartspend.app.ui.PrimaryButton
 import com.smartspend.app.ui.SecondaryButton
+import com.smartspend.app.ui.transactions.formatShekels
 
 /** Every element of the flow gets a Hebrew description that TalkBack reads (card scope, Definition of Done). */
 internal fun Modifier.described(text: String): Modifier = semantics(mergeDescendants = true) {
@@ -137,7 +138,8 @@ internal fun ImportDetailBody(detail: ImportDetail) {
 
 @Composable
 private fun SampleRowItem(row: ImportSampleRow) {
-    val amount = formatIls(row.amountMinor)
+    val shekels = formatShekels(row.amountMinor)
+    val amount = if (row.amountMinor > 0) "$shekels ${stringResource(R.string.dashboard_credit)}" else shekels
     val text = stringResource(R.string.sample_row, row.transactionDate, row.description, amount)
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).described(text),
