@@ -72,9 +72,10 @@ describe("S1-48 AC5 normalized strings are unchanged", () => {
     ["1 2 a", "1 2 a"],
     ["abc12", "abc12"],
     ["abc 12a", "abc 12a"],
-    ["abc 12.", "abc 12"],
+    // S1-55: punctuation after the number no longer keeps it.
+    ["abc 12.", "abc"],
     ["abc סניף 5", "abc"],
-    ["abc סניף 5.", "abc סניף 5"],
+    ["abc סניף 5.", "abc"],
     ["abc סניף 5 12", "abc סניף"],
     ["abc 12 סניף 5", "abc"],
     ["abc ٣", "abc ٣"],
