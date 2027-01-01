@@ -99,11 +99,21 @@ const EXTRA_ENTRIES: MerchantEntry[] = ["a", "a b", "abc", "abc market", "12", "
 const ENTRIES = [...MERCHANT_ENTRIES, ...EXTRA_ENTRIES];
 
 describe("S1-48 AC6 same results as main 75dae23", () => {
+  // S1-55 changes one thing: a number followed by punctuation is now removed. The old code left
+  // such a number at the end of its result, so a second old pass removes it, and changes nothing else.
   it("normalizes every sample the same way", () => {
     expect(new Set(SAMPLES).size).toBeGreaterThanOrEqual(2_000);
+    let changed = 0;
     for (const sample of SAMPLES) {
-      expect([sample, normalizeForCategorization(sample)]).toEqual([sample, oldNormalize(sample)]);
+      const old = oldNormalize(sample);
+      const actual = normalizeForCategorization(sample);
+      expect([sample, actual]).toEqual([sample, oldNormalize(old)]);
+      if (actual !== old) {
+        changed += 1;
+        expect([sample, old]).toEqual([sample, expect.stringMatching(/(^| )\d+$/u)]);
+      }
     }
+    expect(changed).toBeGreaterThan(0);
   });
 
   it("matches whole words the same way for all match types", { timeout: 30_000 }, () => {

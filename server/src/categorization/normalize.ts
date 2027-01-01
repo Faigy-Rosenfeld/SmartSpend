@@ -22,6 +22,8 @@ export function normalizeForCategorization(value: string): string {
     .replace(NIQQUD, "")
     .replace(PUNCTUATION, " ")
     .replace(WHITESPACE_RUN, " ")
+    // Punctuation at the end became a space, which would hide a number from the two steps below.
+    .trim()
     .replace(BRANCH_SUFFIX, "");
   return removeTrailingNumbers(spaced).trim();
 }
