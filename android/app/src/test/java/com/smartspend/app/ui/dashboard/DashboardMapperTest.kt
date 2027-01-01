@@ -39,7 +39,6 @@ class DashboardMapperTest {
         assertEquals(AmountText("‎₪250.50", credit = false), figures.totalExpenses.value)
         assertEquals("‎₪9749.50", figures.netCashFlow.value)
         assertEquals("2026-11", figures.month)
-        assertFalse(figures.isEmpty)
     }
 
     @Test
@@ -101,13 +100,6 @@ class DashboardMapperTest {
         val ids = figures.spending.map { it.categoryId }
         assertEquals(listOf("groceries", "shopping", DashboardFixtures.CUSTOM_ID), ids)
         assertEquals(listOf("income"), figures.income.map { it.categoryId })
-    }
-
-    @Test
-    fun anEmptyMonthHasNoRows() {
-        val month = ApiJson.decodeFromString<Dashboard>(DashboardFixtures.EMPTY_DASHBOARD).current
-
-        assertTrue(month.toFigures(names).isEmpty)
     }
 
     @Test

@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Loads in init, so every open of the screen (a new back-stack entry) reloads. The first request has no month: the
- * server picks the current month, and that month becomes the upper bound of the next arrow (AC-04.1, AC-04.23).
+ * server picks the current month, and that month is the newest one the month menu offers (AC-04.1, AC-04.23).
  */
 @HiltViewModel
 class DashboardViewModel @Inject constructor(private val repository: DashboardRepository) : ViewModel() {
@@ -42,14 +42,9 @@ class DashboardViewModel @Inject constructor(private val repository: DashboardRe
 
     fun retry() = load(requested)
 
-    fun previous() {
+    fun pickMonth(month: YearMonth) {
         if (_state.value is DashboardState.Loading) return
-        shown?.takeIf { it.canPrevious }?.let { load(it.month.minusMonths(1)) }
-    }
-
-    fun next() {
-        if (_state.value is DashboardState.Loading) return
-        shown?.takeIf { it.canNext }?.let { load(it.month.plusMonths(1)) }
+        if (shown?.months?.contains(month) == true) load(month)
     }
 
     private fun load(month: YearMonth?) {
@@ -82,11 +77,7 @@ class DashboardViewModel @Inject constructor(private val repository: DashboardRe
         val month = YearMonth.parse(dashboard.current.month)
         if (requested == null) latest = month
         val first = dashboard.firstMonth?.let(YearMonth::parse)
-        val nav = MonthNav(
-            month = month,
-            canPrevious = first != null && month.isAfter(first),
-            canNext = latest?.let { month.isBefore(it) } ?: false,
-        )
+        val nav = MonthNav(month, offeredMonths(latest ?: month, first))
         shown = nav
         val data = dashboard.current
         // A month with only transfers is a normal month: it shows the transfers line, not the empty text (AC-04.24).
@@ -95,5 +86,11 @@ class DashboardViewModel @Inject constructor(private val repository: DashboardRe
             data.transfersTotalMinor == 0L
         if (noActivity) return DashboardState.Empty(nav)
         return DashboardState.Content(data, dashboard.previous, dashboard.change, names, nav)
+    }
+
+    /** [current] and every earlier month down to [first]; only [current] when there is no earlier first month. */
+    private fun offeredMonths(current: YearMonth, first: YearMonth?): List<YearMonth> {
+        val oldest = minOf(first ?: current, current)
+        return generateSequence(current) { it.minusMonths(1) }.takeWhile { it >= oldest }.toList()
     }
 }

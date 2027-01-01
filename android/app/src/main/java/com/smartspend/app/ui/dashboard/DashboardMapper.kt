@@ -36,8 +36,6 @@ data class MonthFigures(
     /** The API's signed total: a minus stays a minus and there is no "זיכוי". */
     val transfers: String,
 ) {
-    val isEmpty: Boolean get() = spending.isEmpty() && income.isEmpty()
-
     /** The spending rows the chart draws: a zero row is listed but not drawn (AC-04.26). */
     val chartRows: List<CategoryRow> get() = spending.filter { it.amountMinor != 0L }
 }

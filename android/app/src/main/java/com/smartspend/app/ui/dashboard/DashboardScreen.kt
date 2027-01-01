@@ -7,17 +7,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalResources
@@ -31,6 +27,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartspend.app.R
 import com.smartspend.app.ui.AppCard
+import com.smartspend.app.ui.FilterMenu
 import com.smartspend.app.ui.ScreenWithBackBar
 import com.smartspend.app.ui.auth.LinkButton
 import com.smartspend.app.ui.auth.LoadingIndicator
@@ -40,14 +37,14 @@ import com.smartspend.app.ui.imports.DescribedText
 import com.smartspend.app.ui.imports.described
 import com.smartspend.app.ui.imports.formatIls
 import com.smartspend.app.ui.theme.AppTheme
+import java.time.YearMonth
 
 @Composable
 fun DashboardScreen(onBack: () -> Unit, viewModel: DashboardViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     DashboardContent(
         state,
-        onPrevious = viewModel::previous,
-        onNext = viewModel::next,
+        onMonth = viewModel::pickMonth,
         onRetry = viewModel::retry,
         onBack = onBack,
     )
@@ -55,18 +52,12 @@ fun DashboardScreen(onBack: () -> Unit, viewModel: DashboardViewModel = hiltView
 
 /** Stateless: it draws the state it is given. Figures are the API's; the app only sorts and formats them. */
 @Composable
-fun DashboardContent(
-    state: DashboardState,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-    onRetry: () -> Unit,
-    onBack: () -> Unit,
-) {
-    ScreenWithBackBar(onBack) { DashboardBody(state, onPrevious, onNext, onRetry) }
+fun DashboardContent(state: DashboardState, onMonth: (YearMonth) -> Unit, onRetry: () -> Unit, onBack: () -> Unit) {
+    ScreenWithBackBar(onBack) { DashboardBody(state, onMonth, onRetry) }
 }
 
 @Composable
-private fun DashboardBody(state: DashboardState, onPrevious: () -> Unit, onNext: () -> Unit, onRetry: () -> Unit) {
+private fun DashboardBody(state: DashboardState, onMonth: (YearMonth) -> Unit, onRetry: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -76,22 +67,22 @@ private fun DashboardBody(state: DashboardState, onPrevious: () -> Unit, onNext:
         Text(text = title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.described(title))
         when (state) {
             is DashboardState.Loading -> {
-                state.month?.let { MonthHeader(MonthNav(it, canPrevious = false, canNext = false), onPrevious, onNext) }
+                state.month?.let { MonthPicker(MonthNav(it, listOf(it)), onMonth, enabled = false) }
                 LoadingIndicator()
             }
             is DashboardState.Error -> {
-                state.nav?.let { MonthHeader(it, onPrevious, onNext) }
+                state.nav?.let { MonthPicker(it, onMonth) }
                 MessageText(state.message, isError = true)
                 LinkButton(stringResource(R.string.retry_button), enabled = true, onClick = onRetry)
             }
             is DashboardState.Empty -> {
-                MonthHeader(state.nav, onPrevious, onNext)
+                MonthPicker(state.nav, onMonth)
                 DescribedText(stringResource(R.string.dashboard_empty))
                 // An empty month has no transfers, and the line is still shown (AC-04.24).
                 TransfersCard(formatIls(0))
             }
             is DashboardState.Content -> {
-                MonthHeader(state.nav, onPrevious, onNext)
+                MonthPicker(state.nav, onMonth)
                 MonthBody(state)
             }
         }
@@ -99,30 +90,15 @@ private fun DashboardBody(state: DashboardState, onPrevious: () -> Unit, onNext:
 }
 
 @Composable
-private fun MonthHeader(nav: MonthNav, onPrevious: () -> Unit, onNext: () -> Unit) {
-    val label = nav.month.hebrewLabel()
-    val previous = stringResource(R.string.dashboard_previous_month)
-    val next = stringResource(R.string.dashboard_next_month)
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(percent = 50),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            TextButton(onClick = onPrevious, enabled = nav.canPrevious, modifier = Modifier.described(previous)) {
-                Text(PREVIOUS_ARROW)
-            }
-            Text(text = label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.described(label))
-            TextButton(onClick = onNext, enabled = nav.canNext, modifier = Modifier.described(next)) {
-                Text(NEXT_ARROW)
-            }
-        }
-    }
+private fun MonthPicker(nav: MonthNav, onMonth: (YearMonth) -> Unit, enabled: Boolean = true) {
+    FilterMenu(
+        label = R.string.transactions_month_filter,
+        options = nav.months,
+        name = { it.hebrewLabel() },
+        selected = nav.month,
+        onSelect = onMonth,
+        enabled = enabled,
+    )
 }
 
 @Composable
@@ -250,7 +226,3 @@ private fun Line(label: String, amount: String, previous: String) = Column(
 }
 
 private fun AmountText.display(creditLabel: String) = if (credit) "$text $creditLabel" else text
-
-/** In the right-to-left row the previous month is on the right, so it points right and the next month points left. */
-private const val PREVIOUS_ARROW = "\u2192"
-private const val NEXT_ARROW = "\u2190"
